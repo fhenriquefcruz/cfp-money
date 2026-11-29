@@ -1052,9 +1052,9 @@ export default function TransactionList() {
             {filtered.length} {filtered.length === 1 ? 'encontrada' : 'encontradas'}
           </p>
         </div>
-        {/* Ações — mobile: só botão Nova */}
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex gap-2">
+        {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
+        <div className="hidden items-center gap-2 sm:flex">
+          <div className="flex gap-2">
             <Button
               variant="ghost"
               size="sm"

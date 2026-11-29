@@ -298,7 +298,7 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
           aria-expanded={cardSettingsOpen}
         >
           <Settings2 size={14} />
-          {cardSettingsOpen ? 'Fechar cartões' : 'Cadastrar ou editar cartões'}
+          {cardSettingsOpen ? 'Fechar cartões' : 'Configurar cartões'}
         </button>
       </div>
 
