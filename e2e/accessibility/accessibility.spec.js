@@ -7,7 +7,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const ROUTES = [
   ['/dashboard', '.dashboard-premium'],
   ['/money', '.money-premium'],
-  ['/cards', '.credit-cards-premium'],
+  ['/transactions?view=cards', '.credit-cards-premium'],
   ['/transactions', '.transactions-premium'],
   ['/categories', '.categories-premium'],
   ['/goals', '.goals-premium'],

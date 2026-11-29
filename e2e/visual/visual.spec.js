@@ -6,7 +6,7 @@ const FIXED_TIME = new Date('2026-09-15T12:00:00-04:00')
 const ROUTES = [
   ['dashboard', '/dashboard', '.dashboard-premium'],
   ['money', '/money', '.money-premium'],
-  ['cards', '/cards', '.credit-cards-premium'],
+  ['cards', '/transactions?view=cards', '.credit-cards-premium'],
   ['transactions', '/transactions', '.transactions-premium'],
   ['categories', '/categories', '.categories-premium'],
   ['goals', '/goals', '.goals-premium'],

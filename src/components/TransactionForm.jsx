@@ -179,6 +179,8 @@ export default function TransactionForm({
   onClose,
   transaction,
   initialType = 'expense',
+  initialPaymentMethod = 'pix',
+  initialCardId = '',
   initialSavingsMovement = 'deposit',
   initialSavingsDestination = '',
   initialSavingsInstitution = '',
@@ -229,6 +231,9 @@ export default function TransactionForm({
       setForm({
         ...EMPTY_FORM,
         txType: initialType,
+        paymentMethod: initialPaymentMethod,
+        isCredit: initialPaymentMethod === 'credit_card',
+        cardId: initialCardId,
         savingsMovement: initialSavingsMovement,
         savingsDestination: initialSavingsDestination,
         savingsInstitution: initialSavingsInstitution,
@@ -242,6 +247,8 @@ export default function TransactionForm({
     transaction,
     isOpen,
     initialType,
+    initialPaymentMethod,
+    initialCardId,
     initialSavingsMovement,
     initialSavingsDestination,
     initialSavingsInstitution,
@@ -893,16 +900,25 @@ export default function TransactionForm({
                   </div>
                 )}
                 {activeCreditCards.length === 0 && (
-                  <p className="text-xs text-[--warning-text]">
-                    Cadastre o cartão e defina seu fechamento e vencimento na área Cartões e
-                    faturas.
-                  </p>
+                  <div className="space-y-2">
+                    <p className="text-xs text-[--warning-text]">
+                      Cadastre o cartão, o dia de fechamento e o vencimento para organizar as
+                      compras por fatura.
+                    </p>
+                    <Link
+                      to="/transactions?view=cards&manage=cards"
+                      onClick={onClose}
+                      className="inline-flex min-h-10 items-center rounded-xl border border-[--brand-300] px-3 text-xs font-bold text-[--brand-700]"
+                    >
+                      Cadastrar cartão em Transações
+                    </Link>
+                  </div>
                 )}
 
                 {selectedCreditCard ? (
                   <div className="rounded-xl border border-[--brand-200] bg-white/50 p-3">
                     <p className="text-xs font-bold text-[--brand-700]">
-                      {selectedCreditCard.name} · fechamento e vencimento configurados em Cartões
+                      {selectedCreditCard.name} · fechamento e vencimento configurados em Faturas
                     </p>
                     {invoicePreview && (
                       <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">

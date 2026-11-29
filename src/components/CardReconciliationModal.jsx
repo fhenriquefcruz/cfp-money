@@ -272,7 +272,7 @@ export default function CardReconciliationModal({ isOpen, onClose }) {
                 </select>
                 {!creditCards.length && (
                   <p className="text-xs text-[--warning-text]">
-                    Cadastre o cartão em Meus cartões antes de conciliar.
+                    Cadastre o cartão em Transações → Faturas antes de conciliar.
                   </p>
                 )}
 

@@ -43,7 +43,7 @@ export function searchGlobal({
       row(
         `card:${item.id || index}`,
         item.name || 'Cartão',
-        '/cards',
+        `/transactions?view=cards&card=${encodeURIComponent(item.id || '')}`,
         'card',
         item.last4 ? `Cartão Final ${item.last4}` : 'Cartão',
       ),

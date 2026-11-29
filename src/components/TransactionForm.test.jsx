@@ -276,6 +276,23 @@ describe('TransactionForm credit card integration', () => {
     active: true,
   }
 
+  it('abre uma nova compra com o cartão já selecionado na visão de faturas', () => {
+    appMocks.creditCards = [nubank]
+
+    render(
+      <TransactionForm
+        isOpen
+        onClose={vi.fn()}
+        transaction={null}
+        initialPaymentMethod="credit_card"
+        initialCardId="nubank"
+      />,
+    )
+
+    expect(screen.getByLabelText('Pagamento')).toHaveValue('credit_card')
+    expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('nubank')
+  })
+
   it('não solicita dia de fechamento ao criar transação no cartão cadastrado', () => {
     appMocks.creditCards = [
       { id: 'nubank', name: 'Nubank', closingDay: 24, dueDay: 1, active: true },
@@ -289,7 +306,7 @@ describe('TransactionForm credit card integration', () => {
       target: { value: 'nubank' },
     })
     expect(screen.queryByLabelText('Dia de fechamento da fatura')).not.toBeInTheDocument()
-    expect(screen.getByText(/fechamento e vencimento configurados em Cartões/i)).toBeInTheDocument()
+    expect(screen.getByText(/fechamento e vencimento configurados em Faturas/i)).toBeInTheDocument()
   })
 
   it('estrutura uma transação antiga vinculada ao cartão ao salvar a edição', async () => {

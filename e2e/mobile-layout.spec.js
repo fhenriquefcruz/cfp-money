@@ -10,7 +10,7 @@ import {
 const routes = [
   ['/dashboard', '.dashboard-premium'],
   ['/money', '.money-premium'],
-  ['/cards', '.credit-cards-premium'],
+  ['/transactions?view=cards', '.credit-cards-premium'],
   ['/transactions', '.transactions-premium'],
   ['/categories', '.categories-premium'],
   ['/goals', '.goals-premium'],
@@ -59,7 +59,7 @@ test('navegação inferior e menu Mais continuam acessíveis', async ({ page }) 
 test('rotação retrato-paisagem não cria overflow', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile-390', 'Cenário de rotação executado uma vez.')
 
-  await prepareE2EPage(page, '/cards')
+  await prepareE2EPage(page, '/transactions?view=cards')
   await expect(page.locator('.credit-cards-premium')).toBeVisible()
 
   await page.setViewportSize({ width: 844, height: 390 })
