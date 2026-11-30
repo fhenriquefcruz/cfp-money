@@ -1003,7 +1003,7 @@ export default function TransactionList() {
         data-tour="transactions"
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
-        <div className="operational-page__header flex flex-wrap items-center justify-between gap-3">
+        <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
             <p className="mt-0.5 text-sm text-[--text-tertiary]">

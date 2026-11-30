@@ -130,7 +130,10 @@ test('modal de nova transação mantém foco contido, fecha com Escape e devolve
 }, testInfo) => {
   await prepareE2EPage(page, '/transactions')
 
-  const opener = page.getByRole('button', { name: 'Nova', exact: true })
+  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
+  const opener = (await mobileOpener.isVisible())
+    ? mobileOpener
+    : page.getByRole('button', { name: 'Nova transação', exact: true })
   await opener.focus()
   await opener.press('Enter')
 
