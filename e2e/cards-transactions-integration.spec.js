@@ -58,6 +58,10 @@ test('histórico por cartão permanece visível quando a fatura selecionada est�
 test('a fatura abre o registro de pagamento dentro de Transações', async ({ page }) => {
   await prepareE2EPage(page, '/transactions?view=cards')
 
+  await expect(page.locator('.credit-cards-summary-grid')).toContainText('904,63')
+  const card = page.locator('.credit-cards-premium__grid button[aria-pressed]').first()
+  await card.click()
+  await expect(card).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Registrar pagamento' }).click()
 
   const dialog = page.getByRole('dialog', { name: /Fatura Nubank/ })

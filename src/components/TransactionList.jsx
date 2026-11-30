@@ -1005,7 +1005,9 @@ export default function TransactionList() {
       >
         <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
+            <h1 className="w-max max-w-full whitespace-nowrap text-2xl font-black text-[--text-primary]">
+              Transações
+            </h1>
             <p className="mt-0.5 text-sm text-[--text-tertiary]">
               Compras por cartão e fatura de cada mês.
             </p>
@@ -1047,7 +1049,9 @@ export default function TransactionList() {
       {/* Header */}
       <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
+          <h1 className="w-max max-w-full whitespace-nowrap text-2xl font-black text-[--text-primary]">
+            Transações
+          </h1>
           <p className="text-xs text-[--text-tertiary] mt-0.5">
             {filtered.length} {filtered.length === 1 ? 'encontrada' : 'encontradas'}
           </p>

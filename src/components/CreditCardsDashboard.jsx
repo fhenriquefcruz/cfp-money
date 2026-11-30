@@ -265,7 +265,6 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
     if (!relevantMonth) return
 
     setSelectedMonth(relevantMonth)
-    setSelectedCardId('all')
   }, [
     center.availableInvoiceMonths,
     center.selectedItemCount,
