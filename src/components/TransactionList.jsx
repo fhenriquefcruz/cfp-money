@@ -1045,8 +1045,8 @@ export default function TransactionList() {
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <div className="operational-page__header flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
           <p className="text-xs text-[--text-tertiary] mt-0.5">
             {filtered.length} {filtered.length === 1 ? 'encontrada' : 'encontradas'}
