@@ -1004,8 +1004,8 @@ export default function TransactionList() {
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
         <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="w-max max-w-full whitespace-nowrap text-2xl font-black text-[--text-primary]">
+          <div className="min-w-0 w-full sm:w-auto">
+            <h1 className="text-2xl font-black text-[--text-primary]">
               Transações
             </h1>
             <p className="mt-0.5 text-sm text-[--text-tertiary]">
