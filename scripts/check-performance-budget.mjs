@@ -42,13 +42,17 @@ const indexPath = join(distRoot, 'index.html')
 // Fase 66.4: +2 KiB apenas no teto agregado (741 KiB) para a auditoria
 // consultiva de cartões; os demais limites, tolerâncias e barreiras de segurança
 // permanecem idênticos. Revisar métricas da CI no SHA final antes do merge.
+// Apresentação pública e identidade azul: a tela é carregada sob demanda.
+// A build local mediu 743,58 KiB de JS total e 23,02 KiB de CSS inicial;
+// o JS inicial permaneceu abaixo de 245 KiB. Teto agregado: 744 KiB;
+// CSS inicial: 23,5 KiB. Os demais limites permanecem intactos.
 const limits = {
   initialJavaScriptGzipBytes: 245 * 1024,
-  totalJavaScriptGzipBytes: 741 * 1024,
+  totalJavaScriptGzipBytes: 744 * 1024,
   // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
   moneyRouteGzipBytes: 18.5 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,
-  initialCssGzipBytes: 22 * 1024 + 512,
+  initialCssGzipBytes: 23 * 1024 + 512,
 }
 
 // Fase 55: novas leituras do Dashboard e compromissos de cartões ocupam cerca de

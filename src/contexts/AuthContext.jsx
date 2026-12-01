@@ -17,7 +17,11 @@ const AuthContext = createContext({})
 export const useAuth = () => useContext(AuthContext)
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(E2E_MODE ? e2eUser : null)
+  const e2eGuest =
+    E2E_MODE &&
+    typeof window !== 'undefined' &&
+    window.localStorage.getItem('cfp_e2e_guest') === '1'
+  const [user, setUser] = useState(E2E_MODE && !e2eGuest ? e2eUser : null)
   const [loading, setLoading] = useState(!E2E_MODE)
   const [claims, setClaims] = useState({})
   const [error, setError] = useState(null)

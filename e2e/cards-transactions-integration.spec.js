@@ -59,7 +59,7 @@ test('a fatura abre o registro de pagamento dentro de Transações', async ({ pa
   await prepareE2EPage(page, '/transactions?view=cards')
 
   await expect(page.locator('.credit-cards-summary-grid')).toContainText('904,63')
-  const card = page.locator('.credit-cards-premium__grid button[aria-pressed]').first()
+  const card = page.locator('.credit-card-invoice-select').first()
   await card.click()
   await expect(card).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Registrar pagamento' }).click()

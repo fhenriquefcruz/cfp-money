@@ -2,6 +2,7 @@
 @import './styles/global.css';
 @import './styles/login-future.css';
 @import './styles/aurora.css';
+@import './styles/ocean.css';
 
 @tailwind base;
 @tailwind components;
@@ -116,7 +117,7 @@ body {
 
 /* Bottom navigation spacing — garante que conteúdo não fique atrás da nav */
 @media (max-width: 1023px) {
-  main {
+  .aurora-main {
     padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }

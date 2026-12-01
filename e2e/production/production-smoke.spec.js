@@ -6,7 +6,10 @@ function publicAsset(path) {
   return new URL(path, baseURL).href
 }
 
-test('produção pública carrega login e PWA sem erro crítico', async ({ page, request }) => {
+test('produção pública apresenta o Meu Real, abre login e carrega PWA', async ({
+  page,
+  request,
+}) => {
   const pageErrors = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
 
@@ -14,6 +17,11 @@ test('produção pública carrega login e PWA sem erro crítico', async ({ page,
 
   expect(response?.ok(), 'A página pública deve responder com sucesso.').toBe(true)
   await expect(page).toHaveTitle(/Meu Real/)
+  await expect(page.getByRole('heading', { name: /Seu dinheiro faz mais sentido/ })).toBeVisible()
+  await expect(page.getByText('Exemplo ilustrativo')).toBeVisible()
+  await expect(page.getByText('R$ 300,00', { exact: true })).toHaveCount(3)
+  await page.getByRole('link', { name: 'Entrar', exact: true }).click()
+  await expect(page).toHaveURL(/#\/entrar$/)
   await expect(page.getByRole('heading', { name: 'Continue com clareza.' })).toBeVisible()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Senha', exact: true })).toBeVisible()

@@ -74,7 +74,7 @@ async function prepareVisualPage(page, route, selector) {
 
   await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
   await page.evaluate(() => document.fonts.ready)
-  await page.waitForTimeout(250)
+  await page.waitForTimeout(700)
 }
 
 for (const [name, route, selector] of ROUTES) {
@@ -121,3 +121,18 @@ for (const [name, route, selector] of ROUTES) {
     })
   })
 }
+
+test('apresentação e entrada mantêm baseline visual', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('cfp_e2e_guest', '1'))
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' })
+  await page.goto('./#/', { waitUntil: 'domcontentloaded' })
+  await expect(page.getByRole('heading', { name: /Seu dinheiro faz mais sentido/ })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(700)
+  await expect(page).toHaveScreenshot('landing.png', { fullPage: true })
+
+  await page.getByRole('link', { name: 'Entrar', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Continue com clareza.' })).toBeVisible()
+  await page.waitForTimeout(700)
+  await expect(page).toHaveScreenshot('login.png', { fullPage: true })
+})

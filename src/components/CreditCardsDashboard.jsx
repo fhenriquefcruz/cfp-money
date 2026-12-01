@@ -67,7 +67,7 @@ function InvoiceCard({ invoice, selected, onSelect }) {
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-3xl border p-4 text-left transition-all ${
+      className={`credit-card-invoice-select w-full rounded-3xl border p-4 text-left transition-all ${
         selected
           ? 'border-[--brand-500] bg-[--brand-50] shadow-md'
           : 'border-[--border-default] bg-[--bg-surface] hover:-translate-y-0.5 hover:border-[--brand-300] hover:shadow-sm'
