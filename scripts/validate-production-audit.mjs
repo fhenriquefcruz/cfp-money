@@ -11,8 +11,8 @@ const fail = (message) => {
 
 const packageJson = JSON.parse(readFileSync('package.json', 'utf8'))
 
-if (packageJson.dependencies?.['react-router-dom'] !== '7.18.2') {
-  fail('react-router-dom deve permanecer fixado em 7.18.2.')
+if (packageJson.dependencies?.['react-router-dom'] !== '7.18.5') {
+  fail('react-router-dom deve permanecer fixado na versão corrigida 7.18.5.')
 }
 
 if (packageJson.dependencies?.firebase !== '10.14.1') {
@@ -24,6 +24,9 @@ if (packageJson.overrides?.undici !== '6.29.1') {
 }
 if (packageJson.overrides?.zod !== '4.6.7') {
   fail('zod deve permanecer na versão corrigida 4.6.7.')
+}
+if (packageJson.overrides?.['cross-spawn'] !== '7.1.0') {
+  fail('cross-spawn deve permanecer na versão corrigida 7.1.0.')
 }
 const lockedPackages = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages ?? {}
 for (const [path, version] of Object.entries({
@@ -147,9 +150,13 @@ const runAudit = (omitDev) => {
     argumentsList.splice(1, 0, '--omit=dev')
   }
 
+  const npmCli = process.env.npm_execpath
+  const command = npmCli ? process.execPath : 'npm'
+  const commandArgs = npmCli ? [npmCli, ...argumentsList] : argumentsList
+
   try {
     return JSON.parse(
-      execFileSync('npm', argumentsList, {
+      execFileSync(command, commandArgs, {
         encoding: 'utf8',
         maxBuffer: 30 * 1024 * 1024,
         stdio: ['ignore', 'pipe', 'pipe'],

@@ -243,6 +243,14 @@
     var(--aurora-surface);
 }
 
+.transactions-premium {
+  container-type: normal;
+}
+
+.transactions-premium > .operational-page__header {
+  backdrop-filter: none;
+}
+
 .login-future-shell {
   background:
     radial-gradient(circle at 85% 12%, rgba(83, 155, 248, 0.15), transparent 32%),

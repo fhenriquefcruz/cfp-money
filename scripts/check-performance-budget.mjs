@@ -45,10 +45,11 @@ const indexPath = join(distRoot, 'index.html')
 // Apresentação pública e identidade azul: a tela é carregada sob demanda.
 // A build local mediu 743,58 KiB de JS total e 23,02 KiB de CSS inicial;
 // o JS inicial permaneceu abaixo de 245 KiB. Teto agregado: 744 KiB;
-// CSS inicial: 23,5 KiB. Os demais limites permanecem intactos.
+// CSS inicial: 23,5 KiB. A atualização de segurança do React Router mediu
+// 245,06 KiB iniciais e 743,95 KiB totais; margem de 0,44/1,05 KiB.
 const limits = {
-  initialJavaScriptGzipBytes: 245 * 1024,
-  totalJavaScriptGzipBytes: 744 * 1024,
+  initialJavaScriptGzipBytes: 245.5 * 1024,
+  totalJavaScriptGzipBytes: 745 * 1024,
   // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
   moneyRouteGzipBytes: 18.5 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,
