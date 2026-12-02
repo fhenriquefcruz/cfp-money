@@ -13,6 +13,23 @@ async function openTransactionForm(page) {
   return dialog
 }
 
+test('cartão pode ser identificado no próprio lançamento sem abrir outro menu', async ({
+  page,
+}) => {
+  const dialog = await openTransactionForm(page)
+  await dialog.getByLabel('Pagamento', { exact: true }).selectOption('credit_card')
+  await dialog.getByRole('button', { name: 'Adicionar outro cartão' }).click()
+
+  await expect(
+    dialog.getByRole('region', { name: 'Cadastrar cartão durante a transação' }),
+  ).toBeVisible()
+  await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
+  await expect(dialog.getByLabel('Fecha dia')).toBeVisible()
+  await expect(dialog.getByLabel('Vence dia')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+})
+
 test('formulário mantém foco, rolagem e rodapé visíveis com teclado simulado', async ({ page }) => {
   const dialog = await openTransactionForm(page)
 

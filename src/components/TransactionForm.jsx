@@ -24,6 +24,7 @@ import {
 } from '../contexts/AppContext'
 import { Modal, Button, Input } from './ui'
 import CategoryIcon from './CategoryIcon'
+import QuickCreditCardForm from './QuickCreditCardForm'
 import { useAuth } from '../contexts/AuthContext'
 import {
   ATTACHMENT_ACCEPT,
@@ -190,13 +191,14 @@ export default function TransactionForm({
   const { user } = useAuth()
   const { showNotification } = useNotifications()
   const { categories } = useCategories()
-  const { creditCards } = useCreditCards()
+  const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { goals } = useGoals()
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [quickCardOpen, setQuickCardOpen] = useState(false)
   const isEditing = !!transaction
 
   useEffect(() => {
@@ -243,6 +245,7 @@ export default function TransactionForm({
     }
     setErrors({})
     setAttachmentFiles([])
+    setQuickCardOpen(false)
   }, [
     transaction,
     isOpen,
@@ -897,22 +900,30 @@ export default function TransactionForm({
                         {errors.cardId}
                       </p>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setQuickCardOpen((open) => !open)}
+                      className="mt-2 min-h-10 text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
+                      aria-expanded={quickCardOpen}
+                    >
+                      {quickCardOpen ? 'Cancelar novo cartão' : 'Adicionar outro cartão'}
+                    </button>
                   </div>
                 )}
-                {activeCreditCards.length === 0 && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-[--warning-text]">
-                      Cadastre o cartão, o dia de fechamento e o vencimento para organizar as
-                      compras por fatura.
-                    </p>
-                    <Link
-                      to="/transactions?view=cards&manage=cards"
-                      onClick={onClose}
-                      className="inline-flex min-h-10 items-center rounded-xl border border-[--brand-300] px-3 text-xs font-bold text-[--brand-700]"
-                    >
-                      Cadastrar cartão em Transações
-                    </Link>
-                  </div>
+                {creditCardsLoading && (
+                  <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>
+                )}
+                {!creditCardsLoading && (activeCreditCards.length === 0 || quickCardOpen) && (
+                  <QuickCreditCardForm
+                    onCreated={(id) => {
+                      setForm((current) => ({ ...current, cardId: id }))
+                      setErrors((current) => ({ ...current, cardId: '' }))
+                      setQuickCardOpen(false)
+                    }}
+                    onCancel={
+                      activeCreditCards.length > 0 ? () => setQuickCardOpen(false) : undefined
+                    }
+                  />
                 )}
 
                 {selectedCreditCard ? (
