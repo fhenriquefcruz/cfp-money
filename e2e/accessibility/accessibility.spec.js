@@ -7,7 +7,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const ROUTES = [
   ['/dashboard', '.dashboard-premium'],
   ['/money', '.money-premium'],
-  ['/cards', '.credit-cards-premium'],
+  ['/transactions?view=cards', '.credit-cards-premium'],
   ['/transactions', '.transactions-premium'],
   ['/categories', '.categories-premium'],
   ['/goals', '.goals-premium'],
@@ -130,7 +130,10 @@ test('modal de nova transação mantém foco contido, fecha com Escape e devolve
 }, testInfo) => {
   await prepareE2EPage(page, '/transactions')
 
-  const opener = page.getByRole('button', { name: 'Nova', exact: true })
+  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
+  const opener = (await mobileOpener.isVisible())
+    ? mobileOpener
+    : page.getByRole('button', { name: 'Nova transação', exact: true })
   await opener.focus()
   await opener.press('Enter')
 

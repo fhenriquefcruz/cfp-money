@@ -9,6 +9,7 @@ test('rotas financeiras carregam sem exceções JavaScript', async ({ page }) =>
   for (const route of [
     '/dashboard',
     '/transactions',
+    '/transactions?view=cards',
     '/cards',
     '/savings',
     '/budgets',

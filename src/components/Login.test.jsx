@@ -1,5 +1,6 @@
 import React from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, expect, test, vi } from 'vitest'
 import Login from './Login'
 
@@ -26,8 +27,16 @@ beforeEach(() => {
   Object.values(authMocks).forEach((mock) => mock.mockClear())
 })
 
+function renderLogin(props = {}) {
+  return render(
+    <MemoryRouter>
+      <Login {...props} />
+    </MemoryRouter>,
+  )
+}
+
 test('apresenta uma entrada clara e orientada ao produto', () => {
-  render(<Login />)
+  renderLogin()
 
   expect(screen.getByRole('heading', { name: 'Continue com clareza.' })).toBeInTheDocument()
   expect(
@@ -41,7 +50,7 @@ test('apresenta uma entrada clara e orientada ao produto', () => {
 })
 
 test('troca imediatamente para criação de conta e mostra o Premium', async () => {
-  render(<Login />)
+  renderLogin()
 
   fireEvent.click(screen.getByRole('button', { name: 'Criar conta', pressed: false }))
 
@@ -55,7 +64,7 @@ test('troca imediatamente para criação de conta e mostra o Premium', async () 
 })
 
 test('mantém recuperação de senha fácil de localizar', async () => {
-  render(<Login />)
+  renderLogin()
 
   fireEvent.click(screen.getByRole('button', { name: 'Esqueci a senha' }))
 
@@ -71,7 +80,7 @@ test('mantém recuperação de senha fácil de localizar', async () => {
 test('aciona o login Google sem submeter o formulário de senha', async () => {
   authMocks.loginGoogle.mockResolvedValue({})
 
-  render(<Login />)
+  renderLogin()
 
   fireEvent.click(screen.getByRole('button', { name: 'Continuar com Google' }))
 

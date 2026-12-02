@@ -1,0 +1,305 @@
+/* Meu Real — azul profundo, superfícies claras e contraste legível. */
+:root[data-theme='light'] {
+  --bg-app: #f3f7fd;
+  --bg-surface: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-overlay: rgba(248, 251, 255, 0.96);
+  --bg-sidebar: #eaf0f9;
+  --bg-hover: #e6effb;
+  --bg-active: #dbe9fc;
+  --bg-subtle: #f0f5fc;
+  --text-primary: #10233e;
+  --text-secondary: #506179;
+  --text-tertiary: #596b84;
+  --text-brand: #1256b5;
+  --on-primary: #ffffff;
+  --border-default: #dbe5f2;
+  --border-subtle: #e2eaf5;
+  --border-strong: #a9bfdd;
+  --brand-50: #edf5ff;
+  --brand-100: #deecff;
+  --brand-200: #c3dcff;
+  --brand-300: #97c0fb;
+  --brand-400: #659bed;
+  --brand-500: #3478e5;
+  --brand-600: #1558bd;
+  --brand-700: #12499c;
+  --brand-800: #113b78;
+  --brand-900: #102c55;
+  --chart-1: #2769d2;
+  --chart-2: #21a3a4;
+  --chart-3: #7a68c6;
+  --chart-4: #4c90ca;
+  --chart-5: #7183b9;
+  --chart-6: #cc7d79;
+  --aurora-border: #dbe5f2;
+  --aurora-surface: rgba(255, 255, 255, 0.96);
+  --aurora-surface-elevated: #ffffff;
+  --aurora-shadow:
+    0 16px 44px rgba(24, 64, 120, 0.065), 0 2px 9px rgba(17, 58, 114, 0.025), inset 0 1px white;
+  --aurora-shadow-soft: 0 10px 28px rgba(24, 64, 120, 0.055), 0 2px 6px rgba(17, 58, 114, 0.025);
+}
+
+:root[data-theme='dark'] {
+  --bg-app: #071222;
+  --bg-surface: #102138;
+  --bg-elevated: #162b46;
+  --bg-overlay: rgba(9, 24, 43, 0.96);
+  --bg-sidebar: #0b1a2d;
+  --bg-hover: #1b3554;
+  --bg-active: #214773;
+  --bg-subtle: #132741;
+  --text-primary: #f3f8ff;
+  --text-secondary: #b6c8df;
+  --text-tertiary: #9fb6d2;
+  --text-brand: #9dc4ff;
+  --on-primary: #07182c;
+  --border-default: #28415e;
+  --border-subtle: #213954;
+  --border-strong: #46668b;
+  --brand-50: #132c4a;
+  --brand-100: #19395f;
+  --brand-200: #244b79;
+  --brand-300: #38669f;
+  --brand-400: #5787c7;
+  --brand-500: #80aced;
+  --brand-600: #9ac2ff;
+  --brand-700: #bdd7ff;
+  --brand-800: #dceaff;
+  --brand-900: #f2f7ff;
+  --aurora-border: #28415e;
+  --aurora-surface: rgba(16, 33, 56, 0.96);
+  --aurora-surface-elevated: #162b46;
+  --aurora-shadow: 0 20px 54px rgba(0, 6, 20, 0.34), inset 0 1px rgba(255, 255, 255, 0.035);
+  --aurora-shadow-soft: 0 10px 30px rgba(0, 6, 20, 0.25);
+}
+
+.aurora-app-shell,
+:root[data-theme='dark'] .aurora-app-shell {
+  background:
+    radial-gradient(
+      ellipse 42% 31% at 88% 0%,
+      color-mix(in srgb, var(--brand-300) 17%, transparent),
+      transparent 78%
+    ),
+    radial-gradient(
+      ellipse 35% 27% at 4% 95%,
+      color-mix(in srgb, var(--brand-300) 7%, transparent),
+      transparent 80%
+    ),
+    var(--bg-app);
+}
+
+.aurora-app-shell::before {
+  opacity: 0.075;
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--brand-500) 30%, transparent) 0.6px,
+    transparent 0.6px
+  );
+  background-size: 25px 25px;
+}
+
+.aurora-app-shell :where(button, a):focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 3px;
+}
+
+.aurora-sidebar,
+:root[data-theme='dark'] .aurora-sidebar {
+  border-color: var(--border-default);
+  background: linear-gradient(
+    175deg,
+    color-mix(in srgb, var(--bg-sidebar) 93%, white 7%),
+    var(--bg-sidebar)
+  ) !important;
+  box-shadow:
+    12px 0 36px rgba(17, 54, 103, 0.04),
+    inset -1px 0 color-mix(in srgb, var(--brand-300) 10%, transparent);
+}
+
+.aurora-sidebar a[aria-current='page'] {
+  border-color: color-mix(in srgb, var(--brand-300) 42%, var(--border-default));
+  color: var(--text-primary);
+  background: linear-gradient(
+    105deg,
+    var(--brand-100),
+    color-mix(in srgb, var(--brand-50) 50%, var(--bg-surface))
+  ) !important;
+  box-shadow:
+    0 8px 20px rgba(32, 105, 198, 0.09),
+    inset 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.aurora-brand-mark {
+  border-color: rgba(146, 195, 255, 0.36);
+  background: linear-gradient(135deg, #0d387b, #1969d4 70%, #64a6f1) !important;
+  box-shadow:
+    0 9px 20px rgba(24, 91, 183, 0.2),
+    inset 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.aurora-brand-mark svg {
+  color: white !important;
+}
+
+.aurora-bottom-nav {
+  border-color: var(--border-default);
+  background: color-mix(in srgb, var(--bg-surface) 94%, transparent) !important;
+  box-shadow: 0 -12px 35px rgba(21, 72, 133, 0.08);
+}
+
+.aurora-mobile-drawer {
+  background: var(--bg-sidebar) !important;
+}
+
+.aurora-card,
+.operational-page__header {
+  border-color: var(--aurora-border);
+  box-shadow: var(--aurora-shadow);
+}
+
+.aurora-card::before {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.13),
+    transparent 27%,
+    transparent 80%,
+    rgba(79, 144, 226, 0.025)
+  );
+}
+
+.aurora-card--hero {
+  border-color: rgba(114, 175, 255, 0.22);
+  color: white;
+  background:
+    radial-gradient(circle at 91% 6%, rgba(92, 159, 255, 0.29), transparent 33%),
+    radial-gradient(circle at 5% 96%, rgba(21, 112, 213, 0.18), transparent 38%),
+    linear-gradient(125deg, #0b2349, #143b7c 64%, #194b95);
+  box-shadow:
+    0 24px 65px rgba(11, 45, 97, 0.22),
+    0 5px 16px rgba(31, 102, 203, 0.07),
+    inset 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.aurora-card--hero::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  opacity: 0.1;
+  background-image: linear-gradient(
+    90deg,
+    transparent 49.5%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 50.5%
+  );
+  background-size: 95px 95px;
+  mask-image: linear-gradient(90deg, transparent 34%, black 100%);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .aurora-card--interactive:hover {
+    transform: translateY(-3px);
+    border-color: color-mix(in srgb, var(--brand-400) 46%, var(--border-default));
+    box-shadow:
+      0 24px 52px rgba(22, 69, 135, 0.13),
+      0 4px 16px rgba(30, 102, 200, 0.04);
+  }
+
+  .aurora-sidebar nav a:not([aria-current='page']):hover {
+    transform: translateX(2px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .aurora-card--hero::after {
+    animation: ocean-hero-light 18s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ocean-hero-light {
+  from {
+    opacity: 0.055;
+    transform: translateX(-2%);
+  }
+  to {
+    opacity: 0.11;
+    transform: translateX(2%);
+  }
+}
+
+.dashboard-v58 .dashboard-period-hero {
+  border-top-color: #77b5ff;
+}
+
+.operational-page__header {
+  background:
+    radial-gradient(
+      circle at 90% 0%,
+      color-mix(in srgb, var(--brand-200) 25%, transparent),
+      transparent 47%
+    ),
+    var(--aurora-surface);
+}
+
+.transactions-premium {
+  container-type: normal;
+}
+
+.transactions-premium > .operational-page__header {
+  backdrop-filter: none;
+}
+
+.login-future-shell {
+  background:
+    radial-gradient(circle at 85% 12%, rgba(83, 155, 248, 0.15), transparent 32%),
+    radial-gradient(circle at 5% 89%, rgba(82, 148, 235, 0.06), transparent 35%), var(--bg-app);
+}
+
+.login-hero-surface {
+  background:
+    radial-gradient(circle at 18% 10%, rgba(112, 179, 255, 0.16), transparent 29%),
+    radial-gradient(circle at 84% 76%, rgba(49, 132, 232, 0.14), transparent 36%),
+    linear-gradient(145deg, #071a37, #0c2c5b 60%, #103b78);
+}
+
+.login-gradient-text {
+  background: linear-gradient(93deg, #ffffff 3%, #bcd9ff 55%, #78b9ff 96%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.login-intelligence-panel {
+  background: linear-gradient(145deg, rgba(8, 36, 79, 0.95), rgba(16, 63, 125, 0.84));
+  box-shadow:
+    0 28px 78px rgba(3, 19, 44, 0.3),
+    inset 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.login-primary-action {
+  border-color: rgba(182, 215, 255, 0.35);
+  color: white !important;
+  background: linear-gradient(105deg, #1354b8, #1b70df 55%, #3489ef) !important;
+  box-shadow:
+    0 14px 32px rgba(30, 108, 217, 0.22),
+    inset 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+
+.login-orb-bronze {
+  background: rgba(69, 147, 255, 0.35);
+}
+.login-orb-olive {
+  background: rgba(47, 119, 210, 0.25);
+}
+.login-orb-graphite {
+  background: rgba(20, 72, 148, 0.24);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-card,
+  .aurora-card--interactive {
+    transition: none;
+  }
+}

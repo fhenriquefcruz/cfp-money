@@ -26,8 +26,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import NotFound from './components/NotFound'
 
 const Dashboard = lazy(() => import('./components/Dashboard'))
+const Landing = lazy(() => import('./components/Landing'))
 const Money = lazy(() => import('./components/Money'))
-const CreditCardsDashboard = lazy(() => import('./components/CreditCardsDashboard'))
 const TransactionList = lazy(() => import('./components/TransactionList'))
 const Categories = lazy(() => import('./components/Categories'))
 const Goals = lazy(() => import('./components/Goals'))
@@ -50,7 +50,18 @@ const LoadingScreen = () => (
 const AppRoutes = () => {
   const { user, loading, isAdmin } = useAuth()
   if (loading) return <LoadingScreen />
-  if (!user) return <Login />
+  if (!user) {
+    return (
+      <Suspense fallback={<LoadingScreen />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/apresentacao" element={<Landing />} />
+          <Route path="/criar-conta" element={<Login initialMode="register" />} />
+          <Route path="*" element={<Login />} />
+        </Routes>
+      </Suspense>
+    )
+  }
 
   return (
     <CategoriesProvider userId={user.uid}>
@@ -64,8 +75,14 @@ const AppRoutes = () => {
                   <Routes>
                     <Route path="/" element={<Navigate to="/dashboard" />} />
                     <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/apresentacao" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
+                    <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
                     <Route path="/money" element={<Money />} />
-                    <Route path="/cards" element={<CreditCardsDashboard />} />
+                    <Route
+                      path="/cards"
+                      element={<Navigate to="/transactions?view=cards" replace />}
+                    />
                     <Route path="/transactions" element={<TransactionList />} />
                     <Route path="/categories" element={<Categories />} />
                     <Route path="/goals" element={<Goals />} />

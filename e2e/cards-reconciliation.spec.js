@@ -5,7 +5,7 @@ test('concilia compra antiga após duas confirmações e desfaz sem duplicar fat
   page,
 }) => {
   await page.addInitScript(() => window.sessionStorage.setItem('cfp_e2e_reconcile', '1'))
-  await prepareE2EPage(page, '/cards')
+  await prepareE2EPage(page, '/transactions?view=cards')
 
   const summary = page.locator('.credit-cards-summary-grid')
   await page.getByRole('button', { name: 'Mês atual' }).click()

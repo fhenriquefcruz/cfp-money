@@ -18,7 +18,6 @@ import {
   Shield,
   Bot,
   Crown,
-  CreditCard,
   PiggyBank,
   Search,
 } from 'lucide-react'
@@ -37,7 +36,6 @@ const NAV_GROUPS = [
     label: 'Movimentações',
     items: [
       { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
-      { to: '/cards', icon: CreditCard, label: 'Cartões', premium: true },
       { to: '/savings', icon: PiggyBank, label: 'Reservas' },
     ],
   },
@@ -64,7 +62,7 @@ const NAV_GROUPS = [
   },
 ]
 
-const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/cards', '/goals']
+const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/savings', '/goals']
 
 const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
   const location = useLocation()

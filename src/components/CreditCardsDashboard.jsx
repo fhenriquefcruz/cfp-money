@@ -5,12 +5,9 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
-  Plus,
   ReceiptText,
   Settings2,
-  WalletCards,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { useCreditCards, useInvoiceEvents, useTransactions } from '../contexts/AppContext'
 import { buildCreditCardCenter, monthKeyFromDate, shiftMonthKey } from '../domain/creditCardCenter'
 import { summarizeCardLinks } from '../domain/cardLinkageSummary'
@@ -70,7 +67,7 @@ function InvoiceCard({ invoice, selected, onSelect }) {
     <button
       type="button"
       onClick={onSelect}
-      className={`w-full rounded-3xl border p-4 text-left transition-all ${
+      className={`credit-card-invoice-select w-full rounded-3xl border p-4 text-left transition-all ${
         selected
           ? 'border-[--brand-500] bg-[--brand-50] shadow-md'
           : 'border-[--border-default] bg-[--bg-surface] hover:-translate-y-0.5 hover:border-[--brand-300] hover:shadow-sm'
@@ -206,15 +203,17 @@ function TransactionRow({ transaction }) {
   )
 }
 
-function CreditCardsCenterContent() {
+function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) {
   const { transactions, loading: transactionsLoading } = useTransactions()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { invoiceEvents, loading: invoiceEventsLoading, createInvoiceEvent } = useInvoiceEvents()
-  const [selectedMonth, setSelectedMonth] = useState(monthKeyFromDate())
-  const userSelectedMonthRef = useRef(false)
-  const [selectedCardId, setSelectedCardId] = useState('all')
+  const [selectedMonth, setSelectedMonth] = useState(
+    /^\d{4}-\d{2}$/.test(initialMonth || '') ? initialMonth : monthKeyFromDate(),
+  )
+  const userSelectedMonthRef = useRef(Boolean(initialMonth))
+  const [selectedCardId, setSelectedCardId] = useState(initialCardId || 'all')
   const [managingCardId, setManagingCardId] = useState(null)
-  const [cardSettingsOpen, setCardSettingsOpen] = useState(false)
+  const [cardSettingsOpen, setCardSettingsOpen] = useState(Boolean(manageCards))
   const [reconciliationOpen, setReconciliationOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
 
@@ -266,7 +265,6 @@ function CreditCardsCenterContent() {
     if (!relevantMonth) return
 
     setSelectedMonth(relevantMonth)
-    setSelectedCardId('all')
   }, [
     center.availableInvoiceMonths,
     center.selectedItemCount,
@@ -285,47 +283,23 @@ function CreditCardsCenterContent() {
 
   return (
     <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-5 pb-24 lg:pb-6">
-      <header className="operational-hero credit-cards-premium__hero overflow-hidden rounded-3xl border border-[--brand-200] bg-gradient-to-br from-[#050607] via-[#151819] to-[#3c3328] p-5 text-white shadow-xl sm:p-6">
-        <div className="operational-hero__layout flex flex-wrap items-start justify-between gap-5">
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white/10 text-[#e8d4b8] ring-1 ring-white/20 backdrop-blur">
-              <WalletCards size={22} />
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
-                  Cartões e faturas
-                </h1>
-                <span className="rounded-full bg-[#c49d6b]/20 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-[#e8d4b8] ring-1 ring-[#d9bb91]/20">
-                  Premium
-                </span>
-              </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/70">
-                Faturas, pagamentos e parcelas organizados pelo vencimento.
-              </p>
-            </div>
-          </div>
-
-          <div className="operational-hero__actions flex flex-wrap gap-2">
-            <Link
-              to="/transactions"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-3 text-xs font-bold text-[#3d2b1d] shadow-sm transition-transform hover:-translate-y-0.5"
-            >
-              <Plus size={14} />
-              Nova compra
-            </Link>
-            <button
-              type="button"
-              onClick={() => setCardSettingsOpen((current) => !current)}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-bold text-white backdrop-blur hover:bg-white/15"
-              aria-expanded={cardSettingsOpen}
-            >
-              <Settings2 size={14} />
-              {cardSettingsOpen ? 'Fechar cartões' : 'Meus cartões'}
-            </button>
-          </div>
+      <div className="operational-page__header flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-black text-[--text-primary]">Faturas por cartão</h2>
+          <p className="mt-1 text-sm text-[--text-tertiary]">
+            Confira as parcelas do mês e registre o pagamento ao fechar a fatura.
+          </p>
         </div>
-      </header>
+        <button
+          type="button"
+          onClick={() => setCardSettingsOpen((current) => !current)}
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 text-xs font-bold text-[--text-primary] hover:bg-[--bg-hover]"
+          aria-expanded={cardSettingsOpen}
+        >
+          <Settings2 size={14} />
+          {cardSettingsOpen ? 'Fechar cartões' : 'Configurar cartões'}
+        </button>
+      </div>
 
       {cardSettingsOpen && (
         <section aria-label="Gerenciamento de cartões">
@@ -594,7 +568,9 @@ function CreditCardsCenterContent() {
                         onClick={() => setManagingCardId(selectedInvoice.card.id)}
                         className="min-h-10 rounded-xl bg-[--brand-600] px-3 text-xs font-black text-[--on-primary]"
                       >
-                        Gerenciar fatura
+                        {selectedInvoice.lifecycle.remainingAmount > 0
+                          ? 'Registrar pagamento'
+                          : 'Ver pagamentos'}
                       </button>
                       <button
                         type="button"
@@ -656,14 +632,18 @@ function CreditCardsCenterContent() {
   )
 }
 
-export default function CreditCardsDashboard() {
+export default function CreditCardsDashboard({ initialMonth, initialCardId, manageCards = false }) {
   return (
     <PremiumGate
       feature="Cartões e faturas"
       description="Faturas, parcelas e prazos."
       benefits={['Faturas', 'Pagamentos', 'Parcelas', 'Histórico']}
     >
-      <CreditCardsCenterContent />
+      <CreditCardsCenterContent
+        initialMonth={initialMonth}
+        initialCardId={initialCardId}
+        manageCards={manageCards}
+      />
     </PremiumGate>
   )
 }

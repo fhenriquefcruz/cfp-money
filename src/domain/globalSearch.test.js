@@ -58,7 +58,7 @@ test('encontra categorias, metas e cartões inclusive com termos separados', () 
     kind: 'goal',
   })
   expect(searchGlobal({ ...data, query: '4582' })[0]).toMatchObject({
-    to: '/cards',
+    to: '/transactions?view=cards&card=nubank',
     kind: 'card',
     context: 'Cartão Final 4582',
   })

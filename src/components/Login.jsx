@@ -1,6 +1,7 @@
 // src/components/Login.jsx
 import React, { lazy, Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Link } from 'react-router-dom'
 import {
   Activity,
   ArrowRight,
@@ -102,11 +103,13 @@ function BrandMark({ compact = false }) {
   return (
     <div className="flex items-center gap-3">
       <div
-        className={`relative flex items-center justify-center overflow-hidden rounded-2xl bg-white/10 text-white ring-1 ring-white/20 ${
-          compact ? 'h-10 w-10' : 'h-12 w-12'
+        className={`relative flex items-center justify-center overflow-hidden rounded-2xl text-white ring-1 ${
+          compact
+            ? 'h-10 w-10 bg-gradient-to-br from-[#0c3d87] to-[#2678dd] shadow-lg shadow-blue-700/20 ring-blue-200'
+            : 'h-12 w-12 bg-white/10 ring-white/20'
         }`}
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-[#d9bb91]/35 via-[#7c7d71]/15 to-[#3c4346]/35" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#96c6ff]/35 via-[#3972b5]/15 to-[#102f62]/35" />
         <TrendingUp size={compact ? 19 : 22} className="relative z-10" />
       </div>
       <div>
@@ -147,8 +150,8 @@ const FLOW_STEPS = [
   {
     label: 'Entender',
     title: 'Situação recalculada',
-    detail: 'R$ 4.280,00 disponíveis no mês',
-    helper: 'Saldo, categorias e projeções ganham contexto.',
+    detail: 'Resultado do mês · R$ 4.280,00',
+    helper: 'Receitas, despesas e categorias ganham contexto.',
     icon: Activity,
   },
   {
@@ -193,7 +196,7 @@ function ProductIntelligencePreview() {
 
       <div className="relative z-10 flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#d9bb91]">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-[#96c6ff]">
             Do registro à decisão
           </p>
           <p className="mt-1 text-xs text-white/50">
@@ -208,7 +211,7 @@ function ProductIntelligencePreview() {
       <div className="login-flow-track relative z-10 mt-5">
         <div className="login-flow-rail absolute left-5 right-5 top-5 h-px bg-white/10">
           <motion.div
-            className="login-flow-progress h-full origin-left bg-[#c49d6b]"
+            className="login-flow-progress h-full origin-left bg-[#6baaff]"
             animate={{ width: `${progress}%` }}
             transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.16, 1, 0.3, 1] }}
           />
@@ -225,7 +228,7 @@ function ProductIntelligencePreview() {
                 <motion.div
                   animate={{
                     scale: active && !reduceMotion ? 1.08 : 1,
-                    borderColor: active || completed ? '#c49d6b' : 'rgba(255,255,255,0.12)',
+                    borderColor: active || completed ? '#6baaff' : 'rgba(255,255,255,0.12)',
                     backgroundColor: active
                       ? 'rgba(196,157,107,0.18)'
                       : completed
@@ -235,11 +238,11 @@ function ProductIntelligencePreview() {
                   transition={{ duration: 0.28 }}
                   className="relative z-10 flex h-10 w-10 items-center justify-center rounded-full border text-white"
                 >
-                  <StepIcon size={15} className={active ? 'text-[#e8d4b8]' : 'text-white/55'} />
+                  <StepIcon size={15} className={active ? 'text-[#d8eaff]' : 'text-white/55'} />
                 </motion.div>
                 <p
                   className={`mt-2 truncate text-xs font-bold uppercase tracking-[0.08em] ${
-                    active ? 'text-[#e8d4b8]' : 'text-white/38'
+                    active ? 'text-[#d8eaff]' : 'text-white/38'
                   }`}
                 >
                   {step.label}
@@ -261,11 +264,11 @@ function ProductIntelligencePreview() {
             className="login-flow-stage rounded-[22px] border border-white/10 bg-black/20 p-4"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl border border-[#c49d6b]/25 bg-[#c49d6b]/10 text-[#e8d4b8]">
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl border border-[#6baaff]/25 bg-[#6baaff]/10 text-[#d8eaff]">
                 <CurrentIcon size={17} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#c49d6b]">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[#6baaff]">
                   {current.label}
                 </p>
                 <p className="mt-1 text-sm font-black text-white">{current.title}</p>
@@ -338,9 +341,9 @@ function ExperienceTabs({ mode, onChange }) {
   )
 }
 
-export default function Login() {
+export default function Login({ initialMode = 'login' }) {
   const { loginEmail, loginGoogle, register, forgotPassword, error, clearError } = useAuth()
-  const [mode, setMode] = useState('login')
+  const [mode, setMode] = useState(initialMode)
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
@@ -349,6 +352,8 @@ export default function Login() {
   const [errors, setErrors] = useState({})
 
   const content = MODES[mode]
+
+  useEffect(() => setMode(initialMode), [initialMode])
 
   const updateForm = (field) => (event) => {
     setForm((current) => ({ ...current, [field]: event.target.value }))
@@ -450,7 +455,7 @@ export default function Login() {
               initial={{ opacity: 0, x: -14 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.5 }}
-              className="inline-flex items-center gap-2 rounded-full border border-[#c49d6b]/25 bg-[#c49d6b]/[0.07] px-3 py-1.5 text-xs font-black uppercase tracking-[0.18em] text-[#e8d4b8]/90 backdrop-blur"
+              className="inline-flex items-center gap-2 rounded-full border border-[#6baaff]/25 bg-[#6baaff]/[0.07] px-3 py-1.5 text-xs font-black uppercase tracking-[0.18em] text-[#d8eaff]/90 backdrop-blur"
             >
               <Orbit size={13} />
               Finanças mais claras, decisões mais conscientes
@@ -490,7 +495,7 @@ export default function Login() {
                   className="rounded-2xl border border-white/10 bg-white/[0.045] p-3.5 backdrop-blur-sm"
                 >
                   <div className="flex items-center gap-2">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.07] text-[#e8d4b8]">
+                    <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/[0.07] text-[#d8eaff]">
                       <Icon size={14} />
                     </div>
                     <p className="text-xs font-black text-white">{title}</p>
@@ -504,7 +509,7 @@ export default function Login() {
           <div className="relative z-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-white/38">
             {TRUST_POINTS.map((point) => (
               <span key={point} className="inline-flex items-center gap-1.5">
-                <Check size={11} className="text-[#d9bb91]/80" />
+                <Check size={11} className="text-[#96c6ff]/80" />
                 {point}
               </span>
             ))}
@@ -754,6 +759,12 @@ export default function Login() {
                     <PublicLegalLinks />
                   </Suspense>
                 )}
+                <Link
+                  to="/apresentacao"
+                  className="mt-5 inline-flex min-h-10 items-center gap-1 text-xs font-bold text-[--text-brand] hover:underline"
+                >
+                  Conhecer o Meu Real <ChevronRight size={14} aria-hidden="true" />
+                </Link>
               </motion.div>
             </motion.section>
 

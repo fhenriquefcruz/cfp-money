@@ -3,7 +3,11 @@ import { expectNoHorizontalOverflow, prepareE2EPage } from './support'
 
 async function openTransactionForm(page) {
   await prepareE2EPage(page, '/transactions')
-  await page.getByRole('button', { name: 'Nova', exact: true }).click()
+  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
+  const opener = (await mobileOpener.isVisible())
+    ? mobileOpener
+    : page.getByRole('button', { name: 'Nova transação', exact: true })
+  await opener.click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await expect(dialog).toBeVisible()
   return dialog

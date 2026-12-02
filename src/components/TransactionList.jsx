@@ -63,6 +63,7 @@ import {
   getTransactionDateContext,
 } from '../domain/transactionDates'
 import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
+import { resolveCreditTransactionInvoiceMonth } from '../domain/creditCardCenter'
 import { isTransactionSeries } from '../domain/transactionSeries'
 import {
   PAYMENT_STATUS,
@@ -81,6 +82,8 @@ import {
   removeSavedTransactionView,
   writeSavedTransactionViews,
 } from '../domain/transactionViews'
+
+const CreditCardsDashboard = React.lazy(() => import('./CreditCardsDashboard'))
 
 const RANGE_FILTERS = [
   {
@@ -135,6 +138,30 @@ function getCurrentMonthRange() {
     from: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
     to: format(endOfMonth(new Date()), 'yyyy-MM-dd'),
   }
+}
+
+function TransactionViewSwitcher({ invoiceView, onChange }) {
+  return (
+    <div
+      aria-label="Visualização de transações"
+      className="flex gap-2 rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-1"
+    >
+      {[
+        ['transactions', 'Lançamentos'],
+        ['cards', 'Faturas'],
+      ].map(([view, label]) => (
+        <button
+          key={view}
+          type="button"
+          onClick={() => onChange(view)}
+          aria-pressed={invoiceView === (view === 'cards')}
+          className="min-h-10 flex-1 rounded-xl px-3 text-sm font-bold text-[--text-secondary] transition-colors hover:bg-[--bg-hover] aria-pressed:bg-[--bg-surface] aria-pressed:text-[--text-primary] aria-pressed:shadow-sm"
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  )
 }
 
 // Agrupa transações por data
@@ -236,6 +263,7 @@ const getKind = (transaction) =>
 function TxRow({
   tx,
   cat,
+  card,
   onEdit,
   onDelete,
   onOpenAttachments,
@@ -267,6 +295,7 @@ function TxRow({
   const cancelled = paymentState.status === PAYMENT_STATUS.CANCELLED
   const manualPresentation = manualPaymentPresentation(paymentState.status)
   const invoicePresentation = invoicePaymentPresentation(paymentState)
+  const invoiceMonth = structuredCredit ? resolveCreditTransactionInvoiceMonth(tx, card) : ''
   const createdAtLabel = toDateTimeLabel(tx.createdAt)
   const paidAtLabel = toDateTimeLabel(tx.paidAt)
   const [baseKindLabel, KindIcon] = TRANSACTION_KIND[kind]
@@ -342,8 +371,8 @@ function TxRow({
 
           {payableExpense && structuredCredit && !toggleablePayment && (
             <Link
-              to="/cards"
-              aria-label={`Abrir fatura de ${tx.cardName || 'cartão'}`}
+              to={`/transactions?view=cards&month=${encodeURIComponent(invoiceMonth)}&card=${encodeURIComponent(tx.cardId || '')}`}
+              aria-label={`Abrir fatura de ${tx.cardName || card?.name || 'cartão'}`}
               className={`transaction-payment-status ${invoicePresentation.className}`}
             >
               {paid ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}
@@ -473,7 +502,8 @@ function getMonthRouteRange(monthKey) {
 
 export default function TransactionList() {
   const { user } = useAuth()
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const invoiceView = searchParams.get('view') === 'cards'
   const {
     transactions,
     removeTransaction,
@@ -954,22 +984,77 @@ export default function TransactionList() {
     }
   }
 
+  const changeView = (view) => {
+    const next = new URLSearchParams(searchParams)
+    if (view === 'cards') {
+      next.set('view', 'cards')
+    } else {
+      next.delete('view')
+      next.delete('card')
+      next.delete('manage')
+      if (next.get('month')) setDateRange(monthRange(next.get('month')))
+    }
+    setSearchParams(next)
+  }
+
+  if (invoiceView) {
+    return (
+      <div
+        data-tour="transactions"
+        className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
+      >
+        <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 w-full sm:w-auto">
+            <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
+            <p className="mt-0.5 text-sm text-[--text-tertiary]">
+              Compras por cartão e fatura de cada mês.
+            </p>
+          </div>
+          <Button variant="primary" size="sm" icon={<Plus />} onClick={handleNew}>
+            Nova transação
+          </Button>
+        </div>
+        <TransactionViewSwitcher invoiceView onChange={changeView} />
+        <React.Suspense
+          fallback={
+            <p role="status" className="text-sm text-[--text-tertiary]">
+              Carregando faturas…
+            </p>
+          }
+        >
+          <CreditCardsDashboard
+            initialMonth={searchParams.get('month')}
+            initialCardId={searchParams.get('card')}
+            manageCards={searchParams.get('manage') === 'cards'}
+          />
+        </React.Suspense>
+        <TransactionForm
+          isOpen={modalOpen}
+          onClose={handleClose}
+          transaction={editingTx}
+          initialPaymentMethod="credit_card"
+          initialCardId={searchParams.get('card') || ''}
+        />
+      </div>
+    )
+  }
+
   return (
     <div
       data-tour="transactions"
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <div className="operational-page__header flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 w-full sm:w-auto">
           <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
           <p className="text-xs text-[--text-tertiary] mt-0.5">
             {filtered.length} {filtered.length === 1 ? 'encontrada' : 'encontradas'}
           </p>
         </div>
-        {/* Ações — mobile: só botão Nova */}
-        <div className="flex items-center gap-2">
-          <div className="hidden sm:flex gap-2">
+        {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
+        <div className="hidden items-center gap-2 sm:flex">
+          <div className="flex gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -996,10 +1081,12 @@ export default function TransactionList() {
             </Button>
           </div>
           <Button variant="primary" size="sm" icon={<Plus />} onClick={handleNew}>
-            Nova
+            Nova transação
           </Button>
         </div>
       </div>
+
+      <TransactionViewSwitcher invoiceView={false} onChange={changeView} />
 
       <div className="rounded-3xl border border-[--border-default] bg-[--bg-surface] p-3 sm:p-4">
         {visibleMonthKey ? (
@@ -1621,6 +1708,7 @@ export default function TransactionList() {
                           key={tx.id}
                           tx={tx}
                           cat={categories.find((category) => category.id === tx.categoryId)}
+                          card={creditCards.find((card) => card.id === tx.cardId)}
                           onEdit={handleEdit}
                           onDelete={handleDeleteRequest}
                           onOpenAttachments={(transaction) =>
