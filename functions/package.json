@@ -19,6 +19,7 @@
     "body-parser": "1.20.9",
     "@grpc/grpc-js": "1.14.5",
     "cross-spawn": "7.1.0",
-    "fast-xml-parser": "5.12.1"
+    "fast-xml-parser": "5.12.1",
+    "websocket-driver": "0.8.3"
   }
 }
