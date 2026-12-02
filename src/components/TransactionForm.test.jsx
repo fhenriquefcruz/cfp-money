@@ -18,6 +18,7 @@ const appMocks = vi.hoisted(() => ({
   createTransaction: vi.fn(),
   editTransaction: vi.fn(),
   addTransactionBatch: vi.fn(),
+  createCreditCard: vi.fn(),
   showNotification: vi.fn(),
   creditCards: [],
 }))
@@ -33,6 +34,7 @@ vi.mock('../contexts/AppContext', () => ({
   }),
   useCreditCards: () => ({
     creditCards: appMocks.creditCards,
+    createCreditCard: appMocks.createCreditCard,
   }),
   useGoals: () => ({
     goals: [{ id: 'goal-reserve', name: 'Reserva de emergência', emoji: '🛟' }],
@@ -69,6 +71,7 @@ beforeEach(() => {
     if (typeof mock?.mockClear === 'function') mock.mockClear()
   })
   appMocks.creditCards = []
+  appMocks.createCreditCard.mockResolvedValue('new-card')
 })
 
 describe('TransactionForm progressive disclosure', () => {
@@ -275,6 +278,53 @@ describe('TransactionForm credit card integration', () => {
     dueDay: 1,
     active: true,
   }
+
+  it('cadastra o cartão no lançamento e distribui a compra nos três vencimentos mensais', async () => {
+    appMocks.createCreditCard.mockImplementation(async (card) => {
+      appMocks.creditCards = [{ ...card, id: 'bike-card' }]
+      return 'bike-card'
+    })
+
+    render(<TransactionForm isOpen onClose={vi.fn()} transaction={null} />)
+    fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '90000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-01' } })
+    fireEvent.change(screen.getByLabelText('Pagamento'), {
+      target: { value: 'credit_card' },
+    })
+
+    expect(screen.getByText('Identifique este cartão')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Cartão Bike' } })
+    fireEvent.change(screen.getByLabelText('Fecha dia'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Vence dia'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar e usar cartão' }))
+
+    await vi.waitFor(() =>
+      expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('bike-card'),
+    )
+    expect(appMocks.createCreditCard).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'Cartão Bike', closingDay: 2, dueDay: 5 }),
+    )
+
+    fireEvent.click(screen.getByLabelText('Parcelado'))
+    fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar 3 parcelas' }))
+
+    await vi.waitFor(() => expect(appMocks.addTransactionBatch).toHaveBeenCalledTimes(1))
+    const installments = appMocks.addTransactionBatch.mock.calls[0][0]
+    expect(
+      installments.map(({ dueDate, invoiceMonth, amount, cardId }) => ({
+        dueDate,
+        invoiceMonth,
+        amount,
+        cardId,
+      })),
+    ).toEqual([
+      { dueDate: '2026-12-05', invoiceMonth: '2026-12', amount: 300, cardId: 'bike-card' },
+      { dueDate: '2027-01-05', invoiceMonth: '2027-01', amount: 300, cardId: 'bike-card' },
+      { dueDate: '2027-02-05', invoiceMonth: '2027-02', amount: 300, cardId: 'bike-card' },
+    ])
+  })
 
   it('abre uma nova compra com o cartão já selecionado na visão de faturas', () => {
     appMocks.creditCards = [nubank]
