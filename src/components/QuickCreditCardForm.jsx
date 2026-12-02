@@ -50,6 +50,9 @@ export default function QuickCreditCardForm({ onCreated, onCancel }) {
           Nome e dias da fatura bastam para separar o valor a pagar em cada mês. Não informe o
           número do cartão.
         </p>
+        <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
+          O fechamento define em qual vencimento a compra será incluída.
+        </p>
       </div>
       <Input
         label="Nome do cartão"
