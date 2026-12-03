@@ -26,6 +26,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
   await expect(dialog.getByLabel('Fecha dia')).toBeVisible()
   await expect(dialog.getByLabel('Vence dia')).toBeVisible()
+  await expect(dialog.getByLabel('Primeiro vencimento (opcional)', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 })

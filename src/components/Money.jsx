@@ -398,6 +398,7 @@ function MoneyContent() {
           totalAmount: draft.amount,
           installments: draft.installments,
           purchaseDate: draft.purchaseDate,
+          firstDueDate: draft.firstDueDate,
           card: selectedCard,
         })
         transactionIds = await addTransactionBatch(createdTransactions)
@@ -406,6 +407,7 @@ function MoneyContent() {
           baseData,
           totalAmount: draft.amount,
           purchaseDate: draft.purchaseDate,
+          firstDueDate: draft.firstDueDate,
           card: selectedCard,
         })
         const transactionId = await createTransaction(transaction)

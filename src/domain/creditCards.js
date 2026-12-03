@@ -61,7 +61,7 @@ export function normalizeCreditCard(card = {}) {
   }
 }
 
-export function calculateInvoiceSchedule(purchaseDate, rawCard) {
+export function calculateInvoiceSchedule(purchaseDate, rawCard, firstDueDate) {
   const purchase = asLocalDate(purchaseDate)
   const card = normalizeCreditCard(rawCard)
 
@@ -69,18 +69,28 @@ export function calculateInvoiceSchedule(purchaseDate, rawCard) {
 
   const closingMonth = new Date(purchase.getFullYear(), purchase.getMonth() + closingMonthOffset, 1)
 
-  const closingDate = dateWithClampedDay(
+  let closingDate = dateWithClampedDay(
     closingMonth.getFullYear(),
     closingMonth.getMonth(),
     card.closingDay,
   )
 
   const dueMonthOffset = card.dueDay > card.closingDay ? 0 : 1
-  const dueDate = dateWithClampedDay(
+  let dueDate = dateWithClampedDay(
     closingDate.getFullYear(),
     closingDate.getMonth() + dueMonthOffset,
     card.dueDay,
   )
+
+  if (firstDueDate) {
+    dueDate = asLocalDate(firstDueDate)
+    const closingMonthOffset = card.dueDay > card.closingDay ? 0 : -1
+    closingDate = dateWithClampedDay(
+      dueDate.getFullYear(),
+      dueDate.getMonth() + closingMonthOffset,
+      card.closingDay,
+    )
+  }
 
   return {
     purchaseDate: toIsoDate(purchase),
@@ -104,9 +114,15 @@ export function splitInstallmentAmounts(totalAmount, installments) {
   return Array.from({ length: count }, (_, index) => (base + (index < remainder ? 1 : 0)) / 100)
 }
 
-export function buildCreditTransaction({ baseData, totalAmount, purchaseDate, card: rawCard }) {
+export function buildCreditTransaction({
+  baseData,
+  totalAmount,
+  purchaseDate,
+  firstDueDate,
+  card: rawCard,
+}) {
   const card = normalizeCreditCard(rawCard)
-  const schedule = calculateInvoiceSchedule(purchaseDate, card)
+  const schedule = calculateInvoiceSchedule(purchaseDate, card, firstDueDate)
 
   return {
     ...baseData,
@@ -133,16 +149,21 @@ export function buildInstallmentTransactions({
   totalAmount,
   installments,
   purchaseDate,
+  firstDueDate,
   card: rawCard,
   groupId,
 }) {
   const card = normalizeCreditCard(rawCard)
-  const schedule = calculateInvoiceSchedule(purchaseDate, card)
+  const schedule = calculateInvoiceSchedule(purchaseDate, card, firstDueDate)
   const amounts = splitInstallmentAmounts(totalAmount, installments)
   const resolvedGroupId = groupId || `${Date.now()}_${Math.random().toString(36).slice(2)}`
 
   return amounts.map((amount, index) => {
-    const dueDate = addMonthsWithDay(schedule.dueDate, index, card.dueDay)
+    const dueDate = addMonthsWithDay(
+      schedule.dueDate,
+      index,
+      firstDueDate ? asLocalDate(firstDueDate).getDate() : card.dueDay,
+    )
 
     return {
       ...baseData,

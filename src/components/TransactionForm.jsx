@@ -278,8 +278,10 @@ export default function TransactionForm({
         if (field === 'paymentMethod') {
           next.isCredit = value === 'credit_card'
           next.isInstallment = false
+          if (value !== f.paymentMethod) next.dueDate = ''
           if (value !== 'credit_card') next.cardId = ''
         }
+        if (field === 'cardId' && value !== f.cardId) next.dueDate = ''
         return next
       })
       setErrors((e) => ({ ...e, [field]: '' }))
@@ -318,6 +320,8 @@ export default function TransactionForm({
     if (!form.date) errs.date = 'Data obrigatória'
     if (isExpense && form.paymentMethod === 'credit_card' && !form.cardId)
       errs.cardId = 'Selecione o cartão para incluir a compra na fatura'
+    if (isExpense && form.dueDate && form.date && form.dueDate < form.date)
+      errs.dueDate = 'O vencimento não pode ser anterior à compra'
     if (form.isInstallment && parseInt(form.installments) < 2)
       errs.installments = 'Mínimo 2 parcelas'
     setErrors(errs)
@@ -385,6 +389,7 @@ export default function TransactionForm({
             baseData,
             totalAmount: baseAmount,
             purchaseDate: form.date,
+            firstDueDate: form.dueDate,
             card: selectedCreditCard,
           })
         } else {
@@ -415,6 +420,7 @@ export default function TransactionForm({
             totalAmount: baseAmount,
             installments: n,
             purchaseDate: form.date,
+            firstDueDate: form.dueDate,
             card: selectedCreditCard,
             groupId,
           })
@@ -466,6 +472,9 @@ export default function TransactionForm({
               baseData: recurringData,
               totalAmount: baseAmount,
               purchaseDate: recurringDate,
+              firstDueDate: form.dueDate
+                ? format(addMonths(new Date(form.dueDate + 'T00:00:00'), i), 'yyyy-MM-dd')
+                : undefined,
               card: selectedCreditCard,
             })
           }
@@ -489,6 +498,7 @@ export default function TransactionForm({
               baseData,
               totalAmount: baseAmount,
               purchaseDate: form.date,
+              firstDueDate: form.dueDate,
               card: selectedCreditCard,
             }),
           )
@@ -544,7 +554,7 @@ export default function TransactionForm({
   const selectedCreditCard = creditCards.find((card) => card.id === form.cardId)
   const invoicePreview =
     showCreditFields && selectedCreditCard && form.date
-      ? calculateInvoiceSchedule(form.date, selectedCreditCard)
+      ? calculateInvoiceSchedule(form.date, selectedCreditCard, form.dueDate)
       : null
   const showRecurringField = (isIncome || isExpense) && !isEditing
 
@@ -925,6 +935,21 @@ export default function TransactionForm({
                     }
                   />
                 )}
+
+                <div>
+                  <Input
+                    label="Primeiro vencimento (opcional)"
+                    type="date"
+                    value={form.dueDate}
+                    onChange={update('dueDate')}
+                    icon={<Calendar size={15} />}
+                    error={errors.dueDate}
+                  />
+                  <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
+                    Se deixar vazio, usamos o vencimento do cartão. As próximas parcelas vencem no
+                    mesmo dia dos meses seguintes.
+                  </p>
+                </div>
 
                 {selectedCreditCard ? (
                   <div className="rounded-xl border border-[--brand-200] bg-white/50 p-3">

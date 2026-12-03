@@ -295,7 +295,7 @@ describe('TransactionForm credit card integration', () => {
 
     expect(screen.getByText('Identifique este cartão')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Cartão Bike' } })
-    fireEvent.change(screen.getByLabelText('Fecha dia'), { target: { value: '2' } })
+    fireEvent.change(screen.getByLabelText('Fecha dia'), { target: { value: '24' } })
     fireEvent.change(screen.getByLabelText('Vence dia'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e usar cartão' }))
 
@@ -303,8 +303,14 @@ describe('TransactionForm credit card integration', () => {
       expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('bike-card'),
     )
     expect(appMocks.createCreditCard).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Cartão Bike', closingDay: 2, dueDay: 5 }),
+      expect.objectContaining({ name: 'Cartão Bike', closingDay: 24, dueDay: 5 }),
     )
+
+    expect(screen.getByText(/vencimento em 05\/01\/2027/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Primeiro vencimento (opcional)'), {
+      target: { value: '2026-12-05' },
+    })
+    expect(screen.getByText(/vencimento em 05\/12\/2026/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('Parcelado'))
     fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })

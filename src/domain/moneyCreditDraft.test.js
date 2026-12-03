@@ -66,6 +66,27 @@ test('identifica cartão, parcelas e primeira fatura', () => {
   expect(response.missingFields).toEqual([])
 })
 
+test('entende a primeira parcela descrita em texto e preserva os meses seguintes', () => {
+  const response = buildMoneyCreditDraft({
+    message:
+      'Comprei uma bicicleta por R$ 900 no Nubank em 3 vezes. A primeira vence dia 5 de dezembro, a segunda 5 de janeiro e a última 5 de fevereiro',
+    categories,
+    creditCards: cards,
+    transactions: [],
+    now: new Date(2026, 11, 3, 12),
+  })
+
+  expect(response.draft).toMatchObject({
+    amount: 900,
+    purchaseDate: '2026-12-03',
+    firstDueDate: '2026-12-05',
+    installments: 3,
+    cardId: 'nubank',
+  })
+  expect(response.schedule.dueDate).toBe('2026-12-05')
+  expect(response.installmentAmounts).toEqual([300, 300, 300])
+})
+
 test('seleciona automaticamente quando existe apenas um cartão ativo', () => {
   const response = buildMoneyCreditDraft({
     message: 'Paguei 180 no cartão no dentista hoje',
