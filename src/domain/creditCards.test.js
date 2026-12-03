@@ -95,6 +95,31 @@ test('cria parcelas em faturas mensais consecutivas', () => {
   })
 })
 
+test('respeita o primeiro vencimento informado e distribui a bicicleta pelos três meses', () => {
+  const items = buildInstallmentTransactions({
+    baseData: { description: 'Bicicleta', categoryId: 'transport' },
+    totalAmount: 900,
+    installments: 3,
+    purchaseDate: '2026-12-01',
+    firstDueDate: '2026-12-05',
+    card: { ...card, dueDay: 5 },
+  })
+
+  expect(
+    items.map(({ date, dueDate, invoiceMonth, amount }) => ({
+      date,
+      dueDate,
+      invoiceMonth,
+      amount,
+    })),
+  ).toEqual([
+    { date: '2026-12-05', dueDate: '2026-12-05', invoiceMonth: '2026-12', amount: 300 },
+    { date: '2027-01-05', dueDate: '2027-01-05', invoiceMonth: '2027-01', amount: 300 },
+    { date: '2027-02-05', dueDate: '2027-02-05', invoiceMonth: '2027-02', amount: 300 },
+  ])
+  expect(items.reduce((sum, item) => sum + item.amount, 0)).toBe(900)
+})
+
 test('normaliza limite opcional sem permitir valor negativo', () => {
   expect(normalizeCreditCard({ ...card, limit: '8500.50' })).toMatchObject({
     limit: 8500.5,

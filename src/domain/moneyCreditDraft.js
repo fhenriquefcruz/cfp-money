@@ -1,6 +1,53 @@
 import { buildMoneyTransactionDraft, normalizeMoneyCommand } from './moneyTransactionDraft'
 import { calculateInvoiceSchedule, splitInstallmentAmounts } from './creditCards'
 
+const MONTH_NAMES = [
+  'janeiro',
+  'fevereiro',
+  'marco',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+]
+
+function parseFirstDueDate(message, purchaseDate) {
+  const duePhrase = message.match(/\b(?:primeir[ao]|vencimento|vence|vencera|fatura)\b.{0,45}/)
+  if (!duePhrase) return ''
+
+  const named = duePhrase[0].match(
+    /\b(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?\b/,
+  )
+  const numeric = !named && duePhrase[0].match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/)
+  if (!named && !numeric) return ''
+
+  const day = Number((named || numeric)[1])
+  const month = named ? MONTH_NAMES.indexOf(named[2]) + 1 : Number(numeric[2])
+  const explicitYear = named ? named[3] : numeric[3]
+  const [purchaseYear, purchaseMonth, purchaseDay] = purchaseDate.split('-').map(Number)
+  let year = explicitYear ? Number(explicitYear) : purchaseYear
+  if (year < 100) year += 2000
+  if (!explicitYear && (month < purchaseMonth || (month === purchaseMonth && day < purchaseDay))) {
+    year += 1
+  }
+
+  const candidate = new Date(year, month - 1, day)
+  if (
+    candidate.getFullYear() !== year ||
+    candidate.getMonth() !== month - 1 ||
+    candidate.getDate() !== day
+  ) {
+    return ''
+  }
+
+  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
+}
+
 function parseInstallments(normalizedMessage) {
   const patterns = [
     /\bem\s+(\d{1,2})\s*x\b/,
@@ -115,9 +162,24 @@ export function buildMoneyCreditDraft({
   const selectedCard = matchedCard || (activeCards.length === 1 ? activeCards[0] : null)
 
   const installments = parseInstallments(normalizedMessage)
-  const purchaseDate = baseResponse.draft.date
+  let purchaseDate = baseResponse.draft.date
+  let firstDueDate = parseFirstDueDate(normalizedMessage, purchaseDate)
+  if (
+    firstDueDate &&
+    purchaseDate === firstDueDate &&
+    /\b\d{1,2}[/-]\d{1,2}\b/.test(normalizedMessage)
+  ) {
+    purchaseDate = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-')
+    firstDueDate = parseFirstDueDate(normalizedMessage, purchaseDate)
+  }
   const schedule =
-    selectedCard && purchaseDate ? calculateInvoiceSchedule(purchaseDate, selectedCard) : null
+    selectedCard && purchaseDate
+      ? calculateInvoiceSchedule(purchaseDate, selectedCard, firstDueDate)
+      : null
 
   const installmentAmounts =
     selectedCard && baseResponse.draft.amount && Number(installments) >= 1
@@ -130,6 +192,7 @@ export function buildMoneyCreditDraft({
     paymentMethod: 'credit_card',
     date: '',
     purchaseDate,
+    firstDueDate,
     cardId: selectedCard?.id || '',
     cardName: selectedCard?.name || '',
     cardLast4: selectedCard?.last4 || '',

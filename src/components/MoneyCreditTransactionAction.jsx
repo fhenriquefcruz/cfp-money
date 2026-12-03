@@ -152,7 +152,7 @@ export default function MoneyCreditTransactionAction({
   const installmentCount = Number(draft.installments)
   const schedule =
     selectedCard && draft.purchaseDate
-      ? calculateInvoiceSchedule(draft.purchaseDate, selectedCard)
+      ? calculateInvoiceSchedule(draft.purchaseDate, selectedCard, draft.firstDueDate)
       : null
   const installmentAmounts =
     selectedCard && Number(draft.amount) > 0 && installmentCount >= 1
@@ -167,7 +167,7 @@ export default function MoneyCreditTransactionAction({
     return Array.from({ length: Math.min(installmentCount, 4) }, (_, index) => {
       const date = new Date(year, month - 1 + index, 1)
       const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-      date.setDate(Math.min(Number(selectedCard.dueDay), lastDay))
+      date.setDate(Math.min(Number(draft.firstDueDate?.slice(8) || selectedCard.dueDay), lastDay))
 
       return [
         date.getFullYear(),
@@ -197,6 +197,7 @@ export default function MoneyCreditTransactionAction({
         cardId: value,
         cardName: card?.name || '',
         cardLast4: card?.last4 || '',
+        firstDueDate: '',
       }))
       return
     }
@@ -209,6 +210,7 @@ export default function MoneyCreditTransactionAction({
     draft.categoryId &&
     draft.purchaseDate &&
     draft.cardId &&
+    (!draft.firstDueDate || draft.firstDueDate >= draft.purchaseDate) &&
     installmentCount >= 1 &&
     installmentCount <= 48
 
@@ -288,6 +290,18 @@ export default function MoneyCreditTransactionAction({
             </option>
           ))}
         </Select>
+
+        <Input
+          label="Primeiro vencimento (opcional)"
+          type="date"
+          value={draft.firstDueDate || ''}
+          onChange={(event) => update('firstDueDate', event.target.value)}
+          error={
+            draft.firstDueDate && draft.purchaseDate && draft.firstDueDate < draft.purchaseDate
+              ? 'O vencimento não pode ser anterior à compra'
+              : undefined
+          }
+        />
 
         <Input
           label="Número de parcelas"
