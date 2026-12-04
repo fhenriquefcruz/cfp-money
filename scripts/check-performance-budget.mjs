@@ -50,13 +50,16 @@ const indexPath = join(distRoot, 'index.html')
 // Primeiro vencimento explícito no formulário e no Money: a build mediu
 // 745,23 KiB de JS total e 18,71 KiB na rota Money. A margem adicional de
 // 0,5 KiB fica restrita a essas duas métricas; o carregamento inicial não muda.
+// Diagramação contextual de Transações/Faturas: medidos 246,01 KiB de JS
+// inicial, 746,47 KiB no total e 24,29 KiB de CSS. Os novos tetos acrescentam
+// 1 KiB apenas ao JS inicial, 1,5 KiB ao total e 1 KiB ao CSS.
 const limits = {
-  initialJavaScriptGzipBytes: 245.5 * 1024,
-  totalJavaScriptGzipBytes: 745.5 * 1024,
+  initialJavaScriptGzipBytes: 246.5 * 1024,
+  totalJavaScriptGzipBytes: 747 * 1024,
   // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
   moneyRouteGzipBytes: 19 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,
-  initialCssGzipBytes: 23 * 1024 + 512,
+  initialCssGzipBytes: 24 * 1024 + 512,
 }
 
 // Fase 55: novas leituras do Dashboard e compromissos de cartões ocupam cerca de

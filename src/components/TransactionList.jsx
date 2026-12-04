@@ -164,6 +164,57 @@ function TransactionViewSwitcher({ invoiceView, onChange }) {
   )
 }
 
+function TransactionPageIntro({ invoiceView, count, onNew }) {
+  return (
+    <header className="transaction-page-intro">
+      <div className="transaction-page-intro__main">
+        <p className="transaction-page-intro__eyebrow">Seu dinheiro no tempo certo</p>
+        <h1>Transações</h1>
+        <p className="transaction-page-intro__description">
+          {invoiceView
+            ? 'Veja quanto cada cartão reúne neste mês e acompanhe o que falta pagar.'
+            : `${count} ${count === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}. Acompanhe entradas, saídas e parcelas no mês em que vencem.`}
+        </p>
+        <div className="transaction-page-intro__path" aria-label="Etapas da compra no cartão">
+          <span>Compra</span>
+          <span aria-hidden="true">→</span>
+          <span>Parcela mensal</span>
+          <span aria-hidden="true">→</span>
+          <span>Fatura</span>
+        </div>
+      </div>
+      <div className="transaction-page-intro__aside">
+        <p className="transaction-page-intro__aside-label">Como ler esta visão</p>
+        <strong>{invoiceView ? 'O que pagar por cartão' : 'O mês de cada gasto'}</strong>
+        <p>
+          {invoiceView
+            ? 'A fatura soma só as parcelas do período. Pagamentos reduzem o pendente; parcelas futuras aparecem à parte.'
+            : 'Compras no cartão entram pelo vencimento de cada parcela. Os outros lançamentos seguem sua data registrada.'}
+        </p>
+      </div>
+      <div className="transaction-page-intro__action">
+        <button type="button" onClick={onNew} className="transaction-page-intro__create">
+          <Plus size={17} />
+          Nova transação
+        </button>
+      </div>
+    </header>
+  )
+}
+
+function TransactionMobileAction({ onNew }) {
+  return (
+    <button
+      type="button"
+      onClick={onNew}
+      className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] text-[--on-primary] shadow-lg transition-all hover:bg-[--brand-700] active:scale-95 lg:hidden"
+      aria-label="Adicionar nova transação"
+    >
+      <Plus size={24} />
+    </button>
+  )
+}
+
 // Agrupa transações por data
 function groupByDate(txs) {
   const groups = {}
@@ -1003,17 +1054,7 @@ export default function TransactionList() {
         data-tour="transactions"
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
-        <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0 w-full sm:w-auto">
-            <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
-            <p className="mt-0.5 text-sm text-[--text-tertiary]">
-              Compras por cartão e fatura de cada mês.
-            </p>
-          </div>
-          <Button variant="primary" size="sm" icon={<Plus />} onClick={handleNew}>
-            Nova transação
-          </Button>
-        </div>
+        <TransactionPageIntro invoiceView count={filtered.length} onNew={handleNew} />
         <TransactionViewSwitcher invoiceView onChange={changeView} />
         <React.Suspense
           fallback={
@@ -1028,6 +1069,7 @@ export default function TransactionList() {
             manageCards={searchParams.get('manage') === 'cards'}
           />
         </React.Suspense>
+        <TransactionMobileAction onNew={handleNew} />
         <TransactionForm
           isOpen={modalOpen}
           onClose={handleClose}
@@ -1045,43 +1087,33 @@ export default function TransactionList() {
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <div className="operational-page__header flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 w-full sm:w-auto">
-          <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
-          <p className="text-xs text-[--text-tertiary] mt-0.5">
-            {filtered.length} {filtered.length === 1 ? 'encontrada' : 'encontradas'}
-          </p>
-        </div>
-        {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
-        <div className="hidden items-center gap-2 sm:flex">
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Upload size={14} />}
-              onClick={() => setImportModal(true)}
-            >
-              Importar
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Download size={14} />}
-              onClick={() => exportToCSV(filtered)}
-            >
-              CSV
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<FileText size={14} />}
-              onClick={() => exportToPDF(filtered, summary)}
-            >
-              PDF
-            </Button>
-          </div>
-          <Button variant="primary" size="sm" icon={<Plus />} onClick={handleNew}>
-            Nova transação
+      <TransactionPageIntro invoiceView={false} count={filtered.length} onNew={handleNew} />
+      {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
+      <div className="hidden items-center justify-end gap-2 sm:flex">
+        <div className="flex gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Upload size={14} />}
+            onClick={() => setImportModal(true)}
+          >
+            Importar
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Download size={14} />}
+            onClick={() => exportToCSV(filtered)}
+          >
+            CSV
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<FileText size={14} />}
+            onClick={() => exportToPDF(filtered, summary)}
+          >
+            PDF
           </Button>
         </div>
       </div>
@@ -1747,15 +1779,7 @@ export default function TransactionList() {
       </div>
 
       {/* FAB mobile */}
-      <button
-        onClick={handleNew}
-        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] lg:hidden
-          text-[--on-primary] shadow-lg flex items-center justify-center hover:bg-[--brand-700]
-          active:scale-95 transition-all"
-        aria-label="Adicionar nova transação"
-      >
-        <Plus size={24} />
-      </button>
+      <TransactionMobileAction onNew={handleNew} />
 
       <TransactionForm isOpen={modalOpen} onClose={handleClose} transaction={editingTx} />
 

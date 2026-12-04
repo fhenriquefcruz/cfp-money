@@ -13,6 +13,24 @@ async function openTransactionForm(page) {
   return dialog
 }
 
+test('transações e faturas explicam o período sem ultrapassar a largura da tela', async ({
+  page,
+}) => {
+  await prepareE2EPage(page, '/transactions')
+  await expect(page.getByRole('heading', { name: 'Transações' })).toBeVisible()
+  await expect(page.getByText(/Compras no cartão entram pelo vencimento/)).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+
+  await page.getByRole('button', { name: 'Faturas', exact: true }).click()
+  await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Visão das faturas' })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+  await page.getByRole('button', { name: 'Adicionar nova transação' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Nova transação' })
+  await expect(dialog.getByLabel('Pagamento', { exact: true })).toHaveValue('credit_card')
+  await expect(dialog.getByLabel('Primeiro vencimento (opcional)', { exact: true })).toBeVisible()
+})
+
 test('cartão pode ser identificado no próprio lançamento sem abrir outro menu', async ({
   page,
 }) => {
