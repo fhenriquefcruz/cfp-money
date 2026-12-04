@@ -23,7 +23,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
 
   await page.getByRole('button', { name: 'Faturas', exact: true }).click()
   await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Visão das faturas' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Faturas por cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await page.getByRole('button', { name: 'Adicionar nova transação' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })

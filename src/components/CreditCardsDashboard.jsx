@@ -115,7 +115,8 @@ function InvoiceCard({ invoice, selected, onSelect }) {
           </div>
           <p className="mt-2 text-xs leading-relaxed text-[--text-tertiary]">
             {invoice.itemCount} {invoice.itemCount === 1 ? 'lançamento' : 'lançamentos'} nesta
-            fatura · {formatCurrency(lifecycle.paidAmount)} já pago
+            fatura · {formatCurrency(lifecycle.paidAmount)} já pago · Histórico:{' '}
+            {formatCurrency(invoice.allTime)}
           </p>
 
           {invoice.futureCommitmentTotal > 0 && (
@@ -283,7 +284,7 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
     <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-5 pb-24 lg:pb-6">
       <div className="credit-cards-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-black text-[--text-primary]">Visão das faturas</h2>
+          <h2 className="text-lg font-black text-[--text-primary]">Faturas por cartão</h2>
           <p className="mt-1 text-sm text-[--text-tertiary]">
             Selecione um cartão para ver as compras e registrar o pagamento do mês.
           </p>
