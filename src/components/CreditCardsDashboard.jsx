@@ -92,37 +92,36 @@ function InvoiceCard({ invoice, selected, onSelect }) {
             </span>
           </div>
 
-          <p className="mt-1 text-xs text-[--text-tertiary]">
-            Fecha em {formatDate(dates.closingDate)} · vence em {formatDate(dates.dueDate)}
-          </p>
-
-          <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="invoice-card__dates mt-3 grid grid-cols-2 gap-2">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-[--text-tertiary]">
-                Total
-              </p>
-              <p className="mt-0.5 text-lg font-black text-[--text-primary]">
-                {formatCurrency(invoice.total)}
-              </p>
+              <span>Fecha</span>
+              <strong>{formatDate(dates.closingDate)}</strong>
             </div>
-            <div className="text-right">
-              <p className="text-xs font-bold uppercase tracking-wider text-[--text-tertiary]">
-                Pendente
-              </p>
-              <p className="mt-0.5 text-sm font-black text-[--text-primary]">
-                {formatCurrency(lifecycle.remainingAmount)}
-              </p>
+            <div>
+              <span>Vence</span>
+              <strong>{formatDate(dates.dueDate)}</strong>
             </div>
           </div>
-          <p className="mt-2 text-xs text-[--text-tertiary]">
-            Pago: {formatCurrency(lifecycle.paidAmount)} · Histórico:{' '}
-            {formatCurrency(invoice.allTime)} · {invoice.itemCount} lançamento
-            {invoice.itemCount === 1 ? '' : 's'}
+
+          <div className="invoice-card__amounts mt-3 grid grid-cols-2 gap-2">
+            <div>
+              <span>Total deste mês</span>
+              <strong>{formatCurrency(invoice.total)}</strong>
+            </div>
+            <div>
+              <span>Falta pagar</span>
+              <strong>{formatCurrency(lifecycle.remainingAmount)}</strong>
+            </div>
+          </div>
+          <p className="mt-2 text-xs leading-relaxed text-[--text-tertiary]">
+            {invoice.itemCount} {invoice.itemCount === 1 ? 'lançamento' : 'lançamentos'} nesta
+            fatura · {formatCurrency(lifecycle.paidAmount)} já pago · Histórico:{' '}
+            {formatCurrency(invoice.allTime)}
           </p>
 
           {invoice.futureCommitmentTotal > 0 && (
             <p className="mt-2 text-xs text-[--text-tertiary]">
-              Compromissos futuros após esta fatura: {formatCurrency(invoice.futureCommitmentTotal)}
+              Parcelas e compras depois deste mês: {formatCurrency(invoice.futureCommitmentTotal)}
             </p>
           )}
 
@@ -283,11 +282,11 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
 
   return (
     <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-5 pb-24 lg:pb-6">
-      <div className="operational-page__header flex flex-wrap items-center justify-between gap-3">
+      <div className="credit-cards-toolbar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-black text-[--text-primary]">Faturas por cartão</h2>
           <p className="mt-1 text-sm text-[--text-tertiary]">
-            Confira as parcelas do mês e registre o pagamento ao fechar a fatura.
+            Selecione um cartão para ver as compras e registrar o pagamento do mês.
           </p>
         </div>
         <button
