@@ -16,9 +16,13 @@ const normalize = (input) =>
 const intended = normalize(readFileSync('firestore.rules', 'utf8'))
 // Conjunto exato confirmado em produção antes da Fase 57; permite refazer
 // uma publicação bloqueada pela CLI sem ignorar mudanças externas.
-const priorVerified = normalize(
-  readFileSync('scripts/firestore-rules-pre-attachments.rules', 'utf8'),
-)
+const priorVerified = [
+  'scripts/firestore-rules-pre-attachments.rules',
+  // Regras exatas da main antes da fase 1.1 (Contas). Necessário também
+  // aqui para o workflow_dispatch posterior à correção: nesse ponto
+  // HEAD^ já contém as regras novas e não serve mais como baseline.
+  'scripts/firestore-rules-pre-accounts.rules',
+].map((file) => normalize(readFileSync(file, 'utf8')))
 const baseline =
   mode === 'before'
     ? normalize(execFileSync('git', ['show', 'HEAD^:firestore.rules'], { encoding: 'utf8' }))
@@ -50,7 +54,7 @@ const live = normalize(
 if (!live) throw new Error('Could not read published Firestore rules')
 
 if (mode === 'before') {
-  if (live !== baseline && live !== priorVerified && live !== intended) {
+  if (live !== baseline && !priorVerified.includes(live) && live !== intended) {
     throw new Error('Live Firebase rules diverged from main baseline; deployment blocked')
   }
   console.log('Guard: live rules match an exact audited baseline or the intended release.')

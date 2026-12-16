@@ -54,11 +54,15 @@ async function publishedRules() {
 // O preflight do workflow também compara as regras, mas o publicador valida
 // novamente o estado aprovado para impedir substituição de mudanças externas
 // ocorridas entre as duas etapas.
-const approvedBaseline = normalize(
-  readFileSync('scripts/firestore-rules-pre-attachments.rules', 'utf8'),
-)
+const approvedBaselines = [
+  'scripts/firestore-rules-pre-attachments.rules',
+  // Regras exatas da main antes da fase 1.1 (Contas), publicadas e
+  // verificadas na execução anterior do workflow. Sem este baseline o
+  // publicador bloqueia a própria transição que o gate "before" aprovou.
+  'scripts/firestore-rules-pre-accounts.rules',
+].map((file) => normalize(readFileSync(file, 'utf8')))
 const previous = await publishedRules()
-if (previous.source !== approvedBaseline && previous.source !== normalize(expected)) {
+if (!approvedBaselines.includes(previous.source) && previous.source !== normalize(expected)) {
   throw new Error('Regras de produção divergiram do baseline aprovado; publicação bloqueada.')
 }
 if (previous.source === normalize(expected)) {
