@@ -47,7 +47,7 @@
     "test:rules": "firebase emulators:exec --project demo-cfp-money-security --only firestore \"node --test tests/security/firestore.rules.test.js\"",
     "validate:security-config": "node scripts/validate-security-config.mjs",
     "validate:security": "npm run validate:security-config && npm run validate:production-audit && npm run test:security-runtime && npm run test:rules",
-    "validate:production-audit": "node scripts/validate-production-audit.mjs",
+    "validate:production-audit": "node --test tests/security/npm-audit-report.test.mjs && node scripts/validate-production-audit.mjs",
     "backup:create": "node functions/tools/sparkBackup.js",
     "backup:restore": "node functions/tools/sparkRestore.js",
     "test:backup-recovery": "firebase emulators:exec --project demo-cfp-money-backup --only firestore \"node functions/tools/testBackupRecovery.js\"",
@@ -99,7 +99,7 @@
     "postcss": "8.5.26",
     "prettier": "^3.3.0",
     "tailwindcss": "^3.4.1",
-    "vite": "8.1.6",
+    "vite": "8.1.7",
     "vitest": "5.0.3"
   },
   "overrides": {
@@ -108,7 +108,8 @@
     "dompurify": "3.5.1",
     "basic-ftp": "6.2.1",
     "zod": "4.6.7",
-    "cross-spawn": "7.1.0",
+    "cross-spawn": "7.1.2",
+    "protobufjs": "7.6.6",
     "websocket-driver": "0.8.3",
     "ws": "8.23.1",
     "tar": "8.0.5"

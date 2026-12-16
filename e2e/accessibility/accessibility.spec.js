@@ -6,6 +6,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const ROUTES = [
   ['/dashboard', '.dashboard-premium'],
+  ['/accounts', 'main section[aria-label="Contas ativas"]'],
   ['/money', '.money-premium'],
   ['/transactions?view=cards', '.credit-cards-premium'],
   ['/transactions', '.transactions-premium'],
@@ -124,6 +125,68 @@ for (const [route, selector] of ROUTES) {
     })
   })
 }
+
+test('formulário de Contas atende WCAG e mantém o foco no modal', async ({ page }, testInfo) => {
+  await prepareE2EPage(page, '/dashboard')
+  const more = page.getByRole('button', { name: 'Mais', exact: true })
+  let link
+  if (await more.isVisible()) {
+    await more.press('Enter')
+    const drawer = page.getByRole('dialog', { name: 'Mais opções de navegação' })
+    await expect(drawer).toBeVisible()
+    link = drawer.getByRole('link', { name: 'Contas', exact: true })
+  } else {
+    link = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', {
+      name: 'Contas',
+      exact: true,
+    })
+  }
+  await link.focus()
+  await expect(link).toBeFocused()
+  await link.press('Enter')
+  await expect(page).toHaveURL(/#\/accounts$/)
+  await expect(page.getByRole('heading', { name: 'Contas', exact: true })).toBeVisible()
+  const opener = page.getByRole('button', { name: 'Nova conta', exact: true })
+  await expect(opener).toBeEnabled()
+  await opener.focus()
+  await opener.press('Enter')
+
+  const dialog = page.getByRole('dialog', { name: 'Nova conta' })
+  await expect(dialog).toBeVisible()
+  await expect
+    .poll(() => dialog.evaluate((element) => Number(window.getComputedStyle(element).opacity)))
+    .toBe(1)
+  await audit(page, testInfo, 'modal-nova-conta', {
+    stableSelector: '[role="dialog"]',
+    include: '[role="dialog"]',
+  })
+
+  const focusable = dialog.locator(
+    'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+  )
+  expect(await focusable.count()).toBeGreaterThan(1)
+  const first = focusable.first()
+  const last = focusable.last()
+  await last.focus()
+  await page.keyboard.press('Tab')
+  await expect(first).toBeFocused()
+  await first.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(last).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(opener).toBeFocused()
+
+  await opener.press('Enter')
+  await dialog.getByLabel('Nome da conta').fill('Carteira fictícia WCAG')
+  await dialog.getByLabel('Tipo de conta').selectOption('cash')
+  await dialog.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByRole('article', { name: 'Conta Carteira fictícia WCAG' })).toBeVisible()
+  await audit(page, testInfo, 'accounts-preenchida', {
+    stableSelector: 'main section[aria-label="Contas ativas"]',
+  })
+})
 
 test('modal de nova transação mantém foco contido, fecha com Escape e devolve o foco', async ({
   page,

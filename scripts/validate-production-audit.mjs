@@ -1,6 +1,6 @@
-import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { extname, join } from 'node:path'
+import { runNpmAudit as runAudit } from './npm-audit-report.mjs'
 
 const errors = []
 
@@ -25,10 +25,19 @@ if (packageJson.overrides?.undici !== '6.29.1') {
 if (packageJson.overrides?.zod !== '4.6.7') {
   fail('zod deve permanecer na versão corrigida 4.6.7.')
 }
-if (packageJson.overrides?.['cross-spawn'] !== '7.1.0') {
-  fail('cross-spawn deve permanecer na versão corrigida 7.1.0.')
-}
+const securityPins = { 'cross-spawn': '7.1.2', protobufjs: '7.6.6' }
 const lockedPackages = JSON.parse(readFileSync('package-lock.json', 'utf8')).packages ?? {}
+for (const [name, version] of Object.entries(securityPins)) {
+  if (packageJson.overrides?.[name] !== version) {
+    fail(`${name} deve permanecer na versão corrigida ${version}.`)
+  }
+  const entries = Object.entries(lockedPackages).filter(
+    ([path]) => path === `node_modules/${name}` || path.endsWith(`/node_modules/${name}`),
+  )
+  if (!entries.length || entries.some(([, entry]) => entry.version !== version)) {
+    fail(`${name}: lockfile deve conter somente a versão corrigida ${version}.`)
+  }
+}
 for (const [path, version] of Object.entries({
   'node_modules/body-parser': '1.20.9',
   'node_modules/@modelcontextprotocol/sdk/node_modules/body-parser': '2.4.0',
@@ -143,39 +152,9 @@ for (const dependencyName of Object.keys({
   }
 }
 
-const runAudit = (omitDev) => {
-  const argumentsList = ['audit', '--json']
-
-  if (omitDev) {
-    argumentsList.splice(1, 0, '--omit=dev')
-  }
-
-  const npmCli = process.env.npm_execpath
-  const command = npmCli ? process.execPath : 'npm'
-  const commandArgs = npmCli ? [npmCli, ...argumentsList] : argumentsList
-
-  try {
-    return JSON.parse(
-      execFileSync(command, commandArgs, {
-        encoding: 'utf8',
-        maxBuffer: 30 * 1024 * 1024,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      }),
-    )
-  } catch (error) {
-    const output = String(error.stdout ?? '').trim()
-
-    if (!output) {
-      throw error
-    }
-
-    return JSON.parse(output)
-  }
-}
-
 const productionAudit = runAudit(true)
 
-const productionVulnerabilities = productionAudit.vulnerabilities ?? {}
+const productionVulnerabilities = productionAudit.vulnerabilities
 
 for (const [packageName, entry] of Object.entries(productionVulnerabilities)) {
   fail(
@@ -185,7 +164,7 @@ for (const [packageName, entry] of Object.entries(productionVulnerabilities)) {
 
 const fullAudit = runAudit(false)
 
-const fullVulnerabilities = fullAudit.vulnerabilities ?? {}
+const fullVulnerabilities = fullAudit.vulnerabilities
 
 // Exceção temporária e estreita para um advisory sem release corrigida em braces.
 // O npm propaga a mesma vulnerabilidade por várias ferramentas de build (Tailwind,

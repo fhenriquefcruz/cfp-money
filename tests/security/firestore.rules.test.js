@@ -8,10 +8,12 @@ import {
 } from '@firebase/rules-unit-testing'
 import {
   Timestamp,
+  collection,
   deleteField,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   runTransaction,
   serverTimestamp,
   setDoc,
@@ -89,6 +91,106 @@ beforeEach(async () => {
       }),
     ])
   })
+})
+
+const accountFields = (overrides = {}) => ({
+  name: 'Conta fictícia',
+  type: 'bank',
+  institution: 'Banco teste',
+  color: '#3478c9',
+  icon: 'landmark',
+  initialBalanceCents: 12345,
+  archived: false,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...overrides,
+})
+
+test('contas: titular cria, lista, edita e arquiva sem excluir', async () => {
+  const alice = environment.authenticatedContext('alice').firestore()
+  const account = doc(alice, 'users', 'alice', 'accounts', 'account-1')
+  const originalTransaction = doc(alice, 'users', 'alice', 'transactions', 'transaction-1')
+  const original = (await getDoc(originalTransaction)).data()
+  await assertSucceeds(setDoc(account, accountFields()))
+  await assertSucceeds(getDocs(collection(alice, 'users', 'alice', 'accounts')))
+  const createdAt = (await getDoc(account)).data().createdAt
+  await assertSucceeds(
+    updateDoc(account, {
+      name: 'Conta editada',
+      initialBalanceCents: -123,
+      updatedAt: serverTimestamp(),
+    }),
+  )
+  await assertFails(
+    updateDoc(account, { archived: true, initialBalanceCents: 0, updatedAt: serverTimestamp() }),
+  )
+  await assertSucceeds(updateDoc(account, { archived: true, updatedAt: serverTimestamp() }))
+  const archived = (await getDoc(account)).data()
+  assert.equal(archived.archived, true)
+  assert.equal(archived.initialBalanceCents, -123)
+  assert.ok(archived.createdAt.isEqual(createdAt))
+  await assertFails(updateDoc(account, { archived: false, updatedAt: serverTimestamp() }))
+  await assertFails(
+    updateDoc(account, { name: 'Alteração indevida', updatedAt: serverTimestamp() }),
+  )
+  await assertFails(deleteDoc(account))
+  assert.deepEqual((await getDoc(originalTransaction)).data(), original)
+})
+
+test('contas: nega outro UID, não autenticado e admin que não é titular', async () => {
+  const alice = environment.authenticatedContext('alice').firestore()
+  await assertSucceeds(
+    setDoc(doc(alice, 'users', 'alice', 'accounts', 'account-1'), accountFields()),
+  )
+  for (const database of [
+    environment.authenticatedContext('bob').firestore(),
+    environment.unauthenticatedContext().firestore(),
+    environment.authenticatedContext('admin-test', { admin: true }).firestore(),
+  ]) {
+    const foreign = doc(database, 'users', 'alice', 'accounts', 'account-1')
+    await assertFails(getDoc(foreign))
+    await assertFails(getDocs(collection(database, 'users', 'alice', 'accounts')))
+    await assertFails(updateDoc(foreign, { archived: true, updatedAt: serverTimestamp() }))
+    await assertFails(setDoc(doc(database, 'users', 'alice', 'accounts', 'new'), accountFields()))
+    await assertFails(deleteDoc(foreign))
+  }
+})
+
+test('contas: regra genérica não contorna validação, timestamps ou subcoleções', async () => {
+  const alice = environment.authenticatedContext('alice').firestore()
+  const account = doc(alice, 'users', 'alice', 'accounts', 'account-1')
+  for (const invalid of [
+    { name: '' },
+    { name: '  ' },
+    { type: 'invalid' },
+    { institution: '' },
+    { type: ['bank'] },
+    { icon: ['landmark'] },
+    { type: 'cash', institution: 123 },
+    { color: 'red' },
+    { icon: 'unknown' },
+    { initialBalanceCents: 1.5 },
+    { initialBalanceCents: '123' },
+    { initialBalanceCents: 1000000000000 },
+    { archived: true },
+    { uid: 'bob' },
+    { createdAt: Timestamp.fromMillis(0) },
+    { updatedAt: Timestamp.fromMillis(0) },
+  ])
+    await assertFails(setDoc(account, accountFields(invalid)))
+  const missing = accountFields()
+  delete missing.name
+  await assertFails(setDoc(account, missing))
+  await assertSucceeds(setDoc(account, accountFields({ type: 'cash', institution: '' })))
+  await assertFails(
+    updateDoc(account, { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }),
+  )
+  await assertFails(
+    updateDoc(account, { name: 'Sem timestamp novo', updatedAt: Timestamp.fromMillis(0) }),
+  )
+  await assertFails(
+    setDoc(doc(alice, 'users', 'alice', 'accounts', 'account-1', 'nested', 'data'), { any: true }),
+  )
 })
 
 test('nega acesso para usuário não autenticado', async () => {

@@ -29,6 +29,7 @@ const Dashboard = lazy(() => import('./components/Dashboard'))
 const Landing = lazy(() => import('./components/Landing'))
 const Money = lazy(() => import('./components/Money'))
 const TransactionList = lazy(() => import('./components/TransactionList'))
+const Accounts = lazy(() => import('./components/Accounts'))
 const Categories = lazy(() => import('./components/Categories'))
 const Goals = lazy(() => import('./components/Goals'))
 const Savings = lazy(() => import('./components/Savings'))
@@ -84,6 +85,10 @@ const AppRoutes = () => {
                       element={<Navigate to="/transactions?view=cards" replace />}
                     />
                     <Route path="/transactions" element={<TransactionList />} />
+                    <Route
+                      path="/accounts"
+                      element={<Accounts key={user.uid} userId={user.uid} />}
+                    />
                     <Route path="/categories" element={<Categories />} />
                     <Route path="/goals" element={<Goals />} />
                     <Route path="/savings" element={<Savings />} />

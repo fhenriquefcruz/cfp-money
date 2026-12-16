@@ -5,6 +5,7 @@ const FIXED_TIME = new Date('2026-09-15T12:00:00-04:00')
 
 const ROUTES = [
   ['dashboard', '/dashboard', '.dashboard-premium'],
+  ['accounts', '/accounts', 'main section[aria-label="Contas ativas"]'],
   ['money', '/money', '.money-premium'],
   ['cards', '/transactions?view=cards', '.credit-cards-premium'],
   ['transactions', '/transactions', '.transactions-premium'],
@@ -83,6 +84,23 @@ for (const [name, route, selector] of ROUTES) {
 
     if (name === 'dashboard') {
       await expectDashboardOperationalLayout(page, testInfo.project.name)
+    }
+
+    if (name === 'accounts') {
+      await expect(
+        page.getByText('Nenhuma conta ativa. Cadastre sua primeira conta.'),
+      ).toBeVisible()
+      await page.getByRole('button', { name: 'Nova conta', exact: true }).click()
+      const form = page.getByRole('dialog', { name: 'Nova conta' })
+      await form.getByLabel('Nome da conta').fill('Corretora fictícia visual')
+      await form.getByLabel('Tipo de conta').selectOption('broker')
+      await form.getByLabel('Instituição').fill('Instituição fictícia')
+      await form.getByLabel('Saldo inicial (R$)').fill('125,37')
+      await form.getByRole('button', { name: 'Criar conta' }).click()
+      await expect(form).toBeHidden()
+      await expect(
+        page.getByRole('article', { name: 'Conta Corretora fictícia visual' }),
+      ).toContainText('125,37')
     }
 
     await expect(page).toHaveScreenshot(`${name}.png`, {
