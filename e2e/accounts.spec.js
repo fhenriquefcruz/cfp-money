@@ -2,11 +2,38 @@ import { expect, test } from '@playwright/test'
 import { expectNoHorizontalOverflow, prepareE2EPage } from './support'
 
 test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', async ({ page }) => {
-  await prepareE2EPage(page, '/accounts')
+  await prepareE2EPage(page, '/dashboard')
+  const more = page.getByRole('button', { name: 'Mais', exact: true })
+  let link
+  if (await more.isVisible()) {
+    await more.focus()
+    await expect(more).toBeFocused()
+    await more.press('Enter')
+    const drawer = page.getByRole('dialog', { name: 'Mais opções de navegação' })
+    await expect(drawer).toBeVisible()
+    link = drawer.getByRole('link', { name: 'Contas', exact: true })
+  } else {
+    link = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', {
+      name: 'Contas',
+      exact: true,
+    })
+  }
+  await link.focus()
+  await expect(link).toBeFocused()
+  await link.press('Enter')
+  await expect(page).toHaveURL(/#\/accounts$/)
   await expect(page.getByRole('heading', { name: 'Contas', exact: true })).toBeVisible()
   await expect(page.getByText(/não é uma consulta bancária em tempo real/i)).toBeVisible()
-  await page.getByRole('button', { name: 'Nova conta' }).click()
+  const opener = page.getByRole('button', { name: 'Nova conta', exact: true })
+  await opener.focus()
+  await expect(opener).toBeFocused()
+  await opener.press('Enter')
   const create = page.getByRole('dialog', { name: 'Nova conta' })
+  await expect(create).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(create).toBeHidden()
+  await expect(opener).toBeFocused()
+  await opener.press('Enter')
   await create.getByLabel('Nome da conta').fill('Corretora exemplo E2E')
   await create.getByLabel('Tipo de conta').selectOption('broker')
   await create.getByLabel('Instituição').fill('Instituição fictícia')
