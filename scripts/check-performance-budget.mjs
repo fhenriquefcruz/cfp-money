@@ -53,9 +53,13 @@ const indexPath = join(distRoot, 'index.html')
 // Diagramação contextual de Transações/Faturas: medidos 246,01 KiB de JS
 // inicial, 746,47 KiB no total e 24,29 KiB de CSS. Os novos tetos acrescentam
 // 1 KiB apenas ao JS inicial, 1,5 KiB ao total e 1 KiB ao CSS.
+// Etapa 1.1 (Contas): a base mediu 746,22 KiB de JS total gzip, a 794 bytes
+// do teto; o módulo novo, carregado sob demanda, acrescenta 4.368 bytes
+// (750,49 KiB no total). O teto agregado sobe 4 KiB, para 751 KiB, sem
+// ampliar JS inicial, rota Money, maior chunk ou CSS.
 const limits = {
   initialJavaScriptGzipBytes: 246.5 * 1024,
-  totalJavaScriptGzipBytes: 747 * 1024,
+  totalJavaScriptGzipBytes: 751 * 1024,
   // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
   moneyRouteGzipBytes: 19 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,

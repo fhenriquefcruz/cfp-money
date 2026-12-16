@@ -20,6 +20,7 @@ import {
   Crown,
   PiggyBank,
   Search,
+  Landmark,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { usePlan } from '../contexts/PlanContext'
@@ -35,6 +36,7 @@ const NAV_GROUPS = [
   {
     label: 'Movimentações',
     items: [
+      { to: '/accounts', icon: Landmark, label: 'Contas' },
       { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
       { to: '/savings', icon: PiggyBank, label: 'Reservas' },
     ],

@@ -13,7 +13,27 @@ Contém cadastro, plano, preferências do Money, versões jurídicas aceitas e m
 - `invoiceEvents`;
 - `goals`;
 - `budgets`;
+- `accounts` (Fase 1.1);
 - demais subcoleções criadas pelo produto.
+
+### Contas — Fase 1.1
+
+`users/{uid}/accounts/{accountId}`: identidade pelo ID do documento; `name`,
+`type` (`bank`, `broker`, `wallet`, `cash`, `other`), `institution`, `color`,
+`icon`, `initialBalanceCents` (inteiro assinado, entre -999999999999 e
+999999999999), `archived`, `createdAt` e `updatedAt` (timestamps do servidor).
+Nome obrigatório até 80 caracteres; instituição obrigatória para banco e
+corretora, opcional nos demais tipos, até 120 caracteres. Cor hexadecimal
+RGB e ícone de lista fechada. A conta arquivada permanece consultável pelo
+próprio titular e não é editada, excluída ou reativada pelo cliente nesta etapa.
+
+O saldo inicial é declarado pelo usuário; nenhum movimento existente é lido,
+vinculado ou alterado por este módulo. Saldo por conta com movimentos e
+referência temporal pertence à etapa 1.2. Não há consulta bancária em tempo real.
+A exportação Spark inclui contas ativas e arquivadas. O fluxo Spark de exclusão
+é um pedido de atendimento manual; a remoção final das subcoleções deve incluir
+`accounts`, a ser verificada operacionalmente antes de produção. Nenhuma rotina
+privilegiada ou migração de dados é ativada nesta etapa.
 
 ## Coleções globais
 

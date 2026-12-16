@@ -38,6 +38,7 @@ const knownCollections = [
   'transactions',
   'creditCards',
   'invoiceEvents',
+  'accounts',
   'goals',
   'budgets',
   'notificationSettings',

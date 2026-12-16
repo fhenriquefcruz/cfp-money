@@ -29,3 +29,5 @@ export {
   onMoneySettingsChange,
   updateMoneySettings,
 } from '../services/firebase'
+
+export { getAccounts, addAccount, updateAccount, archiveAccount } from '../services/accounts'

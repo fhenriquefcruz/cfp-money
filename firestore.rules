@@ -272,8 +272,50 @@ service cloud.firestore {
         allow delete: if owner(uid);
       }
 
+      // Contas da fase 1.1: validação e isolamento específicos, sem alterar regras legadas.
+      match /accounts/{accountId} {
+        function validAccount(data) {
+          return data.keys().hasAll([
+            'name', 'type', 'institution', 'color', 'icon', 'initialBalanceCents',
+            'archived', 'createdAt', 'updatedAt'
+          ])
+          && data.keys().hasOnly([
+            'name', 'type', 'institution', 'color', 'icon', 'initialBalanceCents',
+            'archived', 'createdAt', 'updatedAt'
+          ])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 80
+          && data.name.matches('.*\\S.*') && data.name.matches('[^\\t\\r\\n]*')
+          && data.type in ['bank', 'broker', 'wallet', 'cash', 'other']
+          && data.institution is string && data.institution.size() <= 120
+          && data.institution.matches('[^\\t\\r\\n]*')
+          && (!(data.type in ['bank', 'broker']) || data.institution.matches('.*\\S.*'))
+          && data.color is string && data.color.matches('#[0-9a-fA-F]{6}')
+          && data.icon in ['landmark', 'chart-no-axes-combined', 'wallet', 'banknote', 'circle']
+          && data.initialBalanceCents is int
+          && data.initialBalanceCents >= -999999999999
+          && data.initialBalanceCents <= 999999999999
+          && data.archived is bool
+          && data.createdAt is timestamp && data.updatedAt is timestamp;
+        }
+
+        allow get, list: if owner(uid);
+        allow create: if owner(uid) && validAccount(request.resource.data)
+          && request.resource.data.archived == false
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+        allow update: if owner(uid) && validAccount(request.resource.data)
+          && resource.data.archived == false
+          && request.resource.data.createdAt == resource.data.createdAt
+          && request.resource.data.updatedAt == request.time
+          && (request.resource.data.archived == false
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archived', 'updatedAt']));
+        allow delete: if false;
+      }
+
       match /{collection}/{document=**} {
-        allow read, write: if owner(uid) && collection != 'transactionAttachmentChunks';
+        allow read, write: if owner(uid)
+          && collection != 'transactionAttachmentChunks'
+          && collection != 'accounts';
       }
     }
 
