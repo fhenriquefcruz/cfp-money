@@ -71,11 +71,9 @@ test('vincula e desvincula despesa fictícia confirmada', async ({ page }) => {
     location.hash = '/transactions'
   })
   const mobile = page.getByRole('button', { name: 'Adicionar nova transação' })
-  await (
-    (await mobile.isVisible())
-      ? mobile
-      : page.getByRole('button', { name: 'Nova transação', exact: true })
-  ).click()
+  const desktop = page.getByRole('button', { name: 'Nova transação', exact: true })
+  await expect(mobile.or(desktop).first()).toBeVisible()
+  await ((await mobile.isVisible()) ? mobile : desktop).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await dialog.getByLabel(/Valor/).fill('1000')
   await dialog.getByRole('button', { name: /Alimentação/ }).click()
