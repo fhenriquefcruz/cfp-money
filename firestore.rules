@@ -312,10 +312,43 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // Vínculo opcional: somente contas ativas do mesmo UID para novos vínculos.
+      match /transactions/{transactionId} {
+        function eligibleLink(data) {
+          return data.get('cardId', '') == '' && data.get('isCreditPurchase', false) == false
+            && data.get('paymentMethod', '') != 'credit_card'
+            && !(data.get('flowType', '') in ['transfer', 'invoice_payment'])
+            && !(data.get('kind', '') in ['transfer', 'invoice_payment'])
+            && data.get('invoicePayment', false) == false
+            && data.get('type', '') in ['income', 'expense'];
+        }
+        function validLink(data) {
+          return !('accountId' in data) || (data.accountId is string &&
+            (data.accountId == '' || (data.accountId.matches('[A-Za-z0-9_-]{1,128}') &&
+              eligibleLink(data) && data.get('paymentStatus', '') != 'cancelled' &&
+              exists(/databases/$(database)/documents/users/$(uid)/accounts/$(data.accountId)) &&
+              getAfter(/databases/$(database)/documents/users/$(uid)/accounts/$(data.accountId)).data.archived == false)));
+        }
+        function validSettlement(data) {
+          return (!('paymentStatus' in data) || data.paymentStatus in ['unknown', 'pending', 'partial', 'overdue', 'paid', 'cancelled'])
+            && (!('isPaid' in data) || data.isPaid is bool)
+            && (!('paidAt' in data) || data.paidAt == null || data.paidAt is timestamp ||
+              (data.paidAt is string && data.paidAt.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{3})?Z')));
+        }
+        allow read, delete: if owner(uid);
+        allow create: if owner(uid) && validLink(request.resource.data) && validSettlement(request.resource.data);
+        allow update: if owner(uid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountId']) || validLink(request.resource.data))
+          && (request.resource.data.get('accountId', '') == '' ||
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['cardId', 'isCreditPurchase', 'paymentMethod', 'flowType', 'kind', 'invoicePayment', 'type']) || eligibleLink(request.resource.data))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus', 'isPaid', 'paidAt']) || validSettlement(request.resource.data));
+      }
+
       match /{collection}/{document=**} {
         allow read, write: if owner(uid)
           && collection != 'transactionAttachmentChunks'
-          && collection != 'accounts';
+          && collection != 'accounts'
+          && collection != 'transactions';
       }
     }
 

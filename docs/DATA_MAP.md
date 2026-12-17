@@ -64,3 +64,9 @@ esses campos, continuam válidos como depósitos em **Reserva não classificada*
 
 Como os novos atributos pertencem à coleção `transactions`, os fluxos existentes de exportação,
 exclusão e backup continuam cobrindo esses dados sem criar uma nova superfície de persistência.
+
+### Etapa 1.2 — vínculo opcional de transação
+
+`users/{uid}/transactions/{id}.accountId`: ID de conta ativa do mesmo UID ao vincular; ausência ou string vazia significa sem vínculo. Arquivamento preserva vínculos existentes. Nenhuma migração. Exportação CSV/PDF inclui ID; importação não restaura vínculos automaticamente. A exportação de privacidade preserva os documentos.
+
+Saldo registrado = saldo inicial em centavos + receitas/retiradas confirmadas − despesas/aportes confirmados. Não é saldo bancário. Sem vínculo, crédito, transferências, cancelamentos e liquidações de fatura não entram. Estado ausente/desconhecido não é pendência nem confirmação; fica fora do cálculo e é sinalizado. Estados parciais não entram integralmente. Confirmação individual utiliza `paymentStatus`, `isPaid`, `paidAt`; desfazer marca pendente. Séries novas não recebem confirmação em massa. Conferir duplicidade com saldo inicial antes de vincular histórico. Indicadores existentes de competência não mudam.

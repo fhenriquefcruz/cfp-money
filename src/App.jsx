@@ -11,6 +11,7 @@ import {
   NotificationsProvider,
   TransactionsProvider,
 } from './contexts/AppContext'
+import { AccountsProvider } from './contexts/AccountsContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { PlanProvider } from './contexts/PlanContext'
 import { MoneyProvider } from './contexts/MoneyContext'
@@ -65,57 +66,56 @@ const AppRoutes = () => {
   }
 
   return (
-    <CategoriesProvider userId={user.uid}>
-      <CreditCardsProvider userId={user.uid}>
-        <InvoiceEventsProvider userId={user.uid}>
-          <GoalsProvider userId={user.uid}>
-            <div className="aurora-app-shell flex h-dvh min-h-0 overflow-hidden bg-[--bg-app]">
-              <Sidebar />
-              <main className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8">
-                <Suspense fallback={<LoadingScreen />}>
-                  <Routes>
-                    <Route path="/" element={<Navigate to="/dashboard" />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/apresentacao" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="/money" element={<Money />} />
-                    <Route
-                      path="/cards"
-                      element={<Navigate to="/transactions?view=cards" replace />}
-                    />
-                    <Route path="/transactions" element={<TransactionList />} />
-                    <Route
-                      path="/accounts"
-                      element={<Accounts key={user.uid} userId={user.uid} />}
-                    />
-                    <Route path="/categories" element={<Categories />} />
-                    <Route path="/goals" element={<Goals />} />
-                    <Route path="/savings" element={<Savings />} />
-                    <Route path="/budgets" element={<Budgets />} />
-                    <Route path="/reports" element={<Reports />} />
-                    <Route path="/profile" element={<Profile />} />
-                    <Route
-                      path="/admin"
-                      element={isAdmin ? <Admin /> : <Navigate to="/404" replace />}
-                    />
-                    <Route path="/404" element={<NotFound />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
+    <AccountsProvider key={user.uid} userId={user.uid}>
+      <CategoriesProvider userId={user.uid}>
+        <CreditCardsProvider userId={user.uid}>
+          <InvoiceEventsProvider userId={user.uid}>
+            <GoalsProvider userId={user.uid}>
+              <div className="aurora-app-shell flex h-dvh min-h-0 overflow-hidden bg-[--bg-app]">
+                <Sidebar />
+                <main className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8">
+                  <Suspense fallback={<LoadingScreen />}>
+                    <Routes>
+                      <Route path="/" element={<Navigate to="/dashboard" />} />
+                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/apresentacao" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
+                      <Route path="/money" element={<Money />} />
+                      <Route
+                        path="/cards"
+                        element={<Navigate to="/transactions?view=cards" replace />}
+                      />
+                      <Route path="/transactions" element={<TransactionList />} />
+                      <Route path="/accounts" element={<Accounts />} />
+                      <Route path="/categories" element={<Categories />} />
+                      <Route path="/goals" element={<Goals />} />
+                      <Route path="/savings" element={<Savings />} />
+                      <Route path="/budgets" element={<Budgets />} />
+                      <Route path="/reports" element={<Reports />} />
+                      <Route path="/profile" element={<Profile />} />
+                      <Route
+                        path="/admin"
+                        element={isAdmin ? <Admin /> : <Navigate to="/404" replace />}
+                      />
+                      <Route path="/404" element={<NotFound />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </main>
+                <PlanAlert />
+                <Onboarding />
+                <LegalGate />
+                <NotificationStack />
+                <Suspense fallback={null}>
+                  <PwaUpdateNotice />
                 </Suspense>
-              </main>
-              <PlanAlert />
-              <Onboarding />
-              <LegalGate />
-              <NotificationStack />
-              <Suspense fallback={null}>
-                <PwaUpdateNotice />
-              </Suspense>
-            </div>
-          </GoalsProvider>
-        </InvoiceEventsProvider>
-      </CreditCardsProvider>
-    </CategoriesProvider>
+              </div>
+            </GoalsProvider>
+          </InvoiceEventsProvider>
+        </CreditCardsProvider>
+      </CategoriesProvider>
+    </AccountsProvider>
   )
 }
 

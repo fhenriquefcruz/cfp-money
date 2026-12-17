@@ -41,6 +41,9 @@ import {
 } from '../domain/creditCards'
 import { reviewTransactionCategory } from '../domain/categoryReview'
 import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
+import { useAccounts } from '../contexts/AccountsContext'
+import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
+import { createPaymentStatusChange } from '../domain/paymentControl'
 
 // ── Máscara monetária ──
 function maskCurrency(raw) {
@@ -193,6 +196,10 @@ export default function TransactionForm({
   const { categories } = useCategories()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { goals } = useGoals()
+  const accountContext = useAccounts()
+  const accounts = accountContext?.accounts || []
+  const [accountId, setAccountId] = useState('')
+  const [settlement, setSettlement] = useState('unchanged')
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
@@ -202,6 +209,8 @@ export default function TransactionForm({
   const isEditing = !!transaction
 
   useEffect(() => {
+    setAccountId(transaction?.accountId || '')
+    setSettlement('unchanged')
     if (transaction) {
       let txType = transaction.type === 'income' ? 'income' : 'expense'
       if (transaction.isSavings) txType = 'savings'
@@ -292,6 +301,15 @@ export default function TransactionForm({
   const isSavings = form.txType === 'savings'
   const isIncome = form.txType === 'income'
   const isExpense = form.txType === 'expense'
+  const eligible = canLinkAccount({
+    ...transaction,
+    type: isSavings ? 'income' : form.txType,
+    cardId: form.paymentMethod === 'credit_card' ? form.cardId : '',
+    isCreditPurchase: form.paymentMethod === 'credit_card',
+    paymentMethod: form.paymentMethod,
+  })
+  const series = !isEditing && (form.isInstallment || form.isRecurring)
+  const originalAccount = accounts.find((a) => a.id === transaction?.accountId)
 
   const filteredCategories = isSavings
     ? []
@@ -346,6 +364,24 @@ export default function TransactionForm({
   const handleSubmit = async (e) => {
     e?.preventDefault()
     if (!validate()) return
+    if (!eligible && accountId && transaction?.accountId && canLinkAccount(transaction)) {
+      showNotification(
+        'Desvincule a conta antes de alterar para uma movimentação incompatível.',
+        'error',
+      )
+      return
+    }
+    if (
+      eligible &&
+      accountId &&
+      accountId !== transaction?.accountId &&
+      (accountContext?.loading ||
+        accountContext?.error ||
+        !accounts.some((a) => a.id === accountId && !a.archived))
+    ) {
+      showNotification('Selecione uma conta ativa.', 'error')
+      return
+    }
     setLoading(true)
 
     const cat = categories.find((c) => c.id === form.categoryId)
@@ -369,6 +405,12 @@ export default function TransactionForm({
       paymentMethod: form.paymentMethod,
       notes: form.notes.trim(),
       isRecurring: form.isRecurring,
+      ...(transaction?.accountId || (eligible && accountId)
+        ? { accountId: eligible || accountId === transaction?.accountId ? accountId : '' }
+        : {}),
+      ...(eligible && !series && settlement !== 'unchanged'
+        ? createPaymentStatusChange(settlement === 'confirmed')
+        : {}),
       ...(isSavings
         ? {
             savingsMovement: form.savingsMovement,
@@ -587,6 +629,68 @@ export default function TransactionForm({
       }
     >
       <div className="space-y-4">
+        {(eligible || transaction?.accountId) && (
+          <section className="space-y-2">
+            <label htmlFor="transaction-account">Conta vinculada (opcional)</label>
+            <select
+              id="transaction-account"
+              className="w-full rounded-lg bg-[--bg-surface] border border-[--border-default] p-2"
+              value={accountId}
+              onChange={(e) => setAccountId(e.target.value)}
+              disabled={accountContext?.loading || Boolean(accountContext?.error)}
+            >
+              <option value="">Sem conta vinculada</option>
+              {accounts
+                .filter((a) => eligible && !a.archived)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              {transaction?.accountId && (!originalAccount || originalAccount.archived) && (
+                <option value={transaction.accountId} disabled>
+                  {originalAccount?.name || 'Conta indisponível'} (histórico)
+                </option>
+              )}
+            </select>
+            {accountContext?.error && (
+              <p role="alert">Contas indisponíveis. Tente novamente na página Contas.</p>
+            )}
+            {accountId && (
+              <p className="text-xs">Confira se o movimento já compõe o saldo inicial declarado.</p>
+            )}
+            {eligible && !series && (
+              <>
+                <label htmlFor="transaction-settlement">Confirmação de realização</label>
+                <select
+                  id="transaction-settlement"
+                  className="w-full rounded-lg bg-[--bg-surface] border border-[--border-default] p-2"
+                  value={settlement}
+                  onChange={(e) => setSettlement(e.target.value)}
+                >
+                  <option value="unchanged">
+                    {transaction
+                      ? `Manter estado: ${{ unknown: 'Não confirmado', confirmed: 'Confirmado', pending: 'Pendente', partial: 'Parcial', cancelled: 'Cancelado' }[accountSettlementState(transaction)]}`
+                      : 'Não confirmar agora'}
+                  </option>
+                  <option value="confirmed">
+                    {isSavings
+                      ? form.savingsMovement === 'withdrawal'
+                        ? 'Confirmar retirada'
+                        : 'Confirmar aporte'
+                      : isExpense
+                        ? 'Confirmar pagamento'
+                        : 'Confirmar recebimento'}
+                  </option>
+                  <option value="pending">Marcar como pendente</option>
+                </select>
+              </>
+            )}
+            {series && (
+              <p className="text-xs">Confirme cada ocorrência individualmente após salvar.</p>
+            )}
+          </section>
+        )}
         {/* Arquivos opcionais. Em séries, vinculados à primeira parcela. */}
         <section className="rounded-xl border border-[--border-default] bg-[--bg-subtle] p-3">
           <p className="flex items-center gap-2 text-xs font-bold text-[--text-primary]">

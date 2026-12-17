@@ -11,7 +11,7 @@ import { E2E_MODE } from '../e2e/runtime'
 const AccountsContext = createContext(null)
 export const useAccounts = () => useContext(AccountsContext)
 
-// Montado apenas na rota Contas, com key por UID para descartar estado de outra sessão.
+// Compartilhado nas rotas autenticadas, com key por UID.
 export function AccountsProvider({ userId, children }) {
   const simulated = E2E_MODE && userId === 'e2e-user'
   const [accounts, setAccounts] = useState([])

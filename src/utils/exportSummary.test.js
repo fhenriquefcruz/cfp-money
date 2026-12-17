@@ -61,3 +61,11 @@ describe('extrato PDF mensal', () => {
     expect(rows).toHaveLength(301)
   })
 })
+
+it('exporta o ID de conta sem inventar vínculo', () => {
+  const rows = buildPdfTransactionRows([
+    { type: 'income', amount: 1, date: '2026-01-01', accountId: 'demo' },
+    { type: 'income', amount: 1, date: '2026-01-01' },
+  ])
+  expect(rows.map((row) => row[6])).toEqual(['demo', '-'])
+})

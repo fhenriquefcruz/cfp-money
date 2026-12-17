@@ -83,6 +83,9 @@ import {
   writeSavedTransactionViews,
 } from '../domain/transactionViews'
 
+import { useAccounts } from '../contexts/AccountsContext'
+import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
+
 const CreditCardsDashboard = React.lazy(() => import('./CreditCardsDashboard'))
 
 const RANGE_FILTERS = [
@@ -325,6 +328,9 @@ function TxRow({
   onPaymentSelect,
   categoryReview,
 }) {
+  const accounts = useAccounts()?.accounts || []
+  const linkedAccount = accounts.find((a) => a.id === tx.accountId)
+  const settlementState = accountSettlementState(tx)
   const kind = getKind(tx)
   // Compras históricas permanecem identificáveis mesmo se a categoria foi removida.
   const resolvedCategory =
@@ -342,9 +348,15 @@ function TxRow({
   const payableExpense = isPayableExpense(tx)
   const structuredCredit = isStructuredCreditTransaction(tx)
   const toggleablePayment = canToggleTransactionPayment(tx)
-  const paid = paymentState.status === PAYMENT_STATUS.PAID
+  const paid = canLinkAccount(tx)
+    ? settlementState === 'confirmed'
+    : paymentState.status === PAYMENT_STATUS.PAID
   const cancelled = paymentState.status === PAYMENT_STATUS.CANCELLED
-  const manualPresentation = manualPaymentPresentation(paymentState.status)
+  const manualPresentation = manualPaymentPresentation(
+    canLinkAccount(tx) && settlementState === 'unknown'
+      ? PAYMENT_STATUS.UNKNOWN
+      : paymentState.status,
+  )
   const invoicePresentation = invoicePaymentPresentation(paymentState)
   const invoiceMonth = structuredCredit ? resolveCreditTransactionInvoiceMonth(tx, card) : ''
   const createdAtLabel = toDateTimeLabel(tx.createdAt)
@@ -443,6 +455,39 @@ function TxRow({
           </summary>
           <div className="transaction-row-details-panel">
             <span>Tipo: {kindLabel}</span>
+            <span>
+              Conta:{' '}
+              {tx.accountId
+                ? linkedAccount
+                  ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}`
+                  : 'Conta indisponível'
+                : 'Sem conta vinculada'}
+            </span>
+            {canLinkAccount(tx) && (
+              <span>
+                Realização:{' '}
+                {
+                  {
+                    unknown: 'Não confirmado',
+                    confirmed: 'Confirmado',
+                    pending: 'Pendente',
+                    partial: 'Parcial',
+                    cancelled: 'Cancelado',
+                  }[settlementState]
+                }
+              </span>
+            )}
+            {!payableExpense && canLinkAccount(tx) && settlementState !== 'partial' && (
+              <button type="button" disabled={paymentUpdating} onClick={() => onTogglePayment(tx)}>
+                {settlementState === 'confirmed'
+                  ? 'Desfazer confirmação'
+                  : isSavings
+                    ? tx.savingsMovement === 'withdrawal'
+                      ? 'Confirmar retirada'
+                      : 'Confirmar aporte'
+                    : 'Confirmar recebimento'}
+              </button>
+            )}
             {tx.paymentMethod && !isSavings && !isTransfer && (
               <span>Meio de pagamento: {getPaymentLabel(tx.paymentMethod)}</span>
             )}
@@ -579,6 +624,8 @@ export default function TransactionList() {
   const [typeFilter, setTypeFilter] = useState('all')
   const [catFilter, setCatFilter] = useState(() => searchParams.get('category') || 'all')
   const [payFilter, setPayFilter] = useState('all')
+  const [accountFilter, setAccountFilter] = useState('all')
+  const accounts = useAccounts()?.accounts || []
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('all')
   const [categoryReviewOnly, setCategoryReviewOnly] = useState(
     () => searchParams.get('review') === 'categories',
@@ -623,6 +670,12 @@ export default function TransactionList() {
 
   const filtered = useMemo(() => {
     let txs = transactions.filter((tx) => {
+      if (
+        accountFilter === 'none'
+          ? Boolean(tx.accountId)
+          : accountFilter !== 'all' && tx.accountId !== accountFilter
+      )
+        return false
       if (typeFilter !== 'all' && getKind(tx) !== typeFilter) return false
       if (catFilter !== 'all' && tx.categoryId !== catFilter) return false
       if (payFilter !== 'all' && tx.paymentMethod !== payFilter) return false
@@ -668,6 +721,7 @@ export default function TransactionList() {
     return txs
   }, [
     transactions,
+    accountFilter,
     typeFilter,
     catFilter,
     payFilter,
@@ -778,6 +832,12 @@ export default function TransactionList() {
   }
 
   const activeFilterChips = [
+    accountFilter !== 'all' && [
+      'account',
+      accountFilter === 'none'
+        ? 'Sem conta vinculada'
+        : accounts.find((a) => a.id === accountFilter)?.name || 'Conta',
+    ],
     typeFilter !== 'all' && ['type', TRANSACTION_KIND[typeFilter][0]],
     catFilter !== 'all' && [
       'category',
@@ -806,6 +866,7 @@ export default function TransactionList() {
   const activeFilters = activeFilterChips.length + Number(Boolean(search.trim()))
 
   const removeActiveFilter = (filterId) => {
+    if (filterId === 'account') setAccountFilter('all')
     if (filterId === 'type') setTypeFilter('all')
     if (filterId === 'category') setCatFilter('all')
     if (filterId === 'payment') setPayFilter('all')
@@ -873,15 +934,19 @@ export default function TransactionList() {
     setDeleteId(null)
   }
   const handleTogglePayment = async (transaction) => {
-    const isPaid = isTransactionPaid(transaction)
+    const isPaid = canLinkAccount(transaction)
+      ? accountSettlementState(transaction) === 'confirmed'
+      : isTransactionPaid(transaction)
     setPaymentUpdatingIds((current) => new Set(current).add(transaction.id))
     try {
       await setTransactionPaymentStatus(transaction.id, !isPaid)
-      if (!isPaid) {
+      if (!isPaid && isPayableExpense(transaction)) {
         // Oferecer o comprovante somente após confirmar que o pagamento foi salvo.
         // O usuário pode fechar sem anexar; nada muda no status financeiro.
         openAttachmentManager(transaction, 'payment')
       }
+    } catch {
+      // O contexto já apresenta o erro de persistência.
     } finally {
       setPaymentUpdatingIds((current) => {
         const next = new Set(current)
@@ -944,6 +1009,7 @@ export default function TransactionList() {
   }
 
   const clearFilters = () => {
+    setAccountFilter('all')
     setTypeFilter('all')
     setCatFilter('all')
     setPayFilter('all')
@@ -985,6 +1051,7 @@ export default function TransactionList() {
   }
 
   const applySavedView = (view) => {
+    setAccountFilter('all')
     const filters = view?.filters || {}
     const preset = RANGE_FILTERS.find((item) => item.id === filters.datePreset)
     const categoryStillExists =
@@ -1417,6 +1484,27 @@ export default function TransactionList() {
                 id="transaction-filters"
                 className="grid grid-cols-1 gap-2 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3 min-[420px]:grid-cols-2 sm:grid-cols-3"
               >
+                <div>
+                  <label htmlFor="transaction-account-filter">Conta</label>
+                  <select
+                    id="transaction-account-filter"
+                    className="w-full rounded-lg bg-[--bg-surface] border border-[--border-default] p-2"
+                    value={accountFilter}
+                    onChange={(e) => {
+                      setAccountFilter(e.target.value)
+                      setPage(1)
+                    }}
+                  >
+                    <option value="all">Todas as contas</option>
+                    <option value="none">Sem conta vinculada</option>
+                    {accounts.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                        {a.archived ? ' (arquivada)' : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 {/* Tipo */}
                 <div>
                   <label

@@ -1,3 +1,4 @@
+import { canLinkAccount } from '../domain/accountTransactions'
 // src/contexts/AppContext.jsx
 import React, {
   createContext,
@@ -441,6 +442,7 @@ function transactionsReducer(state, action) {
       return {
         ...state,
         transactions: action.payload,
+        uid: action.uid,
         loading: { ...state.loading, transactions: false },
       }
     case 'E2E_ADD_TRANSACTION':
@@ -507,13 +509,14 @@ export const TransactionsProvider = ({ children }) => {
       return
     }
     const uid = user.uid
+    dispatch({ type: 'RESET' })
     recoverReceiptChunks(uid)
 
     // Categorias padrão são lidas da coleção global; sua criação é administrativa.
 
     // Listener em tempo real para transações
     const unsubTx = onTransactionsChange(uid, (txs) =>
-      dispatch({ type: 'SET_TRANSACTIONS', payload: txs }),
+      dispatch({ type: 'SET_TRANSACTIONS', payload: txs, uid }),
     )
     return () => {
       if (typeof unsubTx === 'function') unsubTx()
@@ -715,6 +718,9 @@ export const TransactionsProvider = ({ children }) => {
     async (id, isPaid) => {
       if (!user?.uid) return
       try {
+        const transaction = stateRef.current.transactions.find((item) => item.id === id)
+        if (!transaction || (!canLinkAccount(transaction) && transaction.type !== 'expense'))
+          throw new Error('Movimentação incompatível.')
         if (E2E_MODE) {
           dispatch({
             type: 'E2E_UPDATE_TRANSACTION',
@@ -723,7 +729,7 @@ export const TransactionsProvider = ({ children }) => {
         } else {
           await updateTransactionPaymentStatus(user.uid, id, isPaid)
         }
-        showNotification(isPaid ? 'Despesa marcada como paga.' : 'Despesa marcada como pendente.')
+        showNotification(isPaid ? 'Realização confirmada.' : 'Movimentação marcada como pendente.')
       } catch (error) {
         showNotification('Erro ao atualizar o pagamento.', 'error')
         throw error
@@ -1011,8 +1017,8 @@ export const TransactionsProvider = ({ children }) => {
   return (
     <TransactionsContext.Provider
       value={{
-        transactions: state.transactions,
-        loading: state.loading.transactions,
+        transactions: E2E_MODE || state.uid === user?.uid ? state.transactions : [],
+        loading: state.loading.transactions || (!E2E_MODE && state.uid !== user?.uid),
         createTransaction,
         editTransaction,
         reconcileLegacyCard,
