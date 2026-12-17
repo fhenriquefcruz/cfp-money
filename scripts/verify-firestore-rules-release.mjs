@@ -22,6 +22,8 @@ const priorVerified = [
   // aqui para o workflow_dispatch posterior à correção: nesse ponto
   // HEAD^ já contém as regras novas e não serve mais como baseline.
   'scripts/firestore-rules-pre-accounts.rules',
+  // Baseline pos-1.1: f23fad31d4315c8bc60f8b82604b9cc7b00875f1 (run 50053735712).
+  'scripts/firestore-rules-pre-1.2.rules',
 ].map((file) => normalize(readFileSync(file, 'utf8')))
 const baseline =
   mode === 'before'
