@@ -2,6 +2,17 @@ import React from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, test, vi } from 'vitest'
 import Accounts from './Accounts'
+import { AccountsProvider } from '../contexts/AccountsContext'
+vi.mock('../contexts/AppContext', () => ({
+  useTransactions: () => ({ transactions: [], loading: false }),
+}))
+function TestAccounts({ userId }) {
+  return (
+    <AccountsProvider key={userId} userId={userId}>
+      <Accounts />
+    </AccountsProvider>
+  )
+}
 
 const mocks = vi.hoisted(() => ({
   getAccounts: vi.fn(),
@@ -35,7 +46,7 @@ beforeEach(() => {
 })
 
 test('exibe aviso e cria conta com saldo em centavos', async () => {
-  render(<Accounts userId="alice" />)
+  render(<TestAccounts userId="alice" />)
   expect(await screen.findByRole('article', { name: 'Conta Banco fictício' })).toBeVisible()
   expect(screen.getByText(/não é uma consulta bancária em tempo real/i)).toBeVisible()
   fireEvent.click(screen.getByRole('button', { name: 'Nova conta' }))
@@ -58,7 +69,7 @@ test('exibe aviso e cria conta com saldo em centavos', async () => {
   )
 })
 test('edita e arquiva com confirmação, preservando o registro', async () => {
-  render(<Accounts userId="alice" />)
+  render(<TestAccounts userId="alice" />)
   fireEvent.click(await screen.findByRole('button', { name: 'Editar Banco fictício' }))
   const dialog = screen.getByRole('dialog', { name: 'Editar conta' })
   fireEvent.change(within(dialog).getByLabelText('Nome da conta'), {
@@ -79,17 +90,17 @@ test('edita e arquiva com confirmação, preservando o registro', async () => {
 })
 test('falha de leitura não se apresenta como lista vazia; permite retry', async () => {
   mocks.getAccounts.mockRejectedValueOnce(new Error('offline'))
-  render(<Accounts userId="alice" />)
+  render(<TestAccounts userId="alice" />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar')
   expect(screen.getByRole('button', { name: 'Nova conta' })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }))
   expect(await screen.findByRole('article', { name: 'Conta Banco fictício' })).toBeVisible()
 })
 test('troca de UID não mantém dados da conta anterior', async () => {
-  const { rerender } = render(<Accounts userId="alice" />)
+  const { rerender } = render(<TestAccounts userId="alice" />)
   expect(await screen.findByRole('article', { name: 'Conta Banco fictício' })).toBeVisible()
   mocks.getAccounts.mockResolvedValue([])
-  rerender(<Accounts userId="bob" />)
+  rerender(<TestAccounts userId="bob" />)
   expect(screen.queryByRole('article', { name: 'Conta Banco fictício' })).not.toBeInTheDocument()
   await waitFor(() =>
     expect(screen.getByText('Nenhuma conta ativa. Cadastre sua primeira conta.')).toBeVisible(),

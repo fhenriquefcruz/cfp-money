@@ -70,6 +70,7 @@ export function canToggleTransactionPayment(transaction = {}) {
 export function createPaymentPersistenceChange(isPaid, paidAt) {
   return {
     paymentStatus: isPaid ? PAYMENT_STATUS.PAID : PAYMENT_STATUS.PENDING,
+    isPaid,
     paidAt: isPaid ? paidAt : null,
   }
 }

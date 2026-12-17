@@ -57,9 +57,13 @@ const indexPath = join(distRoot, 'index.html')
 // do teto; o módulo novo, carregado sob demanda, acrescenta 4.368 bytes
 // (750,49 KiB no total). O teto agregado sobe 4 KiB, para 751 KiB, sem
 // ampliar JS inicial, rota Money, maior chunk ou CSS.
+// Revisao etapa 1.2 (vinculos transacao-conta): contexto de Contas
+// compartilhado entre rotas eleva o JS inicial para 254770 bytes e o
+// total para 772198 bytes. Tetos sobem para 249 KiB (inicial) e
+// 755 KiB (total), sem ampliar rota Money, maior chunk ou CSS.
 const limits = {
-  initialJavaScriptGzipBytes: 246.5 * 1024,
-  totalJavaScriptGzipBytes: 751 * 1024,
+  initialJavaScriptGzipBytes: 249 * 1024,
+  totalJavaScriptGzipBytes: 755 * 1024,
   // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
   moneyRouteGzipBytes: 19 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,

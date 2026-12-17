@@ -91,6 +91,7 @@ export const exportToCSV = (transactions) => {
     'Status pagamento',
     'Pago em',
     'Poupança',
+    'Conta ID',
   ]
 
   const paidAtIso = (value) => {
@@ -116,11 +117,12 @@ export const exportToCSV = (transactions) => {
       t.isSavings ? 'Poupança' : t.type === 'income' ? 'Receita' : 'Despesa',
       t.description || '',
       t.categoryName || '',
-      t.amount.toFixed(2).replace('.', ','),
+      Number(t.amount).toFixed(2).replace('.', ','),
       getPaymentLabel(t.paymentMethod),
-      t.type === 'expense' && !t.isSavings ? paymentStatus : '',
+      paymentStatus,
       paidAtIso(t.paidAt),
       t.isSavings ? 'Sim' : 'Não',
+      t.accountId || '',
     ]
   })
 
@@ -165,6 +167,7 @@ export const buildPdfTransactionRows = (transactions = []) =>
     t.categoryName || '-',
     formatCurrency(t.amount),
     getPaymentLabel(t.paymentMethod) || '-',
+    t.accountId || '-',
   ])
 
 export const exportToPDF = async (transactions, summaryOrCategories = {}, legacySummary) => {
@@ -266,7 +269,7 @@ export const exportToPDF = async (transactions, summaryOrCategories = {}, legacy
 
   autoTable(doc, {
     startY: 87,
-    head: [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Pagamento']],
+    head: [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Pagamento', 'Conta ID']],
     body: rows,
     theme: 'grid',
     headStyles: {
@@ -286,9 +289,10 @@ export const exportToPDF = async (transactions, summaryOrCategories = {}, legacy
     columnStyles: {
       0: { cellWidth: 22, halign: 'center' },
       1: { cellWidth: 22, halign: 'center' },
-      2: { cellWidth: 62 },
-      3: { cellWidth: 38 },
+      2: { cellWidth: 39 },
+      3: { cellWidth: 25 },
       4: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
+      6: { cellWidth: 36 },
       5: { cellWidth: 26, halign: 'center' },
     },
     didParseCell: (data) => {

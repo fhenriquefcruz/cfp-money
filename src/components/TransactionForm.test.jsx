@@ -488,3 +488,56 @@ describe('TransactionForm: comprovantes opcionais', () => {
     expect(screen.queryByText('comprovante.pdf')).not.toBeInTheDocument()
   })
 })
+
+vi.mock('../contexts/AccountsContext', () => ({
+  useAccounts: () => ({
+    accounts: [
+      { id: 'demo', name: 'Conta fictícia', archived: false },
+      { id: 'old', name: 'Conta arquivada', archived: true },
+    ],
+  }),
+}))
+
+it('permite vínculo opcional e confirmação individual, sem oferecer conta arquivada', () => {
+  render(<TransactionForm isOpen onClose={vi.fn()} initialType="income" />)
+  const account = screen.getByLabelText('Conta vinculada (opcional)')
+  expect(account).toHaveValue('')
+  expect(screen.queryByRole('option', { name: 'Conta arquivada' })).not.toBeInTheDocument()
+  fireEvent.change(account, { target: { value: 'demo' } })
+  fireEvent.change(screen.getByLabelText('Confirmação de realização'), {
+    target: { value: 'confirmed' },
+  })
+  expect(screen.getByLabelText('Confirmação de realização')).toHaveValue('confirmed')
+  fireEvent.change(account, { target: { value: '' } })
+  expect(account).toHaveValue('')
+})
+
+it('salva confirmação de receita legada somente após escolha explícita', async () => {
+  render(
+    <TransactionForm
+      isOpen
+      onClose={vi.fn()}
+      transaction={{
+        id: 'legacy-demo',
+        type: 'income',
+        amount: 12,
+        date: '2026-01-01',
+        categoryId: 'food',
+        paymentMethod: 'pix',
+      }}
+    />,
+  )
+  expect(screen.getByLabelText('Confirmação de realização')).toHaveValue('unchanged')
+  expect(screen.getByRole('option', { name: /Não confirmado/ })).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Conta vinculada (opcional)'), {
+    target: { value: 'demo' },
+  })
+  fireEvent.change(screen.getByLabelText('Confirmação de realização'), {
+    target: { value: 'confirmed' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+  expect(appMocks.editTransaction).toHaveBeenCalledWith(
+    'legacy-demo',
+    expect.objectContaining({ accountId: 'demo', paymentStatus: 'paid', isPaid: true }),
+  )
+})

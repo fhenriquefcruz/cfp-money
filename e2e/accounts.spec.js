@@ -57,3 +57,46 @@ test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', asy
   ).toBeVisible()
   await expectNoHorizontalOverflow(page)
 })
+
+test('vincula e desvincula despesa fictícia confirmada', async ({ page }) => {
+  await prepareE2EPage(page, '/accounts')
+  await page.getByRole('button', { name: 'Nova conta', exact: true }).click()
+  const create = page.getByRole('dialog', { name: 'Nova conta' })
+  await create.getByLabel('Nome da conta').fill('Conta vínculo E2E')
+  await create.getByLabel('Tipo de conta').selectOption('cash')
+  await create.getByLabel('Saldo inicial (R$)').fill('100,00')
+  await create.getByRole('button', { name: 'Criar conta' }).click()
+  await expect(page.getByRole('article', { name: 'Conta Conta vínculo E2E' })).toBeVisible()
+  await page.evaluate(() => {
+    location.hash = '/transactions'
+  })
+  const mobile = page.getByRole('button', { name: 'Adicionar nova transação' })
+  const desktop = page.getByRole('button', { name: 'Nova transação', exact: true })
+  await expect(mobile.or(desktop).first()).toBeVisible()
+  await ((await mobile.isVisible()) ? mobile : desktop).click()
+  const dialog = page.getByRole('dialog', { name: 'Nova transação' })
+  await dialog.getByLabel(/Valor/).fill('1000')
+  await dialog.getByRole('button', { name: /Alimentação/ }).click()
+  await dialog.getByLabel('Descrição', { exact: false }).fill('Vínculo fictício E2E')
+  await dialog.getByLabel('Conta vinculada (opcional)').selectOption({ label: 'Conta vínculo E2E' })
+  await dialog.getByLabel('Confirmação de realização').selectOption('confirmed')
+  await dialog.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await page.evaluate(() => {
+    location.hash = '/accounts'
+  })
+  await expect(page.getByRole('article', { name: 'Conta Conta vínculo E2E' })).toContainText(
+    '90,00',
+  )
+  await page.evaluate(() => {
+    location.hash = '/transactions'
+  })
+  await page.getByRole('button', { name: 'Editar transação Vínculo fictício E2E' }).click()
+  await page.getByLabel('Conta vinculada (opcional)').selectOption('')
+  await page.getByRole('button', { name: 'Salvar alterações' }).click()
+  await page.evaluate(() => {
+    location.hash = '/accounts'
+  })
+  await expect(
+    page.getByRole('article', { name: 'Conta Conta vínculo E2E' }).getByText(/100,00/),
+  ).toHaveCount(2)
+})

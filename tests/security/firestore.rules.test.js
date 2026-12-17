@@ -18,6 +18,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 
 const PROJECT_ID = 'demo-cfp-money-security'
@@ -676,4 +677,71 @@ test('conciliação de cartão respeita titularidade e restaura dados sem duplic
   for (const key of Object.keys(original)) assert.deepEqual(restored[key], original[key])
   assert.equal(restored.cardId, undefined)
   assert.equal(restored.cardReconciliation, undefined)
+})
+
+test('vínculo opcional e liquidação: UID, arquivo, estados e lote', async () => {
+  const alice = environment.authenticatedContext('alice').firestore()
+  const bob = environment.authenticatedContext('bob').firestore()
+  const account = doc(alice, 'users', 'alice', 'accounts', 'linked-demo')
+  const tx = doc(alice, 'users', 'alice', 'transactions', 'linked-demo')
+  await assertSucceeds(setDoc(account, accountFields()))
+  await assertSucceeds(setDoc(tx, { type: 'income', amount: 12, accountId: 'linked-demo' }))
+  await assertSucceeds(
+    updateDoc(tx, { paymentStatus: 'paid', isPaid: true, paidAt: serverTimestamp() }),
+  )
+  await assertSucceeds(updateDoc(tx, { paymentStatus: 'pending', isPaid: false, paidAt: null }))
+  await assertFails(updateDoc(tx, { paymentStatus: 'invented' }))
+  await assertFails(updateDoc(tx, { isPaid: 'true' }))
+  await assertFails(updateDoc(tx, { paidAt: 42 }))
+  await assertFails(updateDoc(tx, { accountId: ['linked-demo'] }))
+  await assertFails(updateDoc(tx, { accountId: '../linked-demo' }))
+  await assertFails(
+    setDoc(doc(bob, 'users', 'bob', 'transactions', 'foreign'), {
+      type: 'income',
+      accountId: 'linked-demo',
+    }),
+  )
+  await assertFails(
+    updateDoc(doc(bob, 'users', 'alice', 'transactions', 'linked-demo'), { accountId: '' }),
+  )
+  await assertFails(
+    setDoc(doc(alice, 'users', 'alice', 'transactions', 'credit-link'), {
+      type: 'expense',
+      paymentMethod: 'credit_card',
+      accountId: 'linked-demo',
+    }),
+  )
+  const validBatch = writeBatch(alice)
+  validBatch.set(doc(alice, 'users', 'alice', 'transactions', 'valid-one'), {
+    type: 'income',
+    accountId: 'linked-demo',
+  })
+  validBatch.set(doc(alice, 'users', 'alice', 'transactions', 'valid-two'), {
+    type: 'expense',
+    accountId: 'linked-demo',
+  })
+  await assertSucceeds(validBatch.commit())
+  const batch = writeBatch(alice)
+  batch.set(doc(alice, 'users', 'alice', 'transactions', 'batch-ok'), {
+    type: 'expense',
+    accountId: 'linked-demo',
+  })
+  batch.set(doc(alice, 'users', 'alice', 'transactions', 'batch-bad'), {
+    type: 'expense',
+    accountId: 'missing',
+  })
+  await assertFails(batch.commit())
+  assert.equal(
+    (await getDoc(doc(alice, 'users', 'alice', 'transactions', 'batch-ok'))).exists(),
+    false,
+  )
+  await assertSucceeds(updateDoc(account, { archived: true, updatedAt: serverTimestamp() }))
+  await assertSucceeds(updateDoc(tx, { description: 'Histórico fictício' }))
+  await assertFails(
+    setDoc(doc(alice, 'users', 'alice', 'transactions', 'new-link'), {
+      type: 'income',
+      accountId: 'linked-demo',
+    }),
+  )
+  await assertSucceeds(updateDoc(tx, { accountId: '' }))
 })

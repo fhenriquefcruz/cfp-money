@@ -55,6 +55,7 @@ describe('controle de pagamentos', () => {
 
     expect(change).toEqual({
       paymentStatus: 'paid',
+      isPaid: true,
       paidAt: '2026-08-03T12:30:00.000Z',
     })
     expect(isTransactionPaid({ ...expense(), ...change })).toBe(true)
@@ -65,10 +66,12 @@ describe('controle de pagamentos', () => {
 
     expect(createPaymentPersistenceChange(true, timestamp)).toEqual({
       paymentStatus: 'paid',
+      isPaid: true,
       paidAt: timestamp,
     })
     expect(createPaymentPersistenceChange(false, timestamp)).toEqual({
       paymentStatus: 'pending',
+      isPaid: false,
       paidAt: null,
     })
   })
@@ -76,6 +79,7 @@ describe('controle de pagamentos', () => {
   test('retorna uma despesa paga para pendente e remove a data', () => {
     expect(createPaymentStatusChange(false)).toEqual({
       paymentStatus: 'pending',
+      isPaid: false,
       paidAt: null,
     })
     expect(getTransactionPaymentStatus({ isPaid: true, paymentStatus: 'pending' })).toBe('pending')

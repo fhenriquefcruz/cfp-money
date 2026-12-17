@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react'
 import { Archive, Banknote, Circle, Landmark, Plus, TrendingUp, Wallet } from 'lucide-react'
-import { AccountsProvider, useAccounts } from '../contexts/AccountsContext'
+import { useAccounts } from '../contexts/AccountsContext'
+import { useTransactions } from '../contexts/AppContext'
+import { registeredAccountSummary } from '../domain/accountTransactions'
 import { ACCOUNT_TYPES, formatAccountBalance } from '../domain/accounts'
 import { Button, Card, Modal } from './ui'
 import AccountForm from './AccountForm'
@@ -15,6 +17,8 @@ const icons = {
 }
 
 function AccountRow({ account, onEdit, onArchive }) {
+  const { transactions, loading } = useTransactions()
+  const summary = loading ? null : registeredAccountSummary(account, transactions)
   const Icon = icons[account.icon] || Circle
   return (
     <Card>
@@ -39,6 +43,18 @@ function AccountRow({ account, onEdit, onArchive }) {
           <p className="font-bold tabular-nums break-words text-[--text-primary]">
             {formatAccountBalance(account.initialBalanceCents)}
           </p>
+        </div>
+        <div>
+          <p>Saldo registrado</p>
+          <p className="font-bold tabular-nums break-words">
+            {summary ? formatAccountBalance(summary.balance) : 'Indisponível'}
+          </p>
+          {summary && (
+            <p className="text-xs text-[--text-secondary]">
+              Não confirmadas: {summary.unknownCount} · Pendentes: {summary.pendingCount} ·
+              Parciais: {summary.partialCount}. Não incluídas no saldo.
+            </p>
+          )}
         </div>
         {account.archived ? (
           <p className="text-sm text-[--text-secondary]">Arquivada · mantida no histórico</p>
@@ -110,8 +126,8 @@ function AccountsPage() {
       <Card>
         <p className="text-sm text-[--text-secondary]">
           O saldo registrado considera somente o saldo inicial declarado e movimentos efetivamente
-          vinculados, quando disponíveis. Nesta etapa mostramos apenas o saldo inicial; não é uma
-          consulta bancária em tempo real. Movimentos antigos sem vínculo não são incluídos.
+          vinculados e confirmados. não é uma consulta bancária em tempo real. Movimentos antigos
+          sem vínculo não são incluídos.
         </p>
       </Card>
       {loading ? (
@@ -201,10 +217,6 @@ function AccountsPage() {
   )
 }
 
-export default function Accounts({ userId }) {
-  return (
-    <AccountsProvider key={userId} userId={userId}>
-      <AccountsPage />
-    </AccountsProvider>
-  )
+export default function Accounts() {
+  return <AccountsPage />
 }
