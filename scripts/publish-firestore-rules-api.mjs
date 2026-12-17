@@ -60,6 +60,8 @@ const approvedBaselines = [
   // verificadas na execução anterior do workflow. Sem este baseline o
   // publicador bloqueia a própria transição que o gate "before" aprovou.
   'scripts/firestore-rules-pre-accounts.rules',
+  // Baseline pos-1.1: f23fad31d4315c8bc60f8b82604b9cc7b00875f1 (run 50053735712).
+  'scripts/firestore-rules-pre-1.2.rules',
 ].map((file) => normalize(readFileSync(file, 'utf8')))
 const previous = await publishedRules()
 if (!approvedBaselines.includes(previous.source) && previous.source !== normalize(expected)) {
