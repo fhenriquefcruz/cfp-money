@@ -392,3 +392,5 @@ service cloud.firestore {
     }
   }
 }
+
+// Republicacao apos correcao do baseline do deploy (PR #221).
