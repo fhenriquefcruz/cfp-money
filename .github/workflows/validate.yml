@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: validate-${{ github.ref }}
@@ -29,6 +30,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - name: Configure Node.js
         uses: actions/setup-node@v7
@@ -54,6 +57,15 @@ jobs:
 
       - name: Install Worker dependencies
         run: npm ci --prefix worker/email-notifications
+
+      - name: Firestore baseline policy tests
+        run: npm run test:rules-policy
+
+      - name: Verify baseline provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RULES_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/verify-firestore-rules-release.mjs evidence
 
       - name: Complete validation
         run: npm run validate:all
