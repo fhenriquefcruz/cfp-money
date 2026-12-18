@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: ['main']
+    paths-ignore:
+      - 'scripts/firestore-rules-baseline.rules'
+      - 'scripts/firestore-rules-baseline.json'
   pull_request:
     branches: ['main']
   workflow_dispatch:

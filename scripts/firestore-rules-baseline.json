@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "projectId": "cfp-money",
+  "release": "cloud.firestore",
+  "sourceCommit": "6e3d8c0bbaf3e71effb1d39c276e2834a5812516",
+  "normalizedSha256": "e18eb834f60b9e891e9887a763ceb0becbd3712711417c378c40758a712856de",
+  "verification": {
+    "workflowRunId": "50148493934",
+    "runAttempt": 1
+  }
+}
