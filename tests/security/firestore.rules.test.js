@@ -745,3 +745,136 @@ test('vínculo opcional e liquidação: UID, arquivo, estados e lote', async () 
   )
   await assertSucceeds(updateDoc(tx, { accountId: '' }))
 })
+
+// MR003-A: new protocol is opt-in; old clients remain compatible until phase C.
+const mrOperationId = '11111111-1111-4111-8111-111111111111'
+const mrOperation = (overrides = {}) => ({
+  schemaVersion: 1,
+  operationId: mrOperationId,
+  kind: 'transaction_settlement',
+  targetId: 'transaction-1',
+  targetStatus: 'paid',
+  expectedRevision: 0,
+  amountCents: 10000,
+  source: 'web',
+  createdAt: serverTimestamp(),
+  ...overrides,
+})
+const mrSettlement = (overrides = {}) => ({
+  paymentStatus: 'paid',
+  isPaid: true,
+  paidAt: serverTimestamp(),
+  settlementRevision: 1,
+  lastSettlementOperationId: mrOperationId,
+  ...overrides,
+})
+const mrRef = (db, collectionName, id) => doc(db, 'users', 'alice', collectionName, id)
+
+function mrBatch(db, operation = {}, settlement = {}) {
+  const batch = writeBatch(db)
+  batch.set(mrRef(db, 'paymentOperations', mrOperationId), mrOperation(operation))
+  batch.update(mrRef(db, 'transactions', 'transaction-1'), mrSettlement(settlement))
+  return batch.commit()
+}
+
+test('MR003-A accepts atomic settlement and preserves immutable operation', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  await assertSucceeds(mrBatch(db))
+  const operation = mrRef(db, 'paymentOperations', mrOperationId)
+  await assertSucceeds(getDoc(operation))
+  await assertFails(updateDoc(operation, { amountCents: 1 }))
+  await assertFails(deleteDoc(operation))
+  await assertFails(mrBatch(db))
+  await assertFails(updateDoc(mrRef(db, 'transactions', 'transaction-1'), { isPaid: false }))
+})
+
+test('MR003-A rejects orphan operation and orphan settlement', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  await assertFails(setDoc(mrRef(db, 'paymentOperations', mrOperationId), mrOperation()))
+  await assertFails(updateDoc(mrRef(db, 'transactions', 'transaction-1'), mrSettlement()))
+})
+
+test('MR003-A rejects mismatched amount, revision, status and extra fields', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  await assertFails(mrBatch(db, { amountCents: 9999 }))
+  await assertFails(mrBatch(db, { expectedRevision: 1 }))
+  await assertFails(mrBatch(db, {}, { isPaid: false }))
+  await assertFails(mrBatch(db, { unexpected: true }))
+  await assertFails(mrBatch(db, { createdAt: Timestamp.fromMillis(0) }))
+  const snapshot = await getDoc(mrRef(db, 'transactions', 'transaction-1'))
+  assert.equal(snapshot.data().settlementRevision, undefined)
+})
+
+test('MR003-A isolates operations from other UIDs and anonymous clients', async () => {
+  const alice = environment.authenticatedContext('alice').firestore()
+  await assertSucceeds(mrBatch(alice))
+  for (const db of [
+    environment.authenticatedContext('bob').firestore(),
+    environment.unauthenticatedContext().firestore(),
+  ]) {
+    await assertFails(getDoc(mrRef(db, 'paymentOperations', mrOperationId)))
+    await assertFails(mrBatch(db))
+  }
+})
+
+test('MR003-A preserves legacy settlement and event creation during compatibility', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  await assertSucceeds(
+    updateDoc(mrRef(db, 'transactions', 'transaction-1'), {
+      paymentStatus: 'paid',
+      isPaid: true,
+      paidAt: serverTimestamp(),
+    }),
+  )
+  await assertSucceeds(
+    setDoc(mrRef(db, 'invoiceEvents', 'legacy'), { type: 'payment', amount: 10 }),
+  )
+})
+
+const mrEvent = (id, overrides = {}) => ({
+  operationId: id,
+  type: 'payment',
+  amount: 100,
+  cardId: 'card-1',
+  invoiceKey: 'card-1_2026-12',
+  invoiceMonth: '2026-12',
+  createdAt: serverTimestamp(),
+  ...overrides,
+})
+
+function mrEventBatch(db, id, reversal = false) {
+  const batch = writeBatch(db)
+  batch.set(
+    mrRef(db, 'paymentOperations', id),
+    mrOperation({
+      operationId: id,
+      kind: reversal ? 'invoice_reversal' : 'invoice_payment',
+      targetId: id,
+      targetStatus: 'recorded',
+    }),
+  )
+  batch.set(
+    mrRef(db, 'invoiceEvents', id),
+    mrEvent(id, reversal ? { type: 'reversal', reversesEventId: mrOperationId } : {}),
+  )
+  if (reversal) {
+    batch.set(mrRef(db, 'paymentReversalClaims', mrOperationId), {
+      operationId: id,
+      createdAt: serverTimestamp(),
+    })
+  }
+  return batch.commit()
+}
+
+test('MR003-A protects event creation and one full reversal per protected payment', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const reversal = '22222222-2222-4222-8222-222222222222'
+  const second = '33333333-3333-4333-8333-333333333333'
+  await assertFails(setDoc(mrRef(db, 'invoiceEvents', mrOperationId), mrEvent(mrOperationId)))
+  await assertSucceeds(mrEventBatch(db, mrOperationId))
+  await assertFails(mrEventBatch(db, mrOperationId))
+  await assertFails(deleteDoc(mrRef(db, 'invoiceEvents', mrOperationId)))
+  await assertSucceeds(mrEventBatch(db, reversal, true))
+  await assertFails(mrEventBatch(db, second, true))
+  await assertFails(deleteDoc(mrRef(db, 'paymentReversalClaims', mrOperationId)))
+})
