@@ -748,6 +748,22 @@ test('vínculo opcional e liquidação: UID, arquivo, estados e lote', async () 
 
 // MR003-A: new protocol is opt-in; old clients remain compatible until phase C.
 const mrOperationId = '11111111-1111-4111-8111-111111111111'
+const mrUnknown = {
+  status: null,
+  paid: null,
+  at: null,
+  hasStatus: false,
+  hasPaid: false,
+  hasAt: false,
+}
+const mrPaid = (at = serverTimestamp()) => ({
+  status: 'paid',
+  paid: true,
+  at,
+  hasStatus: true,
+  hasPaid: true,
+  hasAt: true,
+})
 const mrOperation = (overrides = {}) => ({
   schemaVersion: 1,
   operationId: mrOperationId,
@@ -757,6 +773,7 @@ const mrOperation = (overrides = {}) => ({
   expectedRevision: 0,
   amountCents: 10000,
   source: 'web',
+  result: { outcome: 'applied', before: mrUnknown, after: mrPaid(), newRevision: 1 },
   createdAt: serverTimestamp(),
   ...overrides,
 })
@@ -851,6 +868,12 @@ function mrEventBatch(db, id, reversal = false) {
       kind: reversal ? 'invoice_reversal' : 'invoice_payment',
       targetId: id,
       targetStatus: 'recorded',
+      result: {
+        outcome: 'applied',
+        before: null,
+        after: mrEvent(id, reversal ? { type: 'reversal', reversesEventId: mrOperationId } : {}),
+        newRevision: 0,
+      },
     }),
   )
   batch.set(
@@ -877,4 +900,65 @@ test('MR003-A protects event creation and one full reversal per protected paymen
   await assertSucceeds(mrEventBatch(db, reversal, true))
   await assertFails(mrEventBatch(db, second, true))
   await assertFails(deleteDoc(mrRef(db, 'paymentReversalClaims', mrOperationId)))
+})
+
+test('MR003-A.1 restores exact unknown snapshot only with original operation', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const tx = mrRef(db, 'transactions', 'transaction-1')
+  const original = mrRef(db, 'paymentOperations', mrOperationId)
+  await assertSucceeds(mrBatch(db))
+  const saved = (await getDoc(original)).data()
+  const id = '44444444-4444-4444-8444-444444444444'
+  const undo = (overrides = {}) => {
+    const batch = writeBatch(db)
+    batch.set(
+      mrRef(db, 'paymentOperations', id),
+      mrOperation({
+        operationId: id,
+        targetStatus: 'unknown',
+        expectedRevision: 1,
+        undoOf: mrOperationId,
+        result: {
+          outcome: 'applied',
+          before: saved.result.after,
+          after: mrUnknown,
+          newRevision: 2,
+        },
+        ...overrides,
+      }),
+    )
+    batch.update(tx, {
+      paymentStatus: deleteField(),
+      isPaid: deleteField(),
+      paidAt: deleteField(),
+      settlementRevision: 2,
+      lastSettlementOperationId: id,
+    })
+    return batch.commit()
+  }
+  await assertFails(undo({ undoOf: '55555555-5555-4555-8555-555555555555' }))
+  await assertFails(undo({ undoOf: id }))
+  await assertSucceeds(undo())
+  assert.equal((await getDoc(tx)).data().paymentStatus, undefined)
+  await assertFails(undo())
+  assert.deepEqual((await getDoc(original)).data(), saved)
+})
+
+test('MR003-A.1 rejects forged prior state and protected string normalization', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const tx = mrRef(db, 'transactions', 'transaction-1')
+  await assertFails(
+    mrBatch(db, {
+      result: {
+        outcome: 'applied',
+        before: mrPaid(Timestamp.fromMillis(0)),
+        after: mrPaid(),
+        newRevision: 1,
+      },
+    }),
+  )
+  await assertSucceeds(updateDoc(tx, { amount: '100' }))
+  await assertFails(mrBatch(db))
+  await assertFails(mrBatch(db, {}, { amount: 100 }))
+  assert.equal((await getDoc(tx)).data().amount, '100')
 })
