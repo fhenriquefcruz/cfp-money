@@ -962,3 +962,98 @@ test('MR003-A.1 rejects forged prior state and protected string normalization', 
   await assertFails(mrBatch(db, {}, { amount: 100 }))
   assert.equal((await getDoc(tx)).data().amount, '100')
 })
+
+test('MR003-A.1 accepts creation already paid with a past payment date', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const at = Timestamp.fromMillis(946684800000)
+  const tx = mrRef(db, 'transactions', 'past-payment')
+  const operation = mrRef(db, 'paymentOperations', mrOperationId)
+  const batch = writeBatch(db)
+  batch.set(
+    operation,
+    mrOperation({
+      targetId: 'past-payment',
+      result: { outcome: 'applied', before: null, after: mrPaid(at), newRevision: 1 },
+    }),
+  )
+  batch.set(tx, { type: 'expense', amount: 100, ...mrSettlement({ paidAt: at }) })
+  await assertSucceeds(batch.commit())
+  const saved = (await getDoc(operation)).data()
+  assert.deepEqual((await getDoc(tx)).data().paidAt, at)
+  assert.deepEqual(saved.result.after.at, at)
+  assert.ok(saved.createdAt.toMillis() > at.toMillis())
+})
+
+test('MR003-A.1 accepts past confirmation and rejects mismatched result date', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const at = Timestamp.fromMillis(946684800000)
+  const result = { outcome: 'applied', before: mrUnknown, after: mrPaid(at), newRevision: 1 }
+  await assertFails(mrBatch(db, { result }, { paidAt: Timestamp.fromMillis(0) }))
+  await assertSucceeds(mrBatch(db, { result }, { paidAt: at }))
+  const saved = (await getDoc(mrRef(db, 'paymentOperations', mrOperationId))).data()
+  assert.deepEqual(saved.result.after.at, at)
+  assert.deepEqual((await getDoc(mrRef(db, 'transactions', 'transaction-1'))).data().paidAt, at)
+  assert.ok(saved.createdAt.toMillis() > at.toMillis())
+})
+
+test('MR003-A.1 rejects future payment dates even with matching result', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const at = Timestamp.fromMillis(Date.now() + 86400000)
+  const operation = mrRef(db, 'paymentOperations', mrOperationId)
+  const result = { outcome: 'applied', before: mrUnknown, after: mrPaid(at), newRevision: 1 }
+  await assertFails(mrBatch(db, { result }, { paidAt: at }))
+  const batch = writeBatch(db)
+  batch.set(
+    operation,
+    mrOperation({ targetId: 'future-payment', result: { ...result, before: null } }),
+  )
+  batch.set(mrRef(db, 'transactions', 'future-payment'), {
+    type: 'expense',
+    amount: 100,
+    ...mrSettlement({ paidAt: at }),
+  })
+  await assertFails(batch.commit())
+  assert.equal((await getDoc(operation)).exists(), false)
+  assert.equal((await getDoc(mrRef(db, 'transactions', 'future-payment'))).exists(), false)
+})
+
+test('MR003-A.1 undo restores the exact past payment date', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const tx = mrRef(db, 'transactions', 'transaction-1')
+  const at = Timestamp.fromMillis(946684800000)
+  const paid = mrPaid(at)
+  const pending = { ...paid, status: 'pending', paid: false, at: null }
+  await assertSucceeds(updateDoc(tx, { paymentStatus: 'paid', isPaid: true, paidAt: at }))
+  await assertSucceeds(
+    mrBatch(
+      db,
+      {
+        targetStatus: 'pending',
+        result: { outcome: 'applied', before: paid, after: pending, newRevision: 1 },
+      },
+      { paymentStatus: 'pending', isPaid: false, paidAt: null },
+    ),
+  )
+  const id = '44444444-4444-4444-8444-444444444444'
+  const undo = (date) => {
+    const batch = writeBatch(db)
+    batch.set(
+      mrRef(db, 'paymentOperations', id),
+      mrOperation({
+        operationId: id,
+        expectedRevision: 1,
+        undoOf: mrOperationId,
+        result: { outcome: 'applied', before: pending, after: mrPaid(date), newRevision: 2 },
+      }),
+    )
+    batch.update(tx, {
+      ...mrSettlement({ paidAt: date, settlementRevision: 2, lastSettlementOperationId: id }),
+    })
+    return batch.commit()
+  }
+  await assertFails(undo(Timestamp.fromMillis(0)))
+  await assertSucceeds(undo(at))
+  assert.deepEqual((await getDoc(tx)).data().paidAt, at)
+  const saved = (await getDoc(mrRef(db, 'paymentOperations', id))).data()
+  assert.deepEqual(saved.result.after.at, at)
+})

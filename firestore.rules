@@ -322,7 +322,7 @@ service cloud.firestore {
                          'after': settlementSnapshot(data), 'newRevision': revision + 1}
         && ('undoOf' in op ? (!creating && validUndo(uid, op, before, data))
           : ((op.targetStatus == 'paid' && data.paymentStatus == 'paid'
-                && data.isPaid == true && data.paidAt == request.time)
+                && data.isPaid == true && data.paidAt is timestamp && data.paidAt <= request.time)
             || (op.targetStatus == 'pending' && data.paymentStatus == 'pending'
                 && data.isPaid == false && data.paidAt == null)))
         && (op.targetStatus != 'unknown' || ('undoOf' in op && unknownSnapshot(settlementSnapshot(data))));
