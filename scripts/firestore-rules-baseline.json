@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "projectId": "cfp-money",
   "release": "cloud.firestore",
-  "sourceCommit": "ba2888fe0a56dfcac7d2aba9b6ad2666a4a8a686",
-  "normalizedSha256": "ec761ea07fc31b0b1dce8a47a9211e0a9f5e005d5260894e503ebe31910f3efe",
-  "rulesetName": "projects/cfp-money/rulesets/522f575e-15b7-4b1e-9063-947d9259cbbf",
+  "sourceCommit": "bc7d660caa4e2d957473374ba04045db1e464b92",
+  "normalizedSha256": "21dddffb0990e1b03d46de16c1ba4d4a9b4c34f0cac860c95b1f1cdeb38d39af",
+  "rulesetName": "projects/cfp-money/rulesets/59579cff-d57e-4fc0-b772-f92b85413eb3",
   "verification": {
-    "workflowRunId": "50825012926",
+    "workflowRunId": "51432712789",
     "runAttempt": 1
   }
 }
