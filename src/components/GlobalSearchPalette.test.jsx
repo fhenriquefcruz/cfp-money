@@ -66,7 +66,8 @@ test('mostra tipo e contexto do resultado', () => {
     target: { value: '4582' },
   })
 
-  expect(screen.getByRole('option', { name: /Nubank Cartão Final 4582/i })).toBeInTheDocument()
+  // \s* entre elementos vizinhos: o jsdom 27 junta o texto deles sem espaço no nome acessível.
+  expect(screen.getByRole('option', { name: /Nubank\s*Cartão Final 4582/i })).toBeInTheDocument()
 })
 
 test('mostra estado vazio sem criar resultado artificial', () => {

@@ -263,31 +263,69 @@ service cloud.firestore {
 
     function validOperation(data, id) {
       return data.keys().hasAll(['schemaVersion', 'operationId', 'kind', 'targetId',
-          'targetStatus', 'expectedRevision', 'amountCents', 'source', 'createdAt'])
+          'targetStatus', 'expectedRevision', 'amountCents', 'source', 'createdAt', 'result'])
         && data.keys().hasOnly(['schemaVersion', 'operationId', 'kind', 'targetId',
-          'targetStatus', 'expectedRevision', 'amountCents', 'source', 'createdAt', 'groupId'])
+          'targetStatus', 'expectedRevision', 'amountCents', 'source', 'createdAt', 'groupId', 'result', 'undoOf'])
         && data.schemaVersion == 1 && data.operationId == id && operationIdValid(id)
         && data.kind in ['transaction_settlement', 'invoice_payment', 'invoice_reversal']
         && data.targetId is string && data.targetId.matches('[A-Za-z0-9_-]{1,128}')
-        && data.targetStatus in ['paid', 'pending', 'recorded']
+        && data.targetStatus in ['paid', 'pending', 'unknown', 'recorded']
         && data.expectedRevision is int && data.expectedRevision >= 0
         && data.expectedRevision < 2147483647
         && data.amountCents is int && data.amountCents > 0 && data.amountCents <= 999999999999
         && data.source == 'web' && data.createdAt == request.time
-        && (!('groupId' in data) || operationIdValid(data.groupId));
+        && (!('groupId' in data) || operationIdValid(data.groupId))
+        && (!('undoOf' in data) || (data.kind == 'transaction_settlement' && operationIdValid(data.undoOf)))
+        && data.result is map;
     }
 
-    function validTransactionOperation(uid, id, beforeRevision, data) {
+    // Preserve absence as well as values: legacy unknown is not pending.
+    function settlementSnapshot(data) {
+      return {'status': data.get('paymentStatus', null), 'paid': data.get('isPaid', null),
+             'at': data.get('paidAt', null), 'hasStatus': 'paymentStatus' in data,
+             'hasPaid': 'isPaid' in data, 'hasAt': 'paidAt' in data};
+    }
+
+    function unknownSnapshot(snapshot) {
+      return (snapshot.status == 'unknown' && snapshot.paid != true)
+        || (snapshot.status == null && snapshot.paid == null);
+    }
+
+    function validUndo(uid, op, before, after) {
+      let original = get(operationPath(uid, op.undoOf)).data;
+      return original.kind == 'transaction_settlement'
+        && original.targetId == op.targetId
+        && before.get('lastSettlementOperationId', '') == op.undoOf
+        && original.expectedRevision + 1 == op.expectedRevision
+        && original.amountCents == op.amountCents
+        && original.result.before != null
+        && original.result.after == settlementSnapshot(before)
+        && original.result.before == settlementSnapshot(after)
+        && ((op.targetStatus == 'unknown' && unknownSnapshot(original.result.before))
+          || (op.targetStatus == 'paid' && (original.result.before.status == 'paid'
+            || (original.result.before.status == null && original.result.before.paid == true)))
+          || (op.targetStatus == 'pending' && (original.result.before.status in ['pending', 'overdue']
+            || (original.result.before.status == null && original.result.before.paid == false))));
+    }
+
+    function validTransactionOperation(uid, id, before, data, creating) {
       let opId = data.get('lastSettlementOperationId', '');
       let op = getAfter(operationPath(uid, opId)).data;
+      let revision = before.get('settlementRevision', 0);
       return operationIdValid(opId) && !exists(operationPath(uid, opId))
         && validOperation(op, opId) && op.kind == 'transaction_settlement'
-        && op.targetId == id && op.expectedRevision == beforeRevision
-        && data.settlementRevision is int && data.settlementRevision == beforeRevision + 1
+        && op.targetId == id && op.expectedRevision == revision
+        && data.settlementRevision is int && data.settlementRevision == revision + 1
         && data.amount is number && data.amount == op.amountCents / 100.0
-        && data.paymentStatus == op.targetStatus
-        && ((op.targetStatus == 'paid' && data.isPaid == true && data.paidAt is timestamp)
-          || (op.targetStatus == 'pending' && data.isPaid == false && data.paidAt == null));
+        && (creating || (before.amount is number && before.amount == data.amount))
+        && op.result == {'outcome': 'applied', 'before': creating ? null : settlementSnapshot(before),
+                         'after': settlementSnapshot(data), 'newRevision': revision + 1}
+        && ('undoOf' in op ? (!creating && validUndo(uid, op, before, data))
+          : ((op.targetStatus == 'paid' && data.paymentStatus == 'paid'
+                && data.isPaid == true && data.paidAt is timestamp && data.paidAt <= request.time)
+            || (op.targetStatus == 'pending' && data.paymentStatus == 'pending'
+                && data.isPaid == false && data.paidAt == null)))
+        && (op.targetStatus != 'unknown' || ('undoOf' in op && unknownSnapshot(settlementSnapshot(data))));
     }
 
     function operationMatchesTransaction(uid, op) {
@@ -306,6 +344,7 @@ service cloud.firestore {
         && op.targetId == id && op.targetStatus == 'recorded' && op.expectedRevision == 0
         && data.createdAt == request.time && data.amount is number
         && data.amount == op.amountCents / 100.0
+        && op.result == {'outcome': 'applied', 'before': null, 'after': data, 'newRevision': 0}
         && ((data.type == 'payment' && op.kind == 'invoice_payment')
           || (data.type == 'reversal' && op.kind == 'invoice_reversal'
             && validFullReversal(uid, id, data)));
@@ -459,7 +498,7 @@ service cloud.firestore {
         allow read, delete: if owner(uid);
         allow create: if owner(uid) && validLink(request.resource.data) && validSettlement(request.resource.data)
           && (!request.resource.data.keys().hasAny(['settlementRevision', 'lastSettlementOperationId'])
-            || validTransactionOperation(uid, transactionId, 0, request.resource.data));
+            || validTransactionOperation(uid, transactionId, {}, request.resource.data, true));
         allow update: if owner(uid)
           && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountId']) || validLink(request.resource.data))
           && (request.resource.data.get('accountId', '') == '' ||
@@ -469,7 +508,7 @@ service cloud.firestore {
               && !request.resource.data.keys().hasAny(['settlementRevision', 'lastSettlementOperationId']))
             || !request.resource.data.diff(resource.data).affectedKeys().hasAny([
               'settlementRevision', 'lastSettlementOperationId', 'paymentStatus', 'isPaid', 'paidAt'])
-            || validTransactionOperation(uid, transactionId, resource.data.get('settlementRevision', 0), request.resource.data));
+            || validTransactionOperation(uid, transactionId, resource.data, request.resource.data, false));
       }
 
       match /{collection}/{document=**} {
