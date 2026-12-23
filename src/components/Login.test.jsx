@@ -41,7 +41,8 @@ test('apresenta uma entrada clara e orientada ao produto', () => {
   expect(screen.getByRole('heading', { name: 'Continue com clareza.' })).toBeInTheDocument()
   expect(
     screen.getByRole('heading', {
-      name: 'Seu dinheiro, mais legível. Suas decisões, mais inteligentes.',
+      // \s* entre trechos vizinhos: o jsdom 27 junta o texto deles sem espaço no nome acessível.
+      name: /^Seu dinheiro,\s*mais legível\.\s*Suas decisões,\s*mais inteligentes\.$/,
     }),
   ).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Entrar no Meu Real' })).toBeInTheDocument()
