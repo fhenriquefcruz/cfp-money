@@ -1235,7 +1235,7 @@ export default function TransactionList() {
                 <CalendarDays size={13} />
                 Mês em foco
               </div>
-              <p className="mt-1 truncate text-lg font-black text-[--text-primary] sm:text-xl">
+              <p className="mt-1 text-base font-black text-[--text-primary] min-[360px]:text-lg sm:text-xl">
                 {monthTitle(visibleMonthKey)}
               </p>
               <p className="mt-0.5 text-xs text-[--text-tertiary]">

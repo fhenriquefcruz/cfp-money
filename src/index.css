@@ -305,16 +305,6 @@ body {
   color: var(--text-primary);
 }
 
-@media (min-width: 390px) {
-  .aurora-bottom-nav__label {
-    font-size: 0.75rem;
-  }
-
-  .report-kpi__value {
-    font-size: 0.875rem;
-  }
-}
-
 @media (min-width: 640px) {
   .report-kpi__value {
     font-size: 1.125rem;
@@ -1034,6 +1024,22 @@ body {
 }
 
 @media (max-width: 359px) {
+  .aurora-bottom-nav__label {
+    letter-spacing: -0.03em;
+  }
+
+  .category-card__content,
+  .category-card__identity {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .category-card__actions {
+    width: auto;
+    margin: 0;
+  }
+
   .dashboard-premium__toolbar {
     margin-inline: -0.35rem;
   }
@@ -3219,7 +3225,7 @@ button.category-composition-item[aria-pressed='true'] {
 .transaction-page-intro__eyebrow,
 .transaction-page-intro__aside-label {
   color: #b9d9ff;
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   font-weight: 850;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -3346,9 +3352,9 @@ button.category-composition-item[aria-pressed='true'] {
 .invoice-card__amounts span {
   display: block;
   color: var(--text-tertiary);
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 

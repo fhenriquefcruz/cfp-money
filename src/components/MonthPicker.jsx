@@ -47,7 +47,11 @@ export default function MonthPicker({ value, onChange, label, className = '' }) 
         aria-haspopup="dialog"
         className={`flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-[--border-default] bg-[--bg-elevated] px-3 py-2 text-left text-sm font-semibold text-[--text-primary] hover:border-[--border-strong] focus:outline-none focus:ring-2 focus:ring-[--brand-500] ${className}`}
       >
-        <CalendarDays size={16} className="shrink-0 text-[--text-tertiary]" aria-hidden="true" />
+        <CalendarDays
+          size={16}
+          className="shrink-0 text-[--text-tertiary] max-[359px]:hidden"
+          aria-hidden="true"
+        />
         <span className="truncate">{compactMonthText(value)}</span>
       </button>
       <Modal isOpen={open} onClose={() => setOpen(false)} title={label} size="sm">

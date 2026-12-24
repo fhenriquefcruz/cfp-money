@@ -230,7 +230,7 @@ function ReportsContent() {
       className="reports-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-24 sm:space-y-5 lg:pb-6"
     >
       {/* Header */}
-      <div className="reports-premium__header flex flex-wrap items-start justify-between gap-4">
+      <div className="reports-premium__header flex grid-cols-1 flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-[--text-primary]">Relatórios</h1>
           <p className="text-xs text-[--text-tertiary] mt-0.5">Análise do seu período financeiro</p>
@@ -264,7 +264,7 @@ function ReportsContent() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 min-[420px]:col-span-2 xl:col-span-1 xl:self-end">
+          <div className="col-span-full grid grid-cols-2 gap-2 xl:col-span-1 xl:self-end">
             <Button
               variant="secondary"
               size="sm"
@@ -385,6 +385,7 @@ function ReportsContent() {
                       tickLine={false}
                     />
                     <YAxis
+                      width={72}
                       tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                       axisLine={false}
                       tickLine={false}
@@ -423,6 +424,7 @@ function ReportsContent() {
                       tickLine={false}
                     />
                     <YAxis
+                      width={72}
                       tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                       axisLine={false}
                       tickLine={false}
@@ -620,6 +622,7 @@ function ReportsContent() {
                           tickLine={false}
                         />
                         <YAxis
+                          width={72}
                           tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                           axisLine={false}
                           tickLine={false}
