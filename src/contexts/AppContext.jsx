@@ -54,7 +54,7 @@ import { createIntentKeys } from '../domain/paymentIntents'
 
 // Perda de resposta não prova que a gravação falhou; a chave da intenção torna a repetição segura.
 const PAYMENT_RETRY =
-  'Não foi possível confirmar a alteração. Tente de novo; ela não será duplicada.'
+  'A confirmação não chegou. Se a lista ainda não mudou, tente de novo; não haverá duplicidade.'
 
 const NotificationsContext = createContext({
   notifications: [],
