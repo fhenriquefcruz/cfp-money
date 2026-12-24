@@ -74,6 +74,7 @@ Saldo registrado = saldo inicial em centavos + receitas/retiradas confirmadas �
 ### Etapa 1.3 — operações de pagamento
 
 - `users/{uid}/paymentOperations/{operationId}`: registro imutável de cada confirmação, retorno a pendente, desfazer, pagamento ou estorno de fatura, com o estado anterior e o posterior. O ID identifica a intenção: repetir a mesma ação não gera outro registro.
+- Desde o MR003-C, as regras exigem essa operação para mudar a situação de qualquer transação e para registrar ou estornar pagamento de fatura. Dados anteriores não são migrados: entram no protocolo na próxima mudança. Eventos de fatura não podem ser editados, e a data de pagamento não pode ser futura.
 - `users/{uid}/paymentReversalClaims/{paymentId}`: garante um único estorno por pagamento protegido.
 - `transactions` recebe `settlementRevision` e `lastSettlementOperationId` na primeira operação. Registros antigos não são migrados.
 

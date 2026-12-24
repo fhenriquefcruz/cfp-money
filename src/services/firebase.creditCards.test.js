@@ -33,7 +33,7 @@ vi.mock('firebase/firestore', () => ({
   }),
 }))
 
-import { addCreditCard, getCreditCards, updateCreditCard } from './firebase'
+import { addCreditCard, addTransaction, getCreditCards, updateCreditCard } from './firebase'
 
 test('cadastro persiste cartão sem id interno, usando apenas ID gerado pelo Firestore', async () => {
   state.add.mockClear()
@@ -64,4 +64,16 @@ test('edição remove id interno antigo sem mudar referência do documento', asy
 
 test('leitura privilegia ID canônico do documento mesmo com id armazenado nulo', async () => {
   expect(await getCreditCards('test-uid')).toEqual([{ id: 'canonical-card-id', name: 'Legado' }])
+})
+
+test('lançamento criado como pago usa a hora do servidor, sem criar data nos demais', async () => {
+  state.add.mockClear()
+  await addTransaction('test-uid', { isPaid: true, paidAt: '2099-01-01T00:00:00.000Z' })
+  await addTransaction('test-uid', { isPaid: false, paidAt: null })
+  await addTransaction('test-uid', { amount: 1 })
+  expect(state.add.mock.calls.map(([data]) => data.paidAt)).toEqual([
+    'SERVER_TIMESTAMP',
+    null,
+    undefined,
+  ])
 })
