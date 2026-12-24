@@ -62,6 +62,7 @@ import {
   getTransactionLedgerDate,
   getTransactionDateContext,
 } from '../domain/transactionDates'
+import { searchWords, transactionMatchesSearch } from '../domain/textSearch'
 import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
 import { resolveCreditTransactionInvoiceMonth } from '../domain/creditCardCenter'
 import { isTransactionSeries } from '../domain/transactionSeries'
@@ -675,6 +676,7 @@ export default function TransactionList() {
   )
 
   const filtered = useMemo(() => {
+    const words = searchWords(search)
     let txs = transactions.filter((tx) => {
       if (
         accountFilter === 'none'
@@ -708,16 +710,7 @@ export default function TransactionList() {
       const ledgerDate = getTransactionLedgerDate(tx)
       if (dateRange.from && ledgerDate < dateRange.from) return false
       if (dateRange.to && ledgerDate > dateRange.to) return false
-      if (search) {
-        const q = search.toLowerCase()
-        if (
-          !tx.description?.toLowerCase().includes(q) &&
-          !tx.categoryName?.toLowerCase().includes(q) &&
-          !tx.notes?.toLowerCase().includes(q)
-        )
-          return false
-      }
-      return true
+      return transactionMatchesSearch(tx, words)
     })
     txs.sort((a, b) => {
       const firstDate = getTransactionLedgerDate(a)
