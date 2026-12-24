@@ -115,6 +115,7 @@ function AccountsPage() {
         subtitle="Organize bancos, corretoras, carteiras e dinheiro."
         actions={
           <Button
+            size="sm"
             disabled={loading || Boolean(error)}
             onClick={() => setForm({ account: null })}
             icon={<Plus size={16} aria-hidden="true" />}
@@ -126,7 +127,7 @@ function AccountsPage() {
       <Card>
         <p className="text-sm text-[--text-secondary]">
           O saldo registrado considera somente o saldo inicial declarado e movimentos efetivamente
-          vinculados e confirmados. não é uma consulta bancária em tempo real. Movimentos antigos
+          vinculados e confirmados. Não é uma consulta bancária em tempo real. Movimentos antigos
           sem vínculo não são incluídos.
         </p>
       </Card>

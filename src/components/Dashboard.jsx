@@ -411,7 +411,7 @@ export default function Dashboard() {
               >
                 <ChevronLeft size={16} />
               </button>
-              <span className="min-w-0 truncate text-sm font-bold text-[--text-secondary] sm:text-base">
+              <span className="min-w-0 text-xs font-bold text-[--text-secondary] min-[360px]:text-sm sm:text-base">
                 <span className="sm:hidden">{compactMonthLabel}</span>
                 <span className="hidden sm:inline">{monthLabel}</span>
               </span>
