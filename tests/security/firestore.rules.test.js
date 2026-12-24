@@ -686,10 +686,9 @@ test('vínculo opcional e liquidação: UID, arquivo, estados e lote', async () 
   const tx = doc(alice, 'users', 'alice', 'transactions', 'linked-demo')
   await assertSucceeds(setDoc(account, accountFields()))
   await assertSucceeds(setDoc(tx, { type: 'income', amount: 12, accountId: 'linked-demo' }))
-  await assertSucceeds(
+  await assertFails(
     updateDoc(tx, { paymentStatus: 'paid', isPaid: true, paidAt: serverTimestamp() }),
   )
-  await assertSucceeds(updateDoc(tx, { paymentStatus: 'pending', isPaid: false, paidAt: null }))
   await assertFails(updateDoc(tx, { paymentStatus: 'invented' }))
   await assertFails(updateDoc(tx, { isPaid: 'true' }))
   await assertFails(updateDoc(tx, { paidAt: 42 }))
@@ -746,7 +745,7 @@ test('vínculo opcional e liquidação: UID, arquivo, estados e lote', async () 
   await assertSucceeds(updateDoc(tx, { accountId: '' }))
 })
 
-// MR003-A: new protocol is opt-in; old clients remain compatible until phase C.
+// MR-003: protocolo de pagamentos, obrigatório desde a fase C.
 const mrOperationId = '11111111-1111-4111-8111-111111111111'
 const mrUnknown = {
   status: null,
@@ -834,18 +833,69 @@ test('MR003-A isolates operations from other UIDs and anonymous clients', async 
   }
 })
 
-test('MR003-A preserves legacy settlement and event creation during compatibility', async () => {
+const mrSeed = (name, id, data) =>
+  environment.withSecurityRulesDisabled((context) =>
+    setDoc(mrRef(context.firestore(), name, id), data),
+  )
+
+test('MR003-C recusa mudar a situação fora do protocolo, inclusive em legados', async () => {
   const db = environment.authenticatedContext('alice').firestore()
-  await assertSucceeds(
-    updateDoc(mrRef(db, 'transactions', 'transaction-1'), {
+  const tx = mrRef(db, 'transactions', 'transaction-1')
+  for (const change of [
+    { paymentStatus: 'paid', isPaid: true, paidAt: serverTimestamp() },
+    { paymentStatus: 'pending' },
+    { isPaid: true },
+    { paidAt: serverTimestamp() },
+    { settlementRevision: 1 },
+  ]) {
+    await assertFails(updateDoc(tx, change))
+  }
+  await assertSucceeds(updateDoc(tx, { description: 'Editado', amount: 90 }))
+  await assertSucceeds(updateDoc(tx, { amount: 100 }))
+  await assertSucceeds(mrBatch(db))
+  await assertFails(updateDoc(tx, { paymentStatus: 'pending', isPaid: false, paidAt: null }))
+  await assertSucceeds(updateDoc(tx, { description: 'Depois do pagamento' }))
+})
+
+test('MR003-C recusa data de pagamento futura na criação', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const create = (paidAt) =>
+    setDoc(doc(collection(db, 'users', 'alice', 'transactions')), {
+      type: 'expense',
+      amount: 10,
       paymentStatus: 'paid',
       isPaid: true,
-      paidAt: serverTimestamp(),
-    }),
-  )
-  await assertSucceeds(
-    setDoc(mrRef(db, 'invoiceEvents', 'legacy'), { type: 'payment', amount: 10 }),
-  )
+      paidAt,
+    })
+  const day = 86_400_000
+  await assertSucceeds(create(serverTimestamp()))
+  await assertSucceeds(create(null))
+  await assertSucceeds(create(Timestamp.fromMillis(Date.now() - day)))
+  await assertSucceeds(create(new Date().toISOString()))
+  await assertSucceeds(create('2020-02-29T12:00:00Z'))
+  await assertFails(create(Timestamp.fromMillis(Date.now() + 3_600_000)))
+  await assertFails(create(new Date(Date.now() + 2 * day).toISOString()))
+  await assertFails(create('9999-99-99T12:00:00Z'))
+})
+
+test('MR003-C exige protocolo em pagamento e estorno de fatura', async () => {
+  const db = environment.authenticatedContext('alice').firestore()
+  const event = (id, data) => setDoc(mrRef(db, 'invoiceEvents', id), data)
+  await mrSeed('invoiceEvents', 'antigo', { type: 'payment', amount: 100 })
+  const reversal = { type: 'reversal', amount: 100, reversesEventId: 'antigo' }
+
+  await assertFails(event('solto', { type: 'payment', amount: 10 }))
+  await assertFails(event('solto', reversal))
+  await assertFails(event('estorno-antigo', { ...reversal, amount: 101 }))
+  await assertFails(event('estorno-antigo', { ...reversal, amount: -1 }))
+  await assertFails(event('estorno-ausente', { ...reversal, reversesEventId: 'ausente' }))
+  await assertSucceeds(event('estorno-antigo', reversal))
+  await assertFails(event('estorno-antigo', reversal))
+  await assertFails(updateDoc(mrRef(db, 'invoiceEvents', 'antigo'), { amount: 1 }))
+
+  await assertSucceeds(event('fechada', { type: 'closed', amount: 0 }))
+  await assertSucceeds(event('ajuste', { type: 'adjustment', amount: 5 }))
+  await assertFails(updateDoc(mrRef(db, 'invoiceEvents', 'ajuste'), { type: 'payment' }))
 })
 
 const mrEvent = (id, overrides = {}) => ({
@@ -1023,7 +1073,13 @@ test('MR003-A.1 undo restores the exact past payment date', async () => {
   const at = Timestamp.fromMillis(946684800000)
   const paid = mrPaid(at)
   const pending = { ...paid, status: 'pending', paid: false, at: null }
-  await assertSucceeds(updateDoc(tx, { paymentStatus: 'paid', isPaid: true, paidAt: at }))
+  await mrSeed('transactions', 'transaction-1', {
+    type: 'expense',
+    amount: 100,
+    paymentStatus: 'paid',
+    isPaid: true,
+    paidAt: at,
+  })
   await assertSucceeds(
     mrBatch(
       db,

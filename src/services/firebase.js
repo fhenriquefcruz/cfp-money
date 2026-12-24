@@ -179,7 +179,12 @@ export const onTransactionsChange = (uid, callback) => {
 }
 
 export const addTransaction = async (uid, data) => {
-  const ref = await addDoc(userCol(uid, 'transactions'), { ...data, createdAt: serverTimestamp() })
+  const ref = await addDoc(userCol(uid, 'transactions'), {
+    ...data,
+    // Pago agora usa a hora do servidor: relógio adiantado não pode gerar data futura.
+    ...(data.paidAt ? { paidAt: serverTimestamp() } : {}),
+    createdAt: serverTimestamp(),
+  })
   return ref.id
 }
 
