@@ -1,9 +1,6 @@
 import { COMMERCIAL_OFFER, SUPPORT_POLICY } from './commercial'
 
-export const LEGAL_VERSIONS = {
-  terms: '1.1.0',
-  privacy: '1.1.0',
-}
+export { LEGAL_VERSIONS } from './legalVersions'
 
 export const LEGAL_IDENTITY = {
   controller: import.meta.env.VITE_LEGAL_CONTROLLER_NAME || 'Identidade jurídica pendente',

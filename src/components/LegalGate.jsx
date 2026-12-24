@@ -1,19 +1,25 @@
-import React, { useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, FileCheck2, Loader2, RefreshCw, ShieldCheck } from 'lucide-react'
+import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
 import { getPrivacyStatus, recordLegalAcceptance } from '../services/privacyGateway'
-import { LEGAL_VERSIONS } from '../content/legal'
-import LegalDocument from './LegalDocument'
+import { LEGAL_VERSIONS } from '../content/legalVersions'
 import { Button, Modal } from './ui'
 import { E2E_MODE } from '../e2e/runtime'
 
 const ENFORCE_LEGAL_GATE = import.meta.env.VITE_ENFORCE_LEGAL_GATE === 'true'
+
+const LegalAcceptanceModal = lazy(() => import('./LegalAcceptanceModal'))
+
+const LegalGateLoader = () => (
+  <div className="pointer-events-none fixed bottom-4 right-4 z-50 rounded-xl border border-[--border-default] bg-[--bg-surface] p-3 shadow-lg">
+    <Loader2 size={18} className="animate-spin text-[--brand-600]" />
+  </div>
+)
 
 export default function LegalGate() {
   const [status, setStatus] = useState(E2E_MODE ? { requiresAcceptance: false } : null)
   const [loading, setLoading] = useState(!E2E_MODE)
   const [saving, setSaving] = useState(false)
   const [accepted, setAccepted] = useState(false)
-  const [tab, setTab] = useState('terms')
   const [error, setError] = useState('')
 
   const loadStatus = useCallback(async () => {
@@ -57,13 +63,7 @@ export default function LegalGate() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="pointer-events-none fixed bottom-4 right-4 z-50 rounded-xl border border-[--border-default] bg-[--bg-surface] p-3 shadow-lg">
-        <Loader2 size={18} className="animate-spin text-[--brand-600]" />
-      </div>
-    )
-  }
+  if (loading) return <LegalGateLoader />
 
   if (error && ENFORCE_LEGAL_GATE) {
     return (
@@ -101,87 +101,14 @@ export default function LegalGate() {
   if (!status?.requiresAcceptance) return null
 
   return (
-    <Modal
-      isOpen
-      onClose={() => {}}
-      closeOnBackdrop={false}
-      closeOnEscape={false}
-      size="lg"
-      footer={
-        <Button
-          variant="primary"
-          fullWidth
-          disabled={!accepted}
-          loading={saving}
-          icon={<FileCheck2 size={15} />}
-          onClick={confirm}
-        >
-          Aceitar e entrar
-        </Button>
-      }
-    >
-      <div className="space-y-4">
-        <header className="flex items-start gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-100] text-[--brand-600]">
-            <ShieldCheck size={19} />
-          </div>
-          <div>
-            <h2 className="text-lg font-black text-[--text-primary]">
-              Transparência e privacidade
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-              Revise os documentos atuais para continuar usando o Meu Real.
-            </p>
-          </div>
-        </header>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setTab('terms')}
-            className={`min-h-11 rounded-xl border px-3 text-xs font-black ${
-              tab === 'terms'
-                ? 'border-[--brand-500] bg-[--brand-50] text-[--brand-700]'
-                : 'border-[--border-default] text-[--text-secondary]'
-            }`}
-          >
-            Termos
-          </button>
-          <button
-            type="button"
-            onClick={() => setTab('privacy')}
-            className={`min-h-11 rounded-xl border px-3 text-xs font-black ${
-              tab === 'privacy'
-                ? 'border-[--brand-500] bg-[--brand-50] text-[--brand-700]'
-                : 'border-[--border-default] text-[--text-secondary]'
-            }`}
-          >
-            Privacidade
-          </button>
-        </div>
-
-        <div className="max-h-[380px] overflow-y-auto rounded-2xl border border-[--border-default] p-3">
-          <LegalDocument type={tab} compact />
-        </div>
-
-        <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[--border-default] p-3">
-          <input
-            type="checkbox"
-            checked={accepted}
-            onChange={(event) => setAccepted(event.target.checked)}
-            className="mt-1 h-4 w-4 accent-[--brand-600]"
-          />
-          <span className="text-xs leading-relaxed text-[--text-secondary]">
-            Li e aceito os Termos de Uso e a Política de Privacidade.
-          </span>
-        </label>
-
-        {error && (
-          <p className="rounded-xl border border-[--danger-border] bg-[--danger-bg] p-3 text-xs text-[--danger-text]">
-            {error}
-          </p>
-        )}
-      </div>
-    </Modal>
+    <Suspense fallback={<LegalGateLoader />}>
+      <LegalAcceptanceModal
+        accepted={accepted}
+        onAcceptedChange={setAccepted}
+        saving={saving}
+        error={error}
+        onConfirm={confirm}
+      />
+    </Suspense>
   )
 }

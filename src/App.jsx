@@ -16,7 +16,6 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import { PlanProvider } from './contexts/PlanContext'
 import { MoneyProvider } from './contexts/MoneyContext'
 import Sidebar from './components/Sidebar'
-import Login from './components/Login'
 import PlanAlert from './components/PlanAlert'
 import Onboarding from './components/Onboarding'
 import LegalGate from './components/LegalGate'
@@ -28,6 +27,7 @@ import NotFound from './components/NotFound'
 
 const Dashboard = lazy(() => import('./components/Dashboard'))
 const Landing = lazy(() => import('./components/Landing'))
+const Login = lazy(() => import('./components/Login'))
 const Money = lazy(() => import('./components/Money'))
 const TransactionList = lazy(() => import('./components/TransactionList'))
 const Accounts = lazy(() => import('./components/Accounts'))
