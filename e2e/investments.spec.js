@@ -21,9 +21,6 @@ test('cadastra, resgata parte e exclui um investimento fictício', async ({ page
   await expect(card).toContainText(/R\$\s*550,00/)
   await expect(card).toContainText('(+10%)')
   await expectNoHorizontalOverflow(page)
-    path: '/tmp/claude-0/s/679928041842/scratchpad/inv-page.png',
-    fullPage: true,
-  })
 
   await card.getByRole('button', { name: /Excluir/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click()
