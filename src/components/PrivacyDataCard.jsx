@@ -7,7 +7,7 @@ import {
   recordLegalAcceptance,
   requestAccountDeletion,
 } from '../services/backend'
-import { LEGAL_VERSIONS } from '../content/legal'
+import { LEGAL_VERSIONS } from '../content/legalVersions'
 import LegalDocument from './LegalDocument'
 import { Button, Card, Modal } from './ui'
 

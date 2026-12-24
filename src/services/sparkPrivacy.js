@@ -10,7 +10,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from './firebase'
-import { LEGAL_VERSIONS } from '../content/legal'
+import { LEGAL_VERSIONS } from '../content/legalVersions'
 
 const userRef = (uid) => doc(db, 'users', uid)
 const legalRef = (uid) => doc(db, 'users', uid, 'privacyPreferences', 'legal')
