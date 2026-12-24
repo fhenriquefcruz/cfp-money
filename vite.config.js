@@ -1,9 +1,20 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [react()],
   base: process.env.VITE_PUBLIC_BASE_PATH || '/cfp-money/',
+
+  resolve: {
+    alias: [
+      {
+        // Opcionais do jsPDF que o app não usa: sem isto, todos os baixam no precache.
+        find: /^(canvg|dompurify|html2canvas)$/,
+        replacement: fileURLToPath(new URL('./src/utils/unusedPdfRenderer.js', import.meta.url)),
+      },
+    ],
+  },
 
   build: {
     outDir: 'dist',

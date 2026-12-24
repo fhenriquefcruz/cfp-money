@@ -70,3 +70,11 @@ exclusão e backup continuam cobrindo esses dados sem criar uma nova superfície
 `users/{uid}/transactions/{id}.accountId`: ID de conta ativa do mesmo UID ao vincular; ausência ou string vazia significa sem vínculo. Arquivamento preserva vínculos existentes. Nenhuma migração. Exportação CSV/PDF inclui ID; importação não restaura vínculos automaticamente. A exportação de privacidade preserva os documentos.
 
 Saldo registrado = saldo inicial em centavos + receitas/retiradas confirmadas − despesas/aportes confirmados. Não é saldo bancário. Sem vínculo, crédito, transferências, cancelamentos e liquidações de fatura não entram. Estado ausente/desconhecido não é pendência nem confirmação; fica fora do cálculo e é sinalizado. Estados parciais não entram integralmente. Confirmação individual utiliza `paymentStatus`, `isPaid`, `paidAt`; desfazer marca pendente. Séries novas não recebem confirmação em massa. Conferir duplicidade com saldo inicial antes de vincular histórico. Indicadores existentes de competência não mudam.
+
+### Etapa 1.3 — operações de pagamento
+
+- `users/{uid}/paymentOperations/{operationId}`: registro imutável de cada confirmação, retorno a pendente, desfazer, pagamento ou estorno de fatura, com o estado anterior e o posterior. O ID identifica a intenção: repetir a mesma ação não gera outro registro.
+- `users/{uid}/paymentReversalClaims/{paymentId}`: garante um único estorno por pagamento protegido.
+- `transactions` recebe `settlementRevision` e `lastSettlementOperationId` na primeira operação. Registros antigos não são migrados.
+
+Ações em massa são atômicas e limitadas a cinco lançamentos. As duas coleções entram na exportação de privacidade e devem ser incluídas na remoção final da conta. Lançamentos criados já pagos, inclusive por CSV, ainda não geram operação.

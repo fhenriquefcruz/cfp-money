@@ -1,5 +1,5 @@
 // src/components/TransactionList.jsx
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
@@ -66,6 +66,7 @@ import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/ca
 import { resolveCreditTransactionInvoiceMonth } from '../domain/creditCardCenter'
 import { isTransactionSeries } from '../domain/transactionSeries'
 import {
+  PAYMENT_BATCH_LIMIT,
   PAYMENT_STATUS,
   buildPaymentBulkOperation,
   buildPaymentStatusIndex,
@@ -649,6 +650,8 @@ export default function TransactionList() {
   const [selectedPaymentIds, setSelectedPaymentIds] = useState(() => new Set())
   const [lastPaymentOperation, setLastPaymentOperation] = useState(null)
   const [bulkPaymentUpdating, setBulkPaymentUpdating] = useState(false)
+  // Guarda a ação não confirmada: tentar de novo reusa as mesmas chaves.
+  const pendingPaymentRef = useRef({})
   const PER_PAGE = 30
 
   const paymentStatusIndex = useMemo(
@@ -956,6 +959,14 @@ export default function TransactionList() {
     }
   }
   const togglePaymentSelection = (transaction) => {
+    if (
+      !selectedPaymentIds.has(transaction.id) &&
+      selectedPaymentTransactions.length >= PAYMENT_BATCH_LIMIT
+    ) {
+      showNotification(`Selecione até ${PAYMENT_BATCH_LIMIT} pagamentos por ação.`, 'info')
+      return
+    }
+
     setSelectedPaymentIds((current) => {
       const next = new Set(current)
 
@@ -970,13 +981,29 @@ export default function TransactionList() {
   }
 
   const selectVisiblePayments = () => {
-    setSelectedPaymentIds(new Set(bulkPaymentCandidates.map((transaction) => transaction.id)))
+    setSelectedPaymentIds(
+      new Set(bulkPaymentCandidates.slice(0, PAYMENT_BATCH_LIMIT).map(({ id }) => id)),
+    )
+  }
+
+  const preparePayment = (intent, build) => {
+    if (pendingPaymentRef.current.intent !== intent) {
+      pendingPaymentRef.current = { intent, operation: build() }
+    }
+    return pendingPaymentRef.current.operation
   }
 
   const handleBulkPaymentStatus = async (targetStatus) => {
-    const operation = buildPaymentBulkOperation(selectedPaymentTransactions, targetStatus)
+    const operation = preparePayment(
+      [
+        targetStatus,
+        ...selectedPaymentTransactions.map((item) => `${item.id}:${item.settlementRevision ?? 0}`),
+      ].join(),
+      () => buildPaymentBulkOperation(selectedPaymentTransactions, targetStatus),
+    )
 
     if (!operation.changes.length) {
+      pendingPaymentRef.current = {}
       showNotification('Nenhuma alteração necessária.', 'info')
       return
     }
@@ -985,8 +1012,11 @@ export default function TransactionList() {
 
     try {
       await commitPaymentStatusOperation(operation)
+      pendingPaymentRef.current = {}
       setLastPaymentOperation(operation)
       setSelectedPaymentIds(new Set())
+    } catch {
+      // O contexto já apresenta o erro de persistência.
     } finally {
       setBulkPaymentUpdating(false)
     }
@@ -995,14 +1025,19 @@ export default function TransactionList() {
   const handleUndoPaymentOperation = async () => {
     if (!lastPaymentOperation) return
 
-    const undo = buildPaymentUndoOperation(lastPaymentOperation)
+    const undo = preparePayment(`undo:${lastPaymentOperation.operationId}`, () =>
+      buildPaymentUndoOperation(lastPaymentOperation),
+    )
 
     setBulkPaymentUpdating(true)
 
     try {
       await commitPaymentStatusOperation(undo)
+      pendingPaymentRef.current = {}
       setLastPaymentOperation(null)
       setSelectedPaymentIds(new Set())
+    } catch {
+      // O contexto já apresenta o erro de persistência.
     } finally {
       setBulkPaymentUpdating(false)
     }
@@ -1688,7 +1723,9 @@ export default function TransactionList() {
                   onClick={selectVisiblePayments}
                   className="min-h-10 rounded-xl border border-[--border-default] px-3 text-xs font-semibold text-[--text-secondary] hover:border-[--brand-500] disabled:opacity-50"
                 >
-                  Selecionar visíveis ({bulkPaymentCandidates.length})
+                  {bulkPaymentCandidates.length > PAYMENT_BATCH_LIMIT
+                    ? `Selecionar ${PAYMENT_BATCH_LIMIT} de ${bulkPaymentCandidates.length}`
+                    : `Selecionar visíveis (${bulkPaymentCandidates.length})`}
                 </button>
               )}
 

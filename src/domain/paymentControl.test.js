@@ -732,22 +732,37 @@ describe('controle de pagamentos', () => {
     expect(undo.changes[0]).toMatchObject({
       id: 'legacy',
       toStatus: 'unknown',
-      data: {
-        paymentStatus: 'unknown',
-        isPaid: false,
-      },
+      undoOf: operation.changes[0].key,
+      data: { paymentStatus: undefined, isPaid: undefined, paidAt: undefined },
     })
 
     expect(undo.changes[1]).toMatchObject({
       id: 'pending',
       toStatus: 'pending',
-      data: {
-        paymentStatus: 'pending',
-        isPaid: false,
-      },
+      data: { paymentStatus: 'pending', isPaid: undefined },
     })
 
     expect(undo.changes[0].data.paymentAudit.at(-1).action).toBe('payment_status_undo')
+  })
+
+  test('undo não inventa data para pagamento que não tinha data', () => {
+    const paid = expense({ paymentStatus: 'paid', isPaid: true, paidAt: null })
+    const undo = buildPaymentUndoOperation(buildPaymentBulkOperation([paid], 'pending'))
+
+    expect(undo.changes[0].data).toMatchObject({
+      paymentStatus: 'paid',
+      isPaid: true,
+      paidAt: null,
+    })
+  })
+
+  test('estados parciais e cancelados ficam fora da confirmação', () => {
+    const blocked = ['partial', 'cancelled'].map((paymentStatus) =>
+      expense({ id: paymentStatus, paymentStatus, isPaid: false }),
+    )
+
+    expect(blocked.some(canToggleTransactionPayment)).toBe(false)
+    expect(buildPaymentBulkOperation(blocked, 'paid').changes).toEqual([])
   })
 
   test('auditoria de pagamento mantém somente os 20 registros mais recentes', () => {

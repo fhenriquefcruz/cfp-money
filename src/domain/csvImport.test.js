@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { buildCsvImportPreview } from './csvImport'
 
 const categories = [
@@ -104,5 +104,31 @@ describe('buildCsvImportPreview', () => {
 
     expect(preview.rows).toEqual([])
     expect(preview.fatalIssues[0].code).toBe('too_many_rows')
+  })
+})
+
+describe('data de pagamento no CSV', () => {
+  afterEach(() => vi.useRealTimers())
+
+  const importPaidAt = (paidAt) => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 23, 8, 30) })
+    return buildCsvImportPreview(
+      [
+        'Data;Tipo;Descrição;Categoria;Valor;Pagamento;Status pagamento;Pago em',
+        `23/12/2026;Despesa;Luz;Alimentação;25,90;pix;paid;${paidAt}`,
+      ].join('\n'),
+      { categories, paymentMethods },
+    ).rows[0]
+  }
+
+  test('pagamento de hoje importado de manhã não vira data futura', () => {
+    expect(importPaidAt('23/12/2026').transaction.paidAt).toEqual(new Date(2026, 11, 23, 8, 30))
+    expect(importPaidAt('22/12/2026').transaction.paidAt).toEqual(new Date(2026, 11, 22, 12))
+  })
+
+  test('data futura é ignorada com aviso', () => {
+    const row = importPaidAt('24/12/2026')
+    expect(row.transaction.paidAt).toBeUndefined()
+    expect(row.issues.map(({ code }) => code)).toContain('future_paid_at')
   })
 })
