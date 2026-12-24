@@ -224,7 +224,10 @@ export function summarizePaymentControl(transactions = [], bounds = {}, now = ne
   }
 }
 
-const PAYMENT_AUDIT_LIMIT = 20
+const PAYMENT_AUDIT_RETENTION_MONTHS = 12
+const PAYMENT_AUDIT_MINIMUM = 20
+// O histórico fica dentro do lançamento, que tem limite de tamanho no Firestore.
+const PAYMENT_AUDIT_MAXIMUM = 400
 // Desfazer seis itens excede o limite de leituras das regras do Firestore.
 export const PAYMENT_BATCH_LIMIT = 5
 
@@ -267,8 +270,17 @@ export function ensureTransactionPaymentDefaults(transaction = {}) {
 }
 
 export function appendPaymentAudit(history, entry) {
-  const current = Array.isArray(history) ? history : []
-  return [...current, entry].slice(-PAYMENT_AUDIT_LIMIT)
+  const entries = [...(Array.isArray(history) ? history : []), entry]
+  const cutoff = new Date(entry.changedAt)
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - PAYMENT_AUDIT_RETENTION_MONTHS)
+
+  // Tudo dos últimos 12 meses e, sempre, as 20 entradas mais recentes.
+  return entries
+    .filter(
+      ({ changedAt }, index) =>
+        index >= entries.length - PAYMENT_AUDIT_MINIMUM || new Date(changedAt) >= cutoff,
+    )
+    .slice(-PAYMENT_AUDIT_MAXIMUM)
 }
 
 export function buildPaymentBulkOperation(transactions = [], targetStatus, now = new Date()) {

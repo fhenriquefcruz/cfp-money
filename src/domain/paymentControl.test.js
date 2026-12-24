@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  appendPaymentAudit,
   buildPaymentBulkOperation,
   buildPaymentControlOverview,
   buildPaymentStatusIndex,
@@ -765,28 +766,22 @@ describe('controle de pagamentos', () => {
     expect(buildPaymentBulkOperation(blocked, 'paid').changes).toEqual([])
   })
 
-  test('auditoria de pagamento mantém somente os 20 registros mais recentes', () => {
-    const history = Array.from({ length: 25 }, (_, index) => ({
-      operationId: `old-${index}`,
-      action: 'payment_status_change',
-      changedAt: '2026-08-01T00:00:00.000Z',
-    }))
+  test('auditoria mantém tudo dos últimos 12 meses e limita o tamanho', () => {
+    const entry = { operationId: 'nova', changedAt: '2026-12-24T12:00:00.000Z' }
+    const many = (count, changedAt) =>
+      Array.from({ length: count }, (_, index) => ({ operationId: `${index}`, changedAt }))
 
-    const operation = buildPaymentBulkOperation(
-      [
-        expense({
-          id: 'with-history',
-          paymentAudit: history,
-        }),
-      ],
-      'paid',
-      new Date(2026, 7, 9, 12, 0, 0),
-    )
+    const recent = many(60, '2025-12-24T12:00:00.000Z')
+    expect(appendPaymentAudit(recent, entry)).toHaveLength(61)
 
-    const audit = operation.changes[0].data.paymentAudit
+    const old = many(60, '2025-12-23T12:00:00.000Z')
+    expect(appendPaymentAudit([...old, ...recent], entry)).toHaveLength(61)
+    expect(appendPaymentAudit(old, entry)).toHaveLength(20)
 
-    expect(audit).toHaveLength(20)
-    expect(audit.at(-1).operationId).toBe(operation.operationId)
+    const capped = appendPaymentAudit(many(900, '2026-12-01T12:00:00.000Z'), entry)
+    expect(capped).toHaveLength(400)
+    expect(capped.at(-1)).toBe(entry)
+    expect(appendPaymentAudit(undefined, entry)).toEqual([entry])
   })
 
   test('compra antiga com cardId passa a ser gerenciada pela fatura sem dupla contagem', () => {

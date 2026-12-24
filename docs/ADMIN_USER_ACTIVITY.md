@@ -52,11 +52,8 @@ O status **Online agora** significa que houve atividade registrada nos últimos 
 
 1. validar testes e CI;
 2. mesclar a Phase 41;
-3. publicar as regras do Firestore:
-
-```bash
-firebase deploy --only firestore:rules
-```
+3. publicar as regras do Firestore pelo workflow verificado, conforme
+   `docs/firestore-rules-publication.md` (não use `firebase deploy` para regras);
 
 4. atualizar o Codespace para a nova `main`;
 5. executar o dry run histórico:
