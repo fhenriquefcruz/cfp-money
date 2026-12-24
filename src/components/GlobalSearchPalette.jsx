@@ -8,6 +8,7 @@ export default function GlobalSearchPalette({
   userId,
   pages = [],
   transactions = [],
+  accounts = [],
   categories = [],
   goals = [],
   creditCards = [],
@@ -35,6 +36,7 @@ export default function GlobalSearchPalette({
     query,
     pages: orderedPages,
     transactions,
+    accounts,
     categories,
     goals,
     creditCards,
@@ -89,7 +91,7 @@ export default function GlobalSearchPalette({
           setQuery(event.target.value)
           setActive(0)
         }}
-        placeholder="Buscar..."
+        placeholder="Nome, valor ou data"
         aria-label="Pesquisar"
         className="global-search-input"
       />

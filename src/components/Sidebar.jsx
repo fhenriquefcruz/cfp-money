@@ -23,6 +23,7 @@ import {
   Landmark,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { useAccounts } from '../contexts/AccountsContext'
 import { usePlan } from '../contexts/PlanContext'
 import { useCategories, useCreditCards, useGoals, useTransactions } from '../contexts/AppContext'
 import { Button } from './ui'
@@ -178,6 +179,7 @@ export default function Sidebar() {
   const groups = isAdmin
     ? [...NAV_GROUPS, { label: 'Admin', items: [{ to: '/admin', icon: Shield, label: 'Admin' }] }]
     : NAV_GROUPS
+  const accounts = useAccounts()?.accounts
   const allItems = groups.flatMap((group) => group.items)
   const mobilePrimaryItems = MOBILE_PRIMARY_PATHS.map((path) =>
     allItems.find((item) => item.to === path),
@@ -475,7 +477,11 @@ export default function Sidebar() {
           <GlobalSearchPalette
             onClose={() => setSearchOpen(false)}
             userId={user?.uid}
-            pages={allItems.map(({ label, to }) => [label, to])}
+            pages={[
+              ...allItems.map(({ label, to }) => [label, to]),
+              ['Cartões e faturas', '/transactions?view=cards'],
+            ]}
+            accounts={accounts}
             transactions={transactions}
             categories={categories}
             goals={goals}
