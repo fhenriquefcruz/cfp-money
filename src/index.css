@@ -267,11 +267,6 @@ body {
     0 8px 24px rgba(93, 66, 42, 0.05);
 }
 
-.aurora-bottom-nav > * {
-  flex: 1 1 0%;
-  min-width: 0;
-}
-
 .aurora-bottom-nav__label {
   max-width: 100%;
   white-space: nowrap;
@@ -1024,6 +1019,10 @@ body {
 }
 
 @media (max-width: 359px) {
+  .aurora-bottom-nav {
+    grid-template-columns: 1fr 1.3fr 1fr 1fr 1fr;
+  }
+
   .aurora-bottom-nav__label {
     letter-spacing: -0.03em;
   }
