@@ -5,8 +5,6 @@ export {
   getBudgets,
   addTransaction,
   updateTransaction,
-  updateTransactionPaymentStatus,
-  updateTransactionPaymentStatuses,
   deleteTransaction,
   onInvoiceEventsChange,
   addInvoiceEvent,
@@ -29,5 +27,8 @@ export {
   onMoneySettingsChange,
   updateMoneySettings,
 } from '../services/firebase'
+
+// Carregado só ao confirmar, desfazer ou estornar, fora do JavaScript inicial.
+export const loadPaymentOperations = () => import('../services/paymentOperations')
 
 export { getAccounts, addAccount, updateAccount, archiveAccount } from '../services/accounts'

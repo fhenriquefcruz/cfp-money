@@ -1,4 +1,4 @@
-import { canLinkAccount } from '../domain/accountTransactions'
+import { accountSettlementState, canLinkAccount } from '../domain/accountTransactions'
 // src/contexts/AppContext.jsx
 import React, {
   createContext,
@@ -17,8 +17,7 @@ import {
   getBudgets,
   addTransaction,
   updateTransaction,
-  updateTransactionPaymentStatus,
-  updateTransactionPaymentStatuses,
+  loadPaymentOperations,
   deleteTransaction,
   onInvoiceEventsChange,
   addInvoiceEvent,
@@ -51,6 +50,11 @@ import {
   createPaymentStatusChange,
   ensureTransactionPaymentDefaults,
 } from '../domain/paymentControl'
+import { createIntentKeys } from '../domain/paymentIntents'
+
+// Perda de resposta não prova que a gravação falhou; a chave da intenção torna a repetição segura.
+const PAYMENT_RETRY =
+  'Não foi possível confirmar a alteração. Tente de novo; ela não será duplicada.'
 
 const NotificationsContext = createContext({
   notifications: [],
@@ -380,6 +384,8 @@ export const InvoiceEventsProvider = ({ children, userId }) => {
   const [invoiceEvents, setInvoiceEvents] = useState(() =>
     E2E_MODE ? createE2EAppState().invoiceEvents : null,
   )
+  const intents = useRef(null)
+  intents.current ??= createIntentKeys()
 
   useEffect(() => {
     if (E2E_MODE) return undefined
@@ -396,7 +402,15 @@ export const InvoiceEventsProvider = ({ children, userId }) => {
     if (!userId) throw new Error('Usuário não autenticado.')
 
     try {
-      const id = await addInvoiceEvent(userId, data)
+      let id
+      if (data.type === 'payment' || data.type === 'reversal') {
+        const intent = JSON.stringify([userId, data])
+        const { recordInvoicePayment } = await loadPaymentOperations()
+        id = await recordInvoicePayment(userId, intents.current.get(intent), data)
+        intents.current.clear(intent)
+      } else {
+        id = await addInvoiceEvent(userId, data)
+      }
       showNotification(
         data.type === 'payment'
           ? 'Pagamento registrado na fatura.'
@@ -408,7 +422,10 @@ export const InvoiceEventsProvider = ({ children, userId }) => {
       )
       return id
     } catch (error) {
-      showNotification('Não foi possível registrar o evento da fatura.', 'error')
+      showNotification(
+        error.userMessage || 'Não foi possível registrar o evento da fatura.',
+        'error',
+      )
       throw error
     }
   }
@@ -497,6 +514,8 @@ export const TransactionsProvider = ({ children }) => {
   })
   const stateRef = useRef(state)
   stateRef.current = state
+  const settlementIntents = useRef(null)
+  settlementIntents.current ??= createIntentKeys()
 
   const { showNotification } = useNotifications()
 
@@ -695,6 +714,20 @@ export const TransactionsProvider = ({ children }) => {
     [user?.uid, showNotification, checkBudgetAlert],
   )
 
+  const settle = useCallback(
+    async (transaction, isPaid) => {
+      const { id, settlementRevision: revision = 0 } = transaction
+      const toStatus = isPaid ? 'paid' : 'pending'
+      const intent = [user.uid, id, toStatus, revision].join()
+      const { settlePayments } = await loadPaymentOperations()
+      await settlePayments(user.uid, [
+        { id, key: settlementIntents.current.get(intent), revision, toStatus },
+      ])
+      settlementIntents.current.clear(intent)
+    },
+    [user?.uid],
+  )
+
   const editTransaction = useCallback(
     async (id, data) => {
       if (!user?.uid) return
@@ -702,7 +735,25 @@ export const TransactionsProvider = ({ children }) => {
         if (E2E_MODE) {
           dispatch({ type: 'E2E_UPDATE_TRANSACTION', payload: { id, data } })
         } else {
-          await updateTransaction(user.uid, id, data)
+          // O pagamento segue o protocolo próprio; as regras recusam os dois juntos.
+          const { paymentStatus, isPaid, paidAt: _paidAt, ...fields } = data
+          const current = stateRef.current.transactions.find((item) => item.id === id)
+          await updateTransaction(user.uid, id, fields)
+          if (
+            paymentStatus &&
+            accountSettlementState(current) !== (isPaid ? 'confirmed' : 'pending')
+          ) {
+            try {
+              await settle(current, isPaid)
+            } catch (error) {
+              checkBudgetAlert({ ...data, id }, id)
+              showNotification(
+                `Transação salva, mas o pagamento não mudou. ${error.userMessage || 'Tente pela lista.'}`,
+                'warning',
+              )
+              return
+            }
+          }
         }
         checkBudgetAlert({ ...data, id }, id)
         showNotification('Transação atualizada!')
@@ -711,7 +762,7 @@ export const TransactionsProvider = ({ children }) => {
         throw e
       }
     },
-    [user?.uid, showNotification, checkBudgetAlert],
+    [user?.uid, showNotification, checkBudgetAlert, settle],
   )
 
   const setTransactionPaymentStatus = useCallback(
@@ -727,15 +778,15 @@ export const TransactionsProvider = ({ children }) => {
             payload: { id, data: createPaymentStatusChange(isPaid) },
           })
         } else {
-          await updateTransactionPaymentStatus(user.uid, id, isPaid)
+          await settle(transaction, isPaid)
         }
         showNotification(isPaid ? 'Realização confirmada.' : 'Movimentação marcada como pendente.')
       } catch (error) {
-        showNotification('Erro ao atualizar o pagamento.', 'error')
+        showNotification(error.userMessage || PAYMENT_RETRY, 'error')
         throw error
       }
     },
-    [user?.uid, showNotification],
+    [user?.uid, showNotification, settle],
   )
 
   const commitPaymentStatusOperation = useCallback(
@@ -760,7 +811,8 @@ export const TransactionsProvider = ({ children }) => {
             })
           })
         } else {
-          await updateTransactionPaymentStatuses(user.uid, operation)
+          const { settlePayments } = await loadPaymentOperations()
+          await settlePayments(user.uid, changes, operation.operationId)
         }
 
         showNotification(
@@ -771,12 +823,7 @@ export const TransactionsProvider = ({ children }) => {
 
         return operation
       } catch (error) {
-        showNotification(
-          operation.kind === 'undo'
-            ? 'Não foi possível desfazer a ação.'
-            : 'Erro ao atualizar pagamentos em massa.',
-          'error',
-        )
+        showNotification(error.userMessage || PAYMENT_RETRY, 'error')
         throw error
       }
     },

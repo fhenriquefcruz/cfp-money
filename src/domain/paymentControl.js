@@ -63,7 +63,8 @@ export function canToggleTransactionPayment(transaction = {}) {
   return (
     isPayableExpense(transaction) &&
     !isStructuredCreditTransaction(transaction) &&
-    getTransactionPaymentStatus(transaction) !== PAYMENT_STATUS.CANCELLED
+    transaction.paymentStatus !== PAYMENT_STATUS.CANCELLED &&
+    transaction.paymentStatus !== PAYMENT_STATUS.PARTIAL
   )
 }
 
@@ -224,6 +225,8 @@ export function summarizePaymentControl(transactions = [], bounds = {}, now = ne
 }
 
 const PAYMENT_AUDIT_LIMIT = 20
+// Desfazer seis itens excede o limite de leituras das regras do Firestore.
+export const PAYMENT_BATCH_LIMIT = 5
 
 function getPersistedManualPaymentStatus(transaction = {}) {
   if (
@@ -263,49 +266,9 @@ export function ensureTransactionPaymentDefaults(transaction = {}) {
   }
 }
 
-export function createPaymentStateChange(status, paidAt = new Date()) {
-  if (status === PAYMENT_STATUS.PAID) {
-    return {
-      paymentStatus: PAYMENT_STATUS.PAID,
-      isPaid: true,
-      paidAt,
-    }
-  }
-
-  if (status === PAYMENT_STATUS.PENDING) {
-    return {
-      paymentStatus: PAYMENT_STATUS.PENDING,
-      isPaid: false,
-      paidAt: null,
-    }
-  }
-
-  if (status === PAYMENT_STATUS.UNKNOWN) {
-    return {
-      paymentStatus: PAYMENT_STATUS.UNKNOWN,
-      isPaid: false,
-      paidAt: null,
-    }
-  }
-
-  if (status === PAYMENT_STATUS.CANCELLED) {
-    return {
-      paymentStatus: PAYMENT_STATUS.CANCELLED,
-      isPaid: false,
-      paidAt: null,
-    }
-  }
-
-  throw new Error(`Estado de pagamento não persistível: ${status}`)
-}
-
-function appendPaymentAudit(history, entry) {
+export function appendPaymentAudit(history, entry) {
   const current = Array.isArray(history) ? history : []
   return [...current, entry].slice(-PAYMENT_AUDIT_LIMIT)
-}
-
-function paymentOperationId(now) {
-  return `payment-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 export function buildPaymentBulkOperation(transactions = [], targetStatus, now = new Date()) {
@@ -313,46 +276,43 @@ export function buildPaymentBulkOperation(transactions = [], targetStatus, now =
     throw new Error('Ação em massa aceita apenas pago ou pendente.')
   }
 
-  const operationId = paymentOperationId(now)
+  const operationId = crypto.randomUUID()
   const changedAt = now.toISOString()
 
   const changes = transactions
     .filter(
       (transaction) =>
-        isPayableExpense(transaction) &&
-        !isStructuredCreditTransaction(transaction) &&
-        getPersistedManualPaymentStatus(transaction) !== PAYMENT_STATUS.CANCELLED,
+        canToggleTransactionPayment(transaction) &&
+        getPersistedManualPaymentStatus(transaction) !== targetStatus,
     )
     .map((transaction) => {
-      const beforeStatus = getPersistedManualPaymentStatus(transaction)
-
-      if (beforeStatus === targetStatus) return null
-
-      const beforeDisplayStatus = getTransactionPaymentStatus(transaction, now)
-      const beforePaidAt = transaction.paidAt ?? null
-
-      const auditEntry = {
+      const audit = {
         operationId,
         action: 'payment_status_change',
-        fromStatus: beforeDisplayStatus,
+        fromStatus: getTransactionPaymentStatus(transaction, now),
         toStatus: targetStatus,
         changedAt,
       }
 
       return {
         id: transaction.id,
-        beforeStatus,
-        beforeDisplayStatus,
-        beforePaidAt,
+        key: crypto.randomUUID(),
+        revision: transaction.settlementRevision ?? 0,
         toStatus: targetStatus,
-        preservePaidAt: false,
+        beforeStatus: getPersistedManualPaymentStatus(transaction),
+        // Campo ausente continua ausente ao desfazer.
+        before: {
+          paymentStatus: transaction.paymentStatus,
+          isPaid: transaction.isPaid,
+          paidAt: transaction.paidAt,
+        },
+        audit,
         data: {
-          ...createPaymentStateChange(targetStatus, now),
-          paymentAudit: appendPaymentAudit(transaction.paymentAudit, auditEntry),
+          ...createPaymentPersistenceChange(targetStatus === PAYMENT_STATUS.PAID, now),
+          paymentAudit: appendPaymentAudit(transaction.paymentAudit, audit),
         },
       }
     })
-    .filter(Boolean)
 
   return {
     kind: 'bulk',
@@ -365,8 +325,7 @@ export function buildPaymentBulkOperation(transactions = [], targetStatus, now =
 
 export function buildPaymentUndoOperation(operation = {}, now = new Date()) {
   const sourceChanges = Array.isArray(operation.changes) ? operation.changes : []
-
-  const operationId = `${operation.operationId || paymentOperationId(now)}:undo`
+  const operationId = crypto.randomUUID()
   const changedAt = now.toISOString()
 
   return {
@@ -374,22 +333,23 @@ export function buildPaymentUndoOperation(operation = {}, now = new Date()) {
     operationId,
     changedAt,
     changes: sourceChanges.map((change) => {
-      const auditEntry = {
+      const audit = {
         operationId,
         action: 'payment_status_undo',
         fromStatus: change.toStatus,
-        toStatus: change.beforeDisplayStatus || change.beforeStatus,
+        toStatus: change.audit.fromStatus,
         changedAt,
       }
 
       return {
         id: change.id,
-        fromStatus: change.toStatus,
+        key: crypto.randomUUID(),
+        undoOf: change.key,
         toStatus: change.beforeStatus,
-        preservePaidAt: change.beforeStatus === PAYMENT_STATUS.PAID && Boolean(change.beforePaidAt),
+        audit,
         data: {
-          ...createPaymentStateChange(change.beforeStatus, change.beforePaidAt || now),
-          paymentAudit: appendPaymentAudit(change.data?.paymentAudit, auditEntry),
+          ...change.before,
+          paymentAudit: appendPaymentAudit(change.data?.paymentAudit, audit),
         },
       }
     }),

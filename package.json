@@ -45,7 +45,7 @@
     "test:pwa:report": "playwright show-report playwright-pwa-report",
     "test:security-runtime": "vitest run src/config/securityRuntime.test.js",
     "test:rules-policy": "node --test scripts/test-firestore-rules-release-policy.mjs",
-    "test:rules": "firebase emulators:exec --project demo-cfp-money-security --only firestore \"node --test tests/security/firestore.rules.test.js\"",
+    "test:rules": "firebase emulators:exec --project demo-cfp-money-security --only firestore \"node --test --test-concurrency=1 tests/security/firestore.rules.test.js tests/security/payment-operations.test.js\"",
     "validate:security-config": "node scripts/validate-security-config.mjs",
     "validate:security": "npm run validate:security-config && npm run validate:production-audit && npm run test:security-runtime && npm run test:rules",
     "validate:production-audit": "node --test tests/security/npm-audit-report.test.mjs && node scripts/validate-production-audit.mjs",

@@ -147,12 +147,16 @@ const buildDuplicateSignature = (transaction) =>
 const buildExistingSignatures = (transactions = []) =>
   new Set(transactions.map(buildDuplicateSignature))
 
-const parsePaidAt = (value) => {
+const parsePaidAt = (value, now = new Date()) => {
   const raw = String(value || '').trim()
   if (!raw) return null
 
   const brDate = parseDate(raw)
-  if (brDate) return new Date(`${brDate}T12:00:00`)
+  if (brDate) {
+    // Meio-dia evita troca de dia por fuso, mas hoje de manhã ainda seria futuro.
+    const midday = new Date(`${brDate}T12:00:00`)
+    return midday > now && midday.toDateString() === now.toDateString() ? now : midday
+  }
 
   const parsed = new Date(raw)
   return Number.isNaN(parsed.getTime()) ? null : parsed
@@ -327,7 +331,14 @@ export function buildCsvImportPreview(
     const paidAtValue = findValue(rawRow, HEADER_ALIASES.paidAt)
     if (transaction.paymentStatus === 'paid' && paidAtValue) {
       const paidAt = parsePaidAt(paidAtValue)
-      if (paidAt) {
+      if (paidAt > new Date()) {
+        pushIssue(
+          issues,
+          'warning',
+          'future_paid_at',
+          'Data de pagamento no futuro; será ignorada.',
+        )
+      } else if (paidAt) {
         transaction.paidAt = paidAt
       } else {
         pushIssue(
