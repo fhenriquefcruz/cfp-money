@@ -1,0 +1,14 @@
+{
+  "$schema": "../email-notifications/node_modules/wrangler/config-schema.json",
+  "name": "meu-real-read-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-01",
+  // Desligada até a ativação: sem endereço público mesmo que alguém publique.
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "FIREBASE_PROJECT_ID": "cfp-money" },
+  "secrets": {
+    "required": ["GOOGLE_CLIENT_EMAIL", "GOOGLE_PRIVATE_KEY", "PILOT_UID", "API_KEY_SHA256"],
+  },
+}
