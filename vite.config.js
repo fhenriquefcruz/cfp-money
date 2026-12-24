@@ -51,7 +51,7 @@ export default defineConfig({
   },
 
   test: {
-    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}'],
+    include: ['src/**/*.{test,spec}.{js,jsx,ts,tsx}', 'worker/read-api/**/*.test.js'],
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
     globals: true,
