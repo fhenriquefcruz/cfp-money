@@ -492,14 +492,17 @@ function TxRow({
             {tx.paymentMethod && !isSavings && !isTransfer && (
               <span>Meio de pagamento: {getPaymentLabel(tx.paymentMethod)}</span>
             )}
+            {tx.cardId && (card?.name || tx.cardName) && (
+              <span>Cartão: {card?.name || tx.cardName}</span>
+            )}
             <span>
-              {structuredCredit ? 'Compra' : 'Movimentação'}:{' '}
+              {dateContext.structuredCredit ? 'Compra' : 'Movimentação'}:{' '}
               {formatTransactionIsoDate(dateContext.activityDate)}
             </span>
             {!structuredCredit && tx.dueDate && tx.dueDate !== dateContext.activityDate && (
               <span>Vencimento: {dateContext.accountingLabel}</span>
             )}
-            {dateContext.hasSeparateAccountingDate && (
+            {structuredCredit && dateContext.hasSeparateAccountingDate && (
               <span>Fatura: {dateContext.accountingLabel}</span>
             )}
             {paidAtLabel && <span>Pago em: {paidAtLabel}</span>}

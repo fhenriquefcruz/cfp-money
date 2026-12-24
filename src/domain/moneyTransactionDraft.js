@@ -217,7 +217,7 @@ export function buildMoneyTransactionDraft({
     return {
       type: 'transaction_advanced_required',
       title: 'Esta compra precisa do fluxo de cartão',
-      text: 'Para evitar lançar a compra na fatura errada, cartão de crédito e parcelamentos ainda devem ser cadastrados pela tela de Transações. O Money não simplificará esse pedido automaticamente.',
+      text: 'Para evitar lançar a compra no mês errado, cartão de crédito e parcelamentos ainda devem ser cadastrados pela tela de Transações. O Money não simplificará esse pedido automaticamente.',
       transactionRoute: '/transactions',
     }
   }

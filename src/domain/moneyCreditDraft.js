@@ -135,7 +135,7 @@ export function buildMoneyCreditDraft({
     return {
       type: 'credit_card_setup_required',
       title: 'Cadastre um cartão antes de continuar',
-      text: 'O Money precisa do fechamento e do vencimento para calcular a fatura com segurança. Nenhuma compra foi criada.',
+      text: 'O Money usa o vencimento do cartão para sugerir as datas de pagamento. Nenhuma compra foi criada.',
       profileRoute: '/profile',
     }
   }
@@ -224,7 +224,7 @@ export function buildMoneyCreditDraft({
   return {
     type: 'credit_transaction_draft',
     title: Number(installments) > 1 ? 'Revise a compra parcelada' : 'Revise a compra no cartão',
-    text: 'O Money calculou a fatura a partir do cartão cadastrado. Confira a compra, o cartão e as parcelas antes de salvar.',
+    text: 'O Money sugeriu as datas de pagamento a partir do cartão cadastrado. Confira a compra, o cartão e as parcelas antes de salvar.',
     draft,
     schedule,
     installmentAmounts,

@@ -78,3 +78,7 @@ Saldo registrado = saldo inicial em centavos + receitas/retiradas confirmadas �
 - `transactions` recebe `settlementRevision` e `lastSettlementOperationId` na primeira operação. Registros antigos não são migrados.
 
 Ações em massa são atômicas e limitadas a cinco lançamentos. As duas coleções entram na exportação de privacidade e devem ser incluídas na remoção final da conta. Lançamentos criados já pagos, inclusive por CSV, ainda não geram operação.
+
+### Etapa 1.4 — cartões
+
+- `users/{uid}/transactions/{transactionId}` com `cardMode: 'direct'`: compra no cartão registrada a partir da etapa 1.4. Cada parcela é uma despesa com valor e data de pagamento próprios, paga individualmente e fora das faturas. Compras sem esse campo continuam agrupadas por fatura; não há migração.

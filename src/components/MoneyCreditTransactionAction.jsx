@@ -57,7 +57,7 @@ function CreatedCreditPurchase({ response, onUndo, busy }) {
           <p className="text-sm font-black text-[--success-text]">Compra registrada</p>
           <p className="mt-1 text-xs leading-relaxed text-[--success-text]">
             <strong>{formatCurrency(total)}</strong> no cartão {first?.cardName || 'selecionado'}
-            {count > 1 ? ` em ${count} parcelas` : ''}. Primeira fatura com vencimento em{' '}
+            {count > 1 ? ` em ${count} parcelas` : ''}. Primeiro pagamento em{' '}
             {formatDate(first?.dueDate || first?.date)}.
           </p>
         </div>
@@ -224,8 +224,8 @@ export default function MoneyCreditTransactionAction({
       <div className="flex items-start gap-2 rounded-xl border border-[--brand-200] bg-[--brand-50] p-3">
         <ShieldCheck size={15} className="mt-0.5 flex-shrink-0 text-[--brand-600]" />
         <p className="text-xs leading-relaxed text-[--brand-700]">
-          A data da compra será preservada. Dashboard e relatórios usarão os vencimentos das
-          faturas. Nada foi salvo até este momento.
+          A data da compra será preservada. Cada parcela conta como despesa no mês da data de
+          pagamento. Nada foi salvo até este momento.
         </p>
       </div>
 
@@ -292,13 +292,13 @@ export default function MoneyCreditTransactionAction({
         </Select>
 
         <Input
-          label="Primeiro vencimento (opcional)"
+          label="Primeiro pagamento (opcional)"
           type="date"
           value={draft.firstDueDate || ''}
           onChange={(event) => update('firstDueDate', event.target.value)}
           error={
             draft.firstDueDate && draft.purchaseDate && draft.firstDueDate < draft.purchaseDate
-              ? 'O vencimento não pode ser anterior à compra'
+              ? 'O pagamento não pode ser anterior à compra'
               : undefined
           }
         />
@@ -317,7 +317,7 @@ export default function MoneyCreditTransactionAction({
         <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3.5">
           <div className="flex items-center gap-2">
             <ReceiptText size={15} className="text-[--brand-600]" />
-            <p className="text-xs font-black text-[--brand-700]">Prévia das faturas</p>
+            <p className="text-xs font-black text-[--brand-700]">Prévia das parcelas</p>
           </div>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -329,9 +329,7 @@ export default function MoneyCreditTransactionAction({
                 <p className="mt-0.5 text-xs font-black text-[--brand-700]">
                   {formatCurrency(installmentAmounts[index])}
                 </p>
-                <p className="mt-0.5 text-xs text-[--brand-600]">
-                  Vencimento em {formatDate(date)}
-                </p>
+                <p className="mt-0.5 text-xs text-[--brand-600]">Pagamento em {formatDate(date)}</p>
               </div>
             ))}
           </div>

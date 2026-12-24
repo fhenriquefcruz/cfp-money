@@ -306,11 +306,11 @@ describe('TransactionForm credit card integration', () => {
       expect.objectContaining({ name: 'Cartão Bike', closingDay: 24, dueDay: 5 }),
     )
 
-    expect(screen.getByText(/vencimento em 05\/01\/2027/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Primeiro vencimento (opcional)'), {
+    expect(screen.getByText(/com pagamento em 05\/01\/2027/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Data de pagamento (opcional)'), {
       target: { value: '2026-12-05' },
     })
-    expect(screen.getByText(/vencimento em 05\/12\/2026/)).toBeInTheDocument()
+    expect(screen.getByText(/com pagamento em 05\/12\/2026/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByLabelText('Parcelado'))
     fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })
@@ -318,17 +318,20 @@ describe('TransactionForm credit card integration', () => {
 
     await vi.waitFor(() => expect(appMocks.addTransactionBatch).toHaveBeenCalledTimes(1))
     const installments = appMocks.addTransactionBatch.mock.calls[0][0]
+    const parcel = { cardMode: 'direct', invoiceMonth: undefined, amount: 300, cardId: 'bike-card' }
     expect(
-      installments.map(({ dueDate, invoiceMonth, amount, cardId }) => ({
+      installments.map(({ dueDate, date, cardMode, invoiceMonth, amount, cardId }) => ({
         dueDate,
+        date,
+        cardMode,
         invoiceMonth,
         amount,
         cardId,
       })),
     ).toEqual([
-      { dueDate: '2026-12-05', invoiceMonth: '2026-12', amount: 300, cardId: 'bike-card' },
-      { dueDate: '2027-01-05', invoiceMonth: '2027-01', amount: 300, cardId: 'bike-card' },
-      { dueDate: '2027-02-05', invoiceMonth: '2027-02', amount: 300, cardId: 'bike-card' },
+      { ...parcel, dueDate: '2026-12-05', date: '2026-12-05' },
+      { ...parcel, dueDate: '2027-01-05', date: '2027-01-05' },
+      { ...parcel, dueDate: '2027-02-05', date: '2027-02-05' },
     ])
   })
 
@@ -362,7 +365,7 @@ describe('TransactionForm credit card integration', () => {
       target: { value: 'nubank' },
     })
     expect(screen.queryByLabelText('Dia de fechamento da fatura')).not.toBeInTheDocument()
-    expect(screen.getByText(/fechamento e vencimento configurados em Faturas/i)).toBeInTheDocument()
+    expect(screen.getByText(/sugerimos o vencimento do cartão/i)).toBeInTheDocument()
   })
 
   it('estrutura uma transação antiga vinculada ao cartão ao salvar a edição', async () => {
@@ -434,7 +437,102 @@ describe('TransactionForm credit card integration', () => {
       recurringNum: 1,
       recurringOf: 12,
     })
-    expect(items.every((item) => item.cardId === 'nubank' && item.invoiceMonth)).toBe(true)
+    expect(
+      items.every((item) => item.cardMode === 'direct' && item.dueDate && !item.invoiceMonth),
+    ).toBe(true)
+  })
+
+  const openInstallments = () => {
+    appMocks.creditCards = [nubank]
+    render(
+      <TransactionForm
+        isOpen
+        onClose={vi.fn()}
+        transaction={null}
+        initialPaymentMethod="credit_card"
+        initialCardId="nubank"
+      />,
+    )
+    fireEvent.change(screen.getByLabelText(/^Valor/), { target: { value: '30000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-10' } })
+    fireEvent.click(screen.getByLabelText('Parcelado'))
+    fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })
+  }
+
+  it('salva valor e data próprios de cada parcela', async () => {
+    openInstallments()
+    fireEvent.change(screen.getByLabelText('Valor da parcela 2'), { target: { value: '15050' } })
+    fireEvent.change(screen.getByLabelText('Data de pagamento da parcela 3'), {
+      target: { value: '2027-03-20' },
+    })
+    expect(screen.getByText(/O valor informado foi R\$\s300,00; vale a soma/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Criar 3 parcelas' }))
+
+    await vi.waitFor(() => expect(appMocks.addTransactionBatch).toHaveBeenCalledTimes(1))
+    const items = appMocks.addTransactionBatch.mock.calls[0][0]
+    expect(items.map(({ amount, dueDate }) => [amount, dueDate])).toEqual([
+      [100, '2027-01-01'],
+      [150.5, '2027-02-01'],
+      [100, '2027-03-20'],
+    ])
+    expect(items.every((item) => item.originalAmount === 350.5)).toBe(true)
+  })
+
+  it('recusa parcela sem valor ou anterior à compra e refaz a sugestão ao mudar a compra', () => {
+    openInstallments()
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: 'Criar 3 parcelas' }))
+
+    fireEvent.change(screen.getByLabelText('Valor da parcela 1'), { target: { value: '' } })
+    submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('Informe o valor da parcela 1')
+
+    fireEvent.change(screen.getByLabelText('Valor da parcela 1'), { target: { value: '100' } })
+    fireEvent.change(screen.getByLabelText('Data de pagamento da parcela 2'), {
+      target: { value: '2026-12-09' },
+    })
+    submit()
+    expect(screen.getByRole('alert')).toHaveTextContent('na parcela 2 uma data')
+    expect(appMocks.addTransactionBatch).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText(/^Valor\b(?! da)/), { target: { value: '60000' } })
+    expect(screen.getByLabelText('Valor da parcela 1')).toHaveValue('200,00')
+    expect(screen.getByLabelText('Data de pagamento da parcela 2')).toHaveValue('2027-02-01')
+  })
+
+  it('editar uma parcela não a devolve para a fatura nem altera a série', async () => {
+    appMocks.creditCards = [nubank]
+    render(
+      <TransactionForm
+        isOpen
+        onClose={vi.fn()}
+        transaction={{
+          id: 'parcel',
+          type: 'expense',
+          amount: 100,
+          description: 'Bike',
+          categoryId: 'food',
+          date: '2027-01-15',
+          dueDate: '2027-01-15',
+          purchaseDate: '2026-12-10',
+          paymentMethod: 'credit_card',
+          isCreditPurchase: true,
+          cardId: 'nubank',
+          cardMode: 'direct',
+          isInstallment: true,
+          installmentNum: 1,
+          installmentOf: 3,
+        }}
+      />,
+    )
+    expect(screen.getByLabelText('Data de pagamento (opcional)')).toHaveValue('2027-01-15')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
+    const [, data] = appMocks.editTransaction.mock.calls[0]
+    expect(data).toMatchObject({ cardMode: 'direct', date: '2027-01-15', dueDate: '2027-01-15' })
+    for (const field of ['invoiceMonth', 'installmentNum', 'originalAmount', 'paymentStatus']) {
+      expect(data).not.toHaveProperty(field)
+    }
   })
 
   it('preserva cardId legado mesmo quando o método salvo está inconsistente', async () => {
