@@ -13,6 +13,7 @@ const ROUTES = [
   ['/categories', '.categories-premium'],
   ['/goals', '.goals-premium'],
   ['/savings', '.savings-premium'],
+  ['/investments', '.investments-premium'],
   ['/budgets', '.budgets-premium'],
   ['/reports', '.reports-premium'],
   ['/profile', '.profile-premium'],

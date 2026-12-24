@@ -12,6 +12,7 @@ test('rotas financeiras carregam sem exceções JavaScript', async ({ page }) =>
     '/transactions?view=cards',
     '/cards',
     '/savings',
+    '/investments',
     '/budgets',
     '/goals',
     '/reports',

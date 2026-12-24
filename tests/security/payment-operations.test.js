@@ -35,7 +35,10 @@ before(async () => {
         enforce: 'pre',
         resolveId: (id) => (id === './firebase' ? '\0emulator-db' : null),
         load: (id) =>
-          id === '\0emulator-db' ? 'export const db = globalThis.__PAYMENT_TEST_DB__' : null,
+          id === '\0emulator-db'
+            ? `export const db = globalThis.__PAYMENT_TEST_DB__
+export const auth = { currentUser: { uid: '${UID}' } }`
+            : null,
       },
     ],
   })
@@ -237,4 +240,27 @@ test('pagamento legado aceita um único estorno e o indeterminado é bloqueado',
   await assert.rejects(record(randomUUID(), reversalOf('texto')), /revisão/)
   await assert.rejects(record(randomUUID(), reversalOf('inexistente')), /revisão/)
   assert.equal(await count('invoiceEvents'), 3)
+})
+
+test('parcelas do cartão são criadas, pagas e desfeitas uma a uma', async () => {
+  const { buildCardInstallments } = await server.ssrLoadModule('/src/domain/cardInstallments.js')
+  const items = buildCardInstallments({
+    baseData: { description: 'Bike', categoryId: 'food' },
+    totalAmount: 100,
+    installments: 3,
+    purchaseDate: '2026-12-10',
+    card: { id: 'card', name: 'Cartão', closingDay: 5, dueDay: 12 },
+    overrides: { 1: { amount: 40.55 } },
+  }).map(control.ensureTransactionPaymentDefaults)
+  await Promise.all(items.map((item, index) => setDoc(ref('transactions', `p${index}`), item)))
+
+  const change = pay('p1')
+  await settle(change)
+  assert.equal((await read('transactions', 'p1')).paymentStatus, 'paid')
+  assert.equal((await read('transactions', 'p0')).paymentStatus, 'pending')
+  await settle({ id: 'p1', key: randomUUID(), undoOf: change.key })
+  assert.deepEqual(settlementOf(await read('transactions', 'p1')), PENDING)
+  await assert.rejects(
+    updateDoc(ref('transactions', 'p2'), { paymentStatus: 'paid', isPaid: true }),
+  )
 })
