@@ -544,66 +544,75 @@ export const TransactionsProvider = ({ children }) => {
 
   // ── Alerta de orçamento ──
   const checkBudgetAlert = useCallback(
-    async (newTx, replacingId = '') => {
-      if (newTx.type !== 'expense' || newTx.isSavings || newTx.paymentStatus === 'cancelled') {
-        return
-      }
+    // Aceita um lançamento ou uma lista; `ids` evita somar o que a lista em memória já contém.
+    async (saved, ids) => {
+      const items = [saved].flat()
+      const expenses = items.filter(
+        (item) => item.type === 'expense' && !item.isSavings && item.paymentStatus !== 'cancelled',
+      )
+      if (!expenses.length) return
 
       const { budgetMonthKey, getBudgetForMonth, getBudgetSpent, getBudgetTransactionMonth } =
         await import('../domain/budgetPeriods')
-      const { transactions } = stateRef.current
-      const currentMonthKey = budgetMonthKey()
-      const monthKey = getBudgetTransactionMonth(newTx)
+      const monthKey = budgetMonthKey()
+      const savedIds = new Set([ids].flat())
+      const transactions = [
+        ...stateRef.current.transactions.filter(({ id }) => !savedIds.has(id)),
+        ...items,
+      ]
+      // Um aviso por categoria, mesmo ao importar muitos lançamentos.
+      const categories = new Map(
+        expenses
+          .filter((item) => getBudgetTransactionMonth(item) === monthKey)
+          .map((item) => [item.categoryId, item.categoryName]),
+      )
 
-      if (!monthKey || monthKey !== currentMonthKey) return
+      categories.forEach((categoryName, categoryId) => {
+        const budget = getBudgetForMonth(budgets, categoryId, monthKey, monthKey)
+        if (!budget) return
 
-      const budget = getBudgetForMonth(budgets, newTx.categoryId, monthKey, currentMonthKey)
-      if (!budget) return
+        const spent = getBudgetSpent(transactions, categoryId, monthKey)
+        const pct = (spent / budget.amount) * 100
 
-      const baseTransactions = replacingId
-        ? transactions.filter((transaction) => transaction.id !== replacingId)
-        : transactions
-      const spent = getBudgetSpent([...baseTransactions, newTx], newTx.categoryId, monthKey)
-      const pct = (spent / budget.amount) * 100
+        let threshold = null
+        let notificationType = 'info'
+        let notificationMessage = ''
 
-      let threshold = null
-      let notificationType = 'info'
-      let notificationMessage = ''
+        if (pct > 100) {
+          threshold = 'over'
+          notificationType = 'error'
+          notificationMessage = `Orçamento de ${categoryName} excedido (${pct.toFixed(0)}%).`
+        } else if (pct >= 100) {
+          threshold = 100
+          notificationType = 'error'
+          notificationMessage = `⛔ Limite de ${categoryName} atingido!`
+        } else if (pct >= 90) {
+          threshold = 90
+          notificationType = 'warning'
+          notificationMessage = `⚠️ ${pct.toFixed(0)}% do orçamento de ${categoryName} atingido!`
+        } else if (pct >= 70) {
+          threshold = 70
+          notificationMessage = `${pct.toFixed(0)}% do orçamento de ${categoryName} utilizado.`
+        }
 
-      if (pct > 100) {
-        threshold = 'over'
-        notificationType = 'error'
-        notificationMessage = `Orçamento de ${newTx.categoryName} excedido (${pct.toFixed(0)}%).`
-      } else if (pct >= 100) {
-        threshold = 100
-        notificationType = 'error'
-        notificationMessage = `⛔ Limite de ${newTx.categoryName} atingido!`
-      } else if (pct >= 90) {
-        threshold = 90
-        notificationType = 'warning'
-        notificationMessage = `⚠️ ${pct.toFixed(0)}% do orçamento de ${newTx.categoryName} atingido!`
-      } else if (pct >= 70) {
-        threshold = 70
-        notificationMessage = `${pct.toFixed(0)}% do orçamento de ${newTx.categoryName} utilizado.`
-      }
+        if (!threshold) return
 
-      if (!threshold) return
+        showNotification(notificationMessage, notificationType)
 
-      showNotification(notificationMessage, notificationType)
-
-      if (user?.uid) {
-        enqueueBudgetNotification(user.uid, {
-          categoryId: newTx.categoryId,
-          categoryName: newTx.categoryName || 'Categoria',
-          threshold,
-          percentage: pct,
-          spent,
-          limit: budget.amount,
-          monthKey,
-        }).catch((error) => {
-          console.error('[Meu Real] Fila de alerta por e-mail:', error)
-        })
-      }
+        if (user?.uid) {
+          enqueueBudgetNotification(user.uid, {
+            categoryId,
+            categoryName: categoryName || 'Categoria',
+            threshold,
+            percentage: pct,
+            spent,
+            limit: budget.amount,
+            monthKey,
+          }).catch((error) => {
+            console.error('[Meu Real] Fila de alerta por e-mail:', error)
+          })
+        }
+      })
     },
     [budgets, showNotification, user?.uid],
   )
@@ -630,7 +639,7 @@ export const TransactionsProvider = ({ children }) => {
         }
 
         showNotification('Transação adicionada!')
-        checkBudgetAlert(preparedData)
+        checkBudgetAlert(preparedData, transactionId)
         return transactionId
       } catch (e) {
         showNotification('Erro ao adicionar transação.', 'error')
@@ -660,7 +669,7 @@ export const TransactionsProvider = ({ children }) => {
           })
         }
 
-        preparedItems.forEach(checkBudgetAlert)
+        checkBudgetAlert(preparedItems, transactionIds)
         showNotification(
           preparedItems[0]?.isInstallment
             ? `${preparedItems.length} parcelas criadas!`
@@ -701,7 +710,7 @@ export const TransactionsProvider = ({ children }) => {
           })
         }
 
-        preparedItems.forEach(checkBudgetAlert)
+        checkBudgetAlert(preparedItems, transactionIds)
         showNotification(
           `${preparedItems.length} ${preparedItems.length === 1 ? 'transação importada' : 'transações importadas'}!`,
         )

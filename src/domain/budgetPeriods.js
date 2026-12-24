@@ -40,6 +40,9 @@ export function getBudgetForMonth(
   return latest
 }
 
+export const getBudgetTransactionMonth = (transaction) =>
+  getTransactionLedgerDate(transaction).slice(0, 7)
+
 export function getBudgetTransactions(transactions = [], categoryId, monthKey) {
   return transactions.filter(
     (transaction) =>
