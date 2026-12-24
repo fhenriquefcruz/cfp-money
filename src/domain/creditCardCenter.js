@@ -78,6 +78,8 @@ export function isStructuredCreditTransaction(transaction = {}) {
     transaction.type === 'expense' &&
     !transaction.isSavings &&
     transaction.cardId &&
+    // Etapa 1.4: parcela com pagamento próprio não pertence a uma fatura.
+    transaction.cardMode !== 'direct' &&
     transaction.paymentStatus !== 'cancelled',
   )
 }
@@ -138,6 +140,7 @@ function reconcileCardTransaction(transaction, creditCards) {
   if (
     transaction.type !== 'expense' ||
     transaction.isSavings ||
+    transaction.cardMode === 'direct' ||
     transaction.paymentStatus === 'cancelled'
   ) {
     return transaction

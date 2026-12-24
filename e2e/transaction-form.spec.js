@@ -28,7 +28,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
   await page.getByRole('button', { name: 'Adicionar nova transação' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await expect(dialog.getByLabel('Pagamento', { exact: true })).toHaveValue('credit_card')
-  await expect(dialog.getByLabel('Primeiro vencimento (opcional)', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('Data de pagamento (opcional)', { exact: true })).toBeVisible()
 })
 
 test('cartão pode ser identificado no próprio lançamento sem abrir outro menu', async ({
@@ -44,7 +44,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
   await expect(dialog.getByLabel('Fecha dia')).toBeVisible()
   await expect(dialog.getByLabel('Vence dia')).toBeVisible()
-  await expect(dialog.getByLabel('Primeiro vencimento (opcional)', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('Data de pagamento (opcional)', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 })

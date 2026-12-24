@@ -36,7 +36,7 @@ import { buildMoneyAssistantResponse } from '../domain/moneyAssistant'
 import { buildMoneyPersonalizationProfile } from '../domain/moneyPersonalization'
 import { buildMoneyTransactionDraft } from '../domain/moneyTransactionDraft'
 import { buildMoneyCreditDraft } from '../domain/moneyCreditDraft'
-import { buildCreditTransaction, buildInstallmentTransactions } from '../domain/creditCards'
+import { buildCardInstallments } from '../domain/cardInstallments'
 import { formatCurrency } from '../utils'
 import { Card, Button, Modal } from './ui'
 import MoneySettingsCard from './MoneySettingsCard'
@@ -65,7 +65,7 @@ const MONEY_CAPABILITIES = [
   {
     icon: CreditCard,
     title: 'Cartões e parcelas',
-    description: 'Calcula a primeira fatura e distribui parcelas pelos vencimentos.',
+    description: 'Sugere o primeiro pagamento e distribui as parcelas pelos meses.',
   },
   {
     icon: ShieldCheck,
@@ -389,31 +389,18 @@ function MoneyContent() {
 
     setIsMutating(true)
     try {
-      let transactionIds
-      let createdTransactions
-
-      if (Number(draft.installments) > 1) {
-        createdTransactions = buildInstallmentTransactions({
-          baseData,
-          totalAmount: draft.amount,
-          installments: draft.installments,
-          purchaseDate: draft.purchaseDate,
-          firstDueDate: draft.firstDueDate,
-          card: selectedCard,
-        })
-        transactionIds = await addTransactionBatch(createdTransactions)
-      } else {
-        const transaction = buildCreditTransaction({
-          baseData,
-          totalAmount: draft.amount,
-          purchaseDate: draft.purchaseDate,
-          firstDueDate: draft.firstDueDate,
-          card: selectedCard,
-        })
-        const transactionId = await createTransaction(transaction)
-        transactionIds = [transactionId]
-        createdTransactions = [transaction]
-      }
+      const createdTransactions = buildCardInstallments({
+        baseData,
+        totalAmount: draft.amount,
+        installments: draft.installments,
+        purchaseDate: draft.purchaseDate,
+        firstDueDate: draft.firstDueDate,
+        card: selectedCard,
+      })
+      const transactionIds =
+        createdTransactions.length > 1
+          ? await addTransactionBatch(createdTransactions)
+          : [await createTransaction(createdTransactions[0])]
 
       updateAssistantMessage(messageId, {
         type: 'credit_transaction_created',

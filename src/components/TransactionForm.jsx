@@ -25,6 +25,7 @@ import {
 import { Modal, Button, Input } from './ui'
 import CategoryIcon from './CategoryIcon'
 import QuickCreditCardForm from './QuickCreditCardForm'
+import CardInstallmentsEditor from './CardInstallmentsEditor'
 import { useAuth } from '../contexts/AuthContext'
 import {
   ATTACHMENT_ACCEPT,
@@ -33,13 +34,15 @@ import {
 } from '../services/transactionAttachments'
 import { PAYMENT_METHODS } from '../utils'
 import { format, addMonths } from 'date-fns'
+import { buildCreditTransaction, splitInstallmentAmounts } from '../domain/creditCards'
 import {
-  buildCreditTransaction,
-  buildInstallmentTransactions,
-  calculateInvoiceSchedule,
-  splitInstallmentAmounts,
-} from '../domain/creditCards'
+  DIRECT_CARD_MODE,
+  buildCardInstallments,
+  findInvalidInstallment,
+  previewCardInstallments,
+} from '../domain/cardInstallments'
 import { reviewTransactionCategory } from '../domain/categoryReview'
+import { formatTransactionIsoDate } from '../domain/transactionDates'
 import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
 import { useAccounts } from '../contexts/AccountsContext'
 import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
@@ -58,32 +61,6 @@ function maskCurrency(raw) {
 function parseCurrency(masked) {
   if (!masked) return 0
   return parseFloat(String(masked).replace(/\./g, '').replace(',', '.')) || 0
-}
-
-function formatInstallmentDistribution(maskedAmount, rawInstallments) {
-  try {
-    const amounts = splitInstallmentAmounts(
-      parseCurrency(maskedAmount),
-      parseInt(rawInstallments || 1),
-    )
-    const groups = []
-
-    amounts.forEach((amount) => {
-      const cents = Math.round(amount * 100)
-      const previous = groups[groups.length - 1]
-      if (previous?.cents === cents) {
-        previous.count += 1
-      } else {
-        groups.push({ cents, count: 1 })
-      }
-    })
-
-    return groups
-      .map((group) => `${group.count}× R$ ${maskCurrency(String(group.cents))}`)
-      .join(' + ')
-  } catch {
-    return ''
-  }
 }
 
 function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00', required }) {
@@ -148,6 +125,18 @@ function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00'
   )
 }
 
+// Mudar a compra refaz a sugestão das parcelas.
+const INSTALLMENT_SOURCE_FIELDS = new Set([
+  'txType',
+  'amount',
+  'date',
+  'dueDate',
+  'paymentMethod',
+  'cardId',
+  'isInstallment',
+  'installments',
+])
+
 // Tipos de lançamento
 const TX_TYPES = [
   { id: 'expense', label: 'Despesa', icon: <ArrowDownCircle size={15} />, color: 'danger' },
@@ -206,7 +195,13 @@ export default function TransactionForm({
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [quickCardOpen, setQuickCardOpen] = useState(false)
+  const [installmentEdits, setInstallmentEdits] = useState({})
   const isEditing = !!transaction
+  // Compras anteriores à etapa 1.4 continuam na fatura em que já estão.
+  const keepsInvoice =
+    isEditing &&
+    transaction.cardMode !== DIRECT_CARD_MODE &&
+    Boolean(transaction.cardId || transaction.paymentMethod === 'credit_card')
 
   useEffect(() => {
     setAccountId(transaction?.accountId || '')
@@ -255,6 +250,7 @@ export default function TransactionForm({
     setErrors({})
     setAttachmentFiles([])
     setQuickCardOpen(false)
+    setInstallmentEdits({})
   }, [
     transaction,
     isOpen,
@@ -293,7 +289,8 @@ export default function TransactionForm({
         if (field === 'cardId' && value !== f.cardId) next.dueDate = ''
         return next
       })
-      setErrors((e) => ({ ...e, [field]: '' }))
+      if (INSTALLMENT_SOURCE_FIELDS.has(field)) setInstallmentEdits({})
+      setErrors((e) => ({ ...e, [field]: '', installmentItems: '' }))
     },
     [],
   )
@@ -342,6 +339,13 @@ export default function TransactionForm({
       errs.dueDate = 'O vencimento não pode ser anterior à compra'
     if (form.isInstallment && parseInt(form.installments) < 2)
       errs.installments = 'Mínimo 2 parcelas'
+    if (showCreditFields && selectedCreditCard && form.isInstallment && !errs.installments) {
+      if (parseInt(form.installments) > 48) errs.installments = 'Máximo 48 parcelas'
+      else {
+        const invalid = findInvalidInstallment(cardInstallments, form.date)
+        if (invalid) errs.installmentItems = invalid
+      }
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -427,13 +431,21 @@ export default function TransactionForm({
         let editData
 
         if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
-          editData = buildCreditTransaction({
-            baseData,
-            totalAmount: baseAmount,
-            purchaseDate: form.date,
-            firstDueDate: form.dueDate,
-            card: selectedCreditCard,
-          })
+          editData = keepsInvoice
+            ? buildCreditTransaction({
+                baseData,
+                totalAmount: baseAmount,
+                purchaseDate: form.date,
+                firstDueDate: form.dueDate,
+                card: selectedCreditCard,
+              })
+            : buildCardInstallments({
+                baseData,
+                totalAmount: baseAmount,
+                purchaseDate: form.date,
+                firstDueDate: form.dueDate,
+                card: selectedCreditCard,
+              })[0]
         } else {
           editData = {
             ...baseData,
@@ -446,6 +458,7 @@ export default function TransactionForm({
             Object.assign(editData, {
               isCreditPurchase: false,
               cardId: '',
+              cardMode: '',
               invoiceMonth: '',
             })
           }
@@ -457,7 +470,7 @@ export default function TransactionForm({
         const groupId = `${Date.now()}_${Math.random().toString(36).slice(2)}`
 
         if (selectedCreditCard) {
-          const items = buildInstallmentTransactions({
+          const items = buildCardInstallments({
             baseData,
             totalAmount: baseAmount,
             installments: n,
@@ -465,6 +478,7 @@ export default function TransactionForm({
             firstDueDate: form.dueDate,
             card: selectedCreditCard,
             groupId,
+            overrides: installmentEdits,
           })
           const createdIds = await addTransactionBatch(items)
           savedTransactionId = createdIds?.[0] || null
@@ -510,7 +524,7 @@ export default function TransactionForm({
           }
 
           if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
-            return buildCreditTransaction({
+            return buildCardInstallments({
               baseData: recurringData,
               totalAmount: baseAmount,
               purchaseDate: recurringDate,
@@ -518,7 +532,7 @@ export default function TransactionForm({
                 ? format(addMonths(new Date(form.dueDate + 'T00:00:00'), i), 'yyyy-MM-dd')
                 : undefined,
               card: selectedCreditCard,
-            })
+            })[0]
           }
 
           return {
@@ -536,13 +550,13 @@ export default function TransactionForm({
       } else {
         if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
           savedTransactionId = await createTransaction(
-            buildCreditTransaction({
+            buildCardInstallments({
               baseData,
               totalAmount: baseAmount,
               purchaseDate: form.date,
               firstDueDate: form.dueDate,
               card: selectedCreditCard,
-            }),
+            })[0],
           )
         } else {
           savedTransactionId = await createTransaction({
@@ -594,10 +608,17 @@ export default function TransactionForm({
   const showCreditFields = isExpense && form.paymentMethod === 'credit_card'
   const activeCreditCards = creditCards.filter((card) => card.active !== false)
   const selectedCreditCard = creditCards.find((card) => card.id === form.cardId)
-  const invoicePreview =
+  const cardInstallments =
     showCreditFields && selectedCreditCard && form.date
-      ? calculateInvoiceSchedule(form.date, selectedCreditCard, form.dueDate)
-      : null
+      ? previewCardInstallments({
+          totalAmount: parseCurrency(form.amount),
+          installments: form.isInstallment ? form.installments : 1,
+          purchaseDate: form.date,
+          firstDueDate: form.dueDate,
+          card: selectedCreditCard,
+          overrides: form.isInstallment ? installmentEdits : {},
+        })
+      : []
   const showRecurringField = (isIncome || isExpense) && !isEditing
 
   const btnLabel = () => {
@@ -1042,7 +1063,11 @@ export default function TransactionForm({
 
                 <div>
                   <Input
-                    label="Primeiro vencimento (opcional)"
+                    label={
+                      form.isInstallment
+                        ? 'Data do primeiro pagamento (opcional)'
+                        : 'Data de pagamento (opcional)'
+                    }
                     type="date"
                     value={form.dueDate}
                     onChange={update('dueDate')}
@@ -1050,24 +1075,21 @@ export default function TransactionForm({
                     error={errors.dueDate}
                   />
                   <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-                    Se deixar vazio, usamos o vencimento do cartão. As próximas parcelas vencem no
-                    mesmo dia dos meses seguintes.
+                    Se deixar vazio, sugerimos o vencimento do cartão.
                   </p>
                 </div>
 
-                {selectedCreditCard ? (
-                  <div className="rounded-xl border border-[--brand-200] bg-white/50 p-3">
-                    <p className="text-xs font-bold text-[--brand-700]">
-                      {selectedCreditCard.name} · fechamento e vencimento configurados em Faturas
-                    </p>
-                    {invoicePreview && (
-                      <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">
-                        Compra em {form.date.split('-').reverse().join('/')} → primeira fatura com
-                        vencimento em {invoicePreview.dueDate.split('-').reverse().join('/')}.
-                      </p>
-                    )}
-                  </div>
-                ) : null}
+                {cardInstallments.length > 0 && (
+                  <p className="text-xs leading-relaxed text-[--text-secondary]">
+                    {keepsInvoice
+                      ? 'Esta compra continua na fatura em que já estava.'
+                      : `Compra em ${formatTransactionIsoDate(form.date)}, com ${
+                          form.isInstallment ? 'primeiro pagamento' : 'pagamento'
+                        } em ${formatTransactionIsoDate(cardInstallments[0].dueDate)}. ${
+                          form.isInstallment ? 'Cada parcela conta' : 'Conta'
+                        } como despesa no mês da data de pagamento.`}
+                  </p>
+                )}
                 <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
@@ -1096,18 +1118,19 @@ export default function TransactionForm({
                         onChange={update('installments')}
                         error={errors.installments}
                       />
-                      {form.amount && form.installments && (
-                        <div className="p-2 rounded-lg bg-white/60 text-xs text-[--brand-700]">
-                          Distribuição:{' '}
-                          <strong>
-                            {formatInstallmentDistribution(form.amount, form.installments)}
-                          </strong>
-                          <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">
-                            Os centavos são ajustados entre as primeiras parcelas para preservar o
-                            valor total.
-                          </p>
-                        </div>
-                      )}
+                      <CardInstallmentsEditor
+                        items={cardInstallments}
+                        total={parseCurrency(form.amount)}
+                        maskAmount={(amount) => maskCurrency(String(Math.round(amount * 100)))}
+                        onChange={(index, change) => {
+                          setInstallmentEdits((edits) => ({
+                            ...edits,
+                            [index]: { ...edits[index], ...change },
+                          }))
+                          setErrors((current) => ({ ...current, installmentItems: '' }))
+                        }}
+                        error={errors.installmentItems}
+                      />
                     </motion.div>
                   )}
                 </AnimatePresence>

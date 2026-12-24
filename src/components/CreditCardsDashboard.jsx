@@ -12,8 +12,10 @@ import { useCreditCards, useInvoiceEvents, useTransactions } from '../contexts/A
 import { buildCreditCardCenter, monthKeyFromDate, shiftMonthKey } from '../domain/creditCardCenter'
 import { summarizeCardLinks } from '../domain/cardLinkageSummary'
 import { auditLoadedCardInvoices } from '../domain/cardInvoiceReadOnlyAudit'
+import { summarizeCardInstallments } from '../domain/cardInstallments'
 import { formatCurrency, formatDate } from '../utils'
 import { Card } from './ui'
+import CardInstallmentsSection from './CardInstallmentsSection'
 import InvoiceLifecycleModal from './InvoiceLifecycleModal'
 import CreditCardsSettingsCard from './CreditCardsSettingsCard'
 import PremiumGate from './PremiumGate'
@@ -55,11 +57,16 @@ function SummaryCard({ icon: Icon, label, value, helper }) {
   )
 }
 
-function InvoiceCard({ invoice, selected, onSelect }) {
+function InvoiceCard({ invoice, installments, selected, onSelect }) {
   const [statusLabel, statusClass] = STATUS[invoice.status] || STATUS.empty
   const { card, dates, lifecycle } = invoice
   const cardLimit = Math.max(0, Number(card.limit) || 0)
-  const committed = lifecycle.remainingAmount + invoice.futureCommitmentTotal
+  const hasInstallments = installments.total > 0 || installments.futureCount > 0
+  const committed =
+    lifecycle.remainingAmount +
+    invoice.futureCommitmentTotal +
+    installments.remaining +
+    installments.futureRemaining
   const limitUsage = cardLimit ? Math.round((committed / cardLimit) * 100) : 0
   const limitExceeded = committed > cardLimit
 
@@ -119,6 +126,12 @@ function InvoiceCard({ invoice, selected, onSelect }) {
             {formatCurrency(invoice.allTime)}
           </p>
 
+          {installments.total > 0 && (
+            <p className="mt-2 text-xs text-[--text-tertiary]">
+              Parcelas com pagamento próprio neste mês: {formatCurrency(installments.total)}
+            </p>
+          )}
+
           {invoice.futureCommitmentTotal > 0 && (
             <p className="mt-2 text-xs text-[--text-tertiary]">
               Parcelas e compras depois deste mês: {formatCurrency(invoice.futureCommitmentTotal)}
@@ -129,7 +142,7 @@ function InvoiceCard({ invoice, selected, onSelect }) {
             <div className="mt-3">
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-[--text-tertiary]">
-                  Comprometido a partir desta fatura
+                  Comprometido a partir {hasInstallments ? 'deste mês' : 'desta fatura'}
                 </span>
                 <strong
                   className={limitExceeded ? 'text-[--danger-text]' : 'text-[--text-primary]'}
@@ -246,6 +259,16 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
       ? center.selectedTransactions
       : center.selectedTransactions.filter((transaction) => transaction.cardId === selectedCardId)
 
+  const installments = useMemo(
+    () => summarizeCardInstallments(transactions, selectedMonth, selectedCardId),
+    [transactions, selectedMonth, selectedCardId],
+  )
+  const forecast = center.forecast.map((item) => ({
+    ...item,
+    total: item.total + installments.totalFor(item.month),
+  }))
+  const forecastMax = Math.max(1, ...forecast.map((item) => item.total))
+
   const selectedInvoice = selectedCardId === 'all' ? null : visibleInvoices[0]
   const managedInvoice = center.invoices.find((invoice) => invoice.card.id === managingCardId)
 
@@ -254,7 +277,12 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
 
   useEffect(() => {
     if (loadingData || userSelectedMonthRef.current) return
-    if (center.selectedItemCount > 0 || center.selectedTotal > 0 || center.selectedPaidTotal > 0) {
+    if (
+      installments.items.length > 0 ||
+      center.selectedItemCount > 0 ||
+      center.selectedTotal > 0 ||
+      center.selectedPaidTotal > 0
+    ) {
       return
     }
 
@@ -269,6 +297,7 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
     center.selectedItemCount,
     center.selectedPaidTotal,
     center.selectedTotal,
+    installments.items.length,
     loadingData,
     selectedMonth,
   ])
@@ -483,6 +512,13 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
             </div>
           )}
 
+          {(installments.items.length > 0 || installments.futureCount > 0) && (
+            <CardInstallmentsSection
+              summary={installments}
+              monthLabel={center.selectedMonthLabel.toLowerCase()}
+            />
+          )}
+
           <div
             className={`credit-cards-premium__grid grid min-w-0 items-start gap-4 ${visibleTransactions.length > 2 ? 'xl:grid-cols-[minmax(0,0.88fr)_minmax(380px,1.12fr)]' : 'xl:grid-cols-1'}`}
           >
@@ -491,8 +527,8 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
                 <h2 className="text-sm font-black text-[--text-primary]">Próximos compromissos</h2>
 
                 <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-3 2xl:grid-cols-6">
-                  {center.forecast.map((item) => {
-                    const height = Math.max(8, Math.round((item.total / center.forecastMax) * 62))
+                  {forecast.map((item) => {
+                    const height = Math.max(8, Math.round((item.total / forecastMax) * 62))
 
                     return (
                       <button
@@ -536,6 +572,11 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
                     <InvoiceCard
                       key={invoice.card.id}
                       invoice={invoice}
+                      installments={summarizeCardInstallments(
+                        transactions,
+                        selectedMonth,
+                        invoice.card.id,
+                      )}
                       selected={selectedCardId === invoice.card.id}
                       onSelect={() =>
                         setSelectedCardId((current) =>
