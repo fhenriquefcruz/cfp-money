@@ -14,6 +14,7 @@ Contém cadastro, plano, preferências do Money, versões jurídicas aceitas e m
 - `goals`;
 - `budgets`;
 - `accounts` (Fase 1.1);
+- `investments` (Fase 1);
 - demais subcoleções criadas pelo produto.
 
 ### Contas — Fase 1.1
@@ -34,6 +35,20 @@ A exportação Spark inclui contas ativas e arquivadas. O fluxo Spark de exclus�
 é um pedido de atendimento manual; a remoção final das subcoleções deve incluir
 `accounts`, a ser verificada operacionalmente antes de produção. Nenhuma rotina
 privilegiada ou migração de dados é ativada nesta etapa.
+
+### Investimentos — Fase 1
+
+`users/{uid}/investments/{investmentId}`: `schemaVersion` (1), `name`, `kind`
+(lista em `src/domain/investments.js`), `institution`, `investedCents` e
+`currentCents` (inteiros, em centavos), `valuedAt` e `maturityDate` (datas
+`AAAA-MM-DD`; vencimento opcional, `null`), `revision`, `createdAt` e `updatedAt`.
+
+Os valores são declarados pelo usuário, sem consulta a instituições. Aportes e
+resgates atualizam o próprio documento e não criam transações. `revision` impede
+que dois aparelhos, ou a repetição de um envio, apliquem o mesmo movimento duas
+vezes. O isolamento por titular vem da regra geral de `users/{uid}`; o formato é
+validado só pelo cliente até uma regra específica ser publicada. A exportação
+Spark inclui a coleção; a exclusão de conta também deve removê-la.
 
 ## Coleções globais
 

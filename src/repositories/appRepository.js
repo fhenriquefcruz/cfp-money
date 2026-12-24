@@ -31,4 +31,10 @@ export {
 // Carregado só ao confirmar, desfazer ou estornar, fora do JavaScript inicial.
 export const loadPaymentOperations = () => import('../services/paymentOperations')
 
+export {
+  getInvestments,
+  addInvestment,
+  updateInvestment,
+  deleteInvestment,
+} from '../services/investments'
 export { getAccounts, addAccount, updateAccount, archiveAccount } from '../services/accounts'

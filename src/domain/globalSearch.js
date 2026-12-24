@@ -9,6 +9,7 @@ const PAGE_SYNONYMS = {
   '/transactions': 'lançamentos movimentações extrato receitas despesas gastos',
   '/transactions?view=cards': 'cartão de crédito parcelas limite',
   '/savings': 'poupança dinheiro guardado aporte',
+  '/investments': 'aplicações renda fixa ações rentabilidade',
   '/budgets': 'limite de gastos',
   '/goals': 'objetivos',
   '/reports': 'gráficos análise exportar csv pdf',

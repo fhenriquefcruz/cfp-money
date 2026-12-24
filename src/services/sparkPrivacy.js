@@ -41,6 +41,7 @@ const knownCollections = [
   'paymentOperations',
   'paymentReversalClaims',
   'accounts',
+  'investments',
   'goals',
   'budgets',
   'notificationSettings',

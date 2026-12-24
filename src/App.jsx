@@ -33,6 +33,7 @@ const TransactionList = lazy(() => import('./components/TransactionList'))
 const Accounts = lazy(() => import('./components/Accounts'))
 const Categories = lazy(() => import('./components/Categories'))
 const Goals = lazy(() => import('./components/Goals'))
+const Investments = lazy(() => import('./components/Investments'))
 const Savings = lazy(() => import('./components/Savings'))
 const Budgets = lazy(() => import('./components/Budgets'))
 const Reports = lazy(() => import('./components/Reports'))
@@ -91,6 +92,7 @@ const AppRoutes = () => {
                       <Route path="/categories" element={<Categories />} />
                       <Route path="/goals" element={<Goals />} />
                       <Route path="/savings" element={<Savings />} />
+                      <Route path="/investments" element={<Investments />} />
                       <Route path="/budgets" element={<Budgets />} />
                       <Route path="/reports" element={<Reports />} />
                       <Route path="/profile" element={<Profile />} />

@@ -40,6 +40,7 @@ const NAV_GROUPS = [
       { to: '/accounts', icon: Landmark, label: 'Contas' },
       { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
       { to: '/savings', icon: PiggyBank, label: 'Reservas' },
+      { to: '/investments', icon: TrendingUp, label: 'Investimentos' },
     ],
   },
   {
