@@ -130,7 +130,12 @@ const purchaseDateOf = (transaction) =>
 const TX_TYPES = [
   { id: 'expense', label: 'Despesa', icon: <ArrowDownCircle size={15} />, color: 'danger' },
   { id: 'income', label: 'Receita', icon: <ArrowUpCircle size={15} />, color: 'success' },
-  { id: 'savings', label: 'Poupança', icon: <PiggyBank size={15} />, color: 'brand' },
+  {
+    id: 'savings',
+    label: 'Poupança',
+    icon: <PiggyBank size={15} className="shrink-0" />,
+    color: 'brand',
+  },
 ]
 
 const EMPTY_FORM = {
@@ -258,6 +263,9 @@ export default function TransactionForm({
           next.isRecurring = false
           next.isInstallment = false
           next.isCredit = false
+          if (value !== 'expense' && f.paymentMethod === 'credit_card') {
+            Object.assign(next, { paymentMethod: 'pix', cardId: '', cardName: '', dueDate: '' })
+          }
           if (value !== 'savings') {
             next.savingsMovement = 'deposit'
             next.savingsDestination = ''
@@ -736,7 +744,7 @@ export default function TransactionForm({
         {isSavings && (
           <div className="space-y-3 rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3">
             <div className="flex items-center gap-2">
-              <PiggyBank size={14} className="text-[--brand-600]" />
+              <PiggyBank size={14} className="shrink-0 text-[--brand-600]" />
               <div>
                 <p className="text-xs font-bold text-[--brand-700]">Poupança e Reservas</p>
                 <p className="mt-0.5 text-xs leading-relaxed text-[--brand-600]">

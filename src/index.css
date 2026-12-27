@@ -1768,15 +1768,12 @@ textarea {
     flex-wrap: nowrap;
     flex-shrink: 0;
   }
+}
 
-  .transaction-row-actions {
+/* Só esconde as ações quando existe mouse; no tablet elas ficam sempre à vista. */
+@media (min-width: 640px) and (hover: hover) {
+  .transaction-row-refined:not(:hover, :focus-within) .transaction-row-actions {
     opacity: 0;
-    transition: opacity 150ms ease;
-  }
-
-  .transaction-row-refined:hover .transaction-row-actions,
-  .transaction-row-refined:focus-within .transaction-row-actions {
-    opacity: 1;
   }
 }
 

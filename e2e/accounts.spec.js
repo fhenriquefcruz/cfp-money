@@ -79,7 +79,7 @@ test('vincula e desvincula despesa fictícia confirmada', async ({ page }) => {
   await dialog.getByRole('button', { name: /Alimentação/ }).click()
   await dialog.getByLabel('Descrição', { exact: false }).fill('Vínculo fictício E2E')
   await dialog.getByLabel('Conta vinculada (opcional)').selectOption({ label: 'Conta vínculo E2E' })
-  await dialog.getByLabel('Confirmação de realização').selectOption('confirmed')
+  await dialog.getByLabel('Já foi pago?').selectOption('confirmed')
   await dialog.getByRole('button', { name: 'Adicionar', exact: true }).click()
   await page.evaluate(() => {
     location.hash = '/accounts'

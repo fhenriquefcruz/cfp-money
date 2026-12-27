@@ -67,7 +67,7 @@ export default function TransactionAccountFields({
             htmlFor="transaction-settlement"
             className="block text-sm font-medium text-[--text-secondary]"
           >
-            Confirmação de realização
+            {isSavings ? 'Já foi feito?' : isExpense ? 'Já foi pago?' : 'Já foi recebido?'}
           </label>
           <select
             id="transaction-settlement"
