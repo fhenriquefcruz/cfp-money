@@ -83,7 +83,7 @@ describe('PaymentControlCard', () => {
   it('não trata itens desconhecidos como pendência confirmada', () => {
     renderCard()
 
-    expect(screen.getByText(/1.*revisar/i)).toBeInTheDocument()
+    expect(screen.getByText(/1 conta para confirmar/i)).toBeInTheDocument()
     expect(screen.getByText(/3.*pagar/i)).toBeInTheDocument()
   })
 
@@ -93,6 +93,6 @@ describe('PaymentControlCard', () => {
       unknownCount: 0,
     })
 
-    expect(screen.queryByText(/item.*revisar/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/para confirmar/i)).not.toBeInTheDocument()
   })
 })
