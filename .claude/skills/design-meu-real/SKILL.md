@@ -20,6 +20,10 @@ para onde foi o dinheiro.
   altura; nenhum bloco ocupa meia linha sozinho. Meça com `getBoundingClientRect`, não a olho.
 - **Cor tem função:** azul é ação e sobra; vermelho é atraso ou falta. Nada decorativo usa as duas.
   Cor nova entra em `src/styles/tokens.css`, nunca fixa no componente.
+- **Vidro com função:** o visual segue o Liquid Glass: luz de fundo azul e laranja, cartões translúcidos
+  com reflexo na borda. Desfoque só nos comandos que flutuam (barra, menu); cartão usa
+  `aurora-card`, sem desfoque, para não pesar no celular. Campo, janela e formulário são sólidos.
+  Tudo sai de `src/styles/glass.css` e `tokens.css`. Texto sobre vidro usa `--*-text`, nunca `--*-icon`.
 - **Uma ideia por bloco:** prefira lista a cartão dentro de cartão. Texto de ajuda só onde há dúvida real.
 - **Não mostre aviso vazio:** com zero itens, o aviso não aparece.
 - **Celular primeiro:** funcione em 320 px sem rolagem lateral; toque de 44 px; campo com letra de
@@ -38,7 +42,7 @@ outro mês, o aviso diz qual.
 
 1. Capture em 320, 390, 820 e 1440 px, claro e escuro, e **olhe** as imagens.
 2. Teste com lista vazia, nome longo e valor de seis dígitos.
-3. Rode `npm run test:a11y` e `npm run test:visual`.
+3. Rode `npm run test:a11y` (inclui o contraste medido nos pixels, `contrast.spec.js`) e `npm run test:visual`.
 4. Mudou de propósito? Atualize só as referências afetadas e declare cada uma no pull request.
    As referências são geradas no Linux do CI; fontes de outra máquina dão diferenças falsas.
 5. Chame o agente `designer` e trate os apontamentos antes de publicar.

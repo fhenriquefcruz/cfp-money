@@ -40,7 +40,7 @@ import TransactionAttachmentManager from './TransactionAttachmentManager'
 import TransactionSeriesModal from './TransactionSeriesModal'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
 import TransactionSavedViews from './TransactionSavedViews'
-import CategoryCompositionVisual from './CategoryCompositionVisual'
+import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import CategoryIcon from './CategoryIcon'
 import {
@@ -212,7 +212,7 @@ function TransactionMobileAction({ onNew }) {
     <button
       type="button"
       onClick={onNew}
-      className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] text-[--on-primary] shadow-lg transition-all hover:bg-[--brand-700] active:scale-95 lg:hidden"
+      className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] text-[--on-primary] glass-action transition-all hover:bg-[--brand-700] active:scale-95 lg:hidden"
       aria-label="Adicionar nova transação"
     >
       <Plus size={24} />
@@ -1218,7 +1218,7 @@ export default function TransactionList() {
 
       <TransactionViewSwitcher invoiceView={false} onChange={changeView} />
 
-      <div className="rounded-3xl border border-[--border-default] bg-[--bg-surface] p-3 sm:p-4">
+      <div className="aurora-card rounded-3xl p-3 sm:p-4">
         {visibleMonthKey ? (
           <div className="flex items-center justify-between gap-3">
             <button
@@ -1299,103 +1299,23 @@ export default function TransactionList() {
             Importadas: {lastImportIds.length}{' '}
             {lastImportIds.length === 1 ? 'transação' : 'transações'}.
           </p>
-          <Button variant="ghost" size="xs" onClick={handleUndoImport}>
+          <Button variant="ghost" size="sm" onClick={handleUndoImport}>
             Desfazer importação
           </Button>
         </div>
       )}
 
-      {/* Cards de resumo */}
-      <div className="operational-summary-grid grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[
-          {
-            label: 'Receitas',
-            value: summary.income,
-            color: 'var(--success-icon)',
-            icon: <TrendingUp size={13} />,
-          },
-          {
-            label: 'Despesas',
-            value: summary.expenses,
-            color: 'var(--danger-icon)',
-            icon: <TrendingDown size={13} />,
-          },
-          {
-            label: 'Resultado',
-            value: summary.balance,
-            color: summary.balance >= 0 ? 'var(--brand-600)' : 'var(--danger-icon)',
-            icon: <ArrowLeftRight size={13} />,
-          },
-          {
-            label: 'Poupado no período',
-            value: summary.savings,
-            color: 'var(--brand-600)',
-            icon: <PiggyBank size={13} />,
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="operational-summary-card flex min-w-0 items-center gap-2 rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3"
-          >
-            <div
-              className="w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: s.color + '18', color: s.color }}
-            >
-              {s.icon}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-[--text-tertiary] leading-none mb-0.5">{s.label}</p>
-              <p
-                className="break-words text-xs font-black tabular-nums [overflow-wrap:anywhere] min-[390px]:text-sm"
-                style={{ color: s.color }}
-              >
-                {formatCurrency(s.value)}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
+      <TransactionSummary summary={summary} />
 
       {expenseComposition.length > 0 && (
-        <section
-          aria-label="Composição dos gastos filtrados"
-          className="category-composition-panel rounded-3xl border border-[--border-default] bg-[--bg-surface] p-4 sm:p-5"
-        >
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-[--text-brand]">
-                Leitura do período
-              </p>
-              <h2 className="mt-1 text-base font-black text-[--text-primary]">
-                Onde estão os gastos
-              </h2>
-              <p className="mt-1 text-xs text-[--text-tertiary]">
-                Atualizado pelos filtros selecionados. Selecione uma categoria para ver seus
-                lançamentos.
-              </p>
-            </div>
-            {catFilter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCatFilter('all')
-                  setPage(1)
-                }}
-                className="min-h-9 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
-              >
-                Todas as categorias
-              </button>
-            )}
-          </div>
-          <CategoryCompositionVisual
-            items={expenseComposition}
-            selectedCategoryId={catFilter}
-            onSelect={(categoryId) => {
-              setCatFilter(categoryId)
-              setPage(1)
-            }}
-          />
-        </section>
+        <SpendingByCategory
+          items={expenseComposition}
+          selectedCategoryId={catFilter}
+          onSelect={(categoryId) => {
+            setCatFilter(categoryId)
+            setPage(1)
+          }}
+        />
       )}
 
       {categoryReviewQueue.length > 0 && (
@@ -1794,7 +1714,7 @@ export default function TransactionList() {
       </p>
 
       {/* Lista agrupada por data */}
-      <div className="transaction-list-surface overflow-hidden rounded-2xl border border-[--border-default] bg-[--bg-surface]">
+      <div className="aurora-card aurora-card--elevated transaction-list-surface overflow-hidden rounded-3xl">
         {filtered.length === 0 ? (
           <div className="p-8">
             <EmptyState

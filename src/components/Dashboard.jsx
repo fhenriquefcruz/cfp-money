@@ -141,10 +141,10 @@ const TxItem = ({ tx, categories }) => {
           tx.isSavings
             ? tx.savingsMovement === 'withdrawal'
               ? 'text-[--danger-text]'
-              : 'text-[--brand-500]'
+              : 'text-[--text-brand]'
             : isIncome
-              ? 'text-[--success-icon]'
-              : 'text-[--danger-icon]'
+              ? 'text-[--success-text]'
+              : 'text-[--danger-text]'
         }`}
       >
         {tx.isSavings ? (tx.savingsMovement === 'withdrawal' ? '−' : '+') : isIncome ? '+' : '−'}
@@ -938,7 +938,7 @@ export default function Dashboard() {
               <div className="text-center py-4">
                 <p className="text-xs text-[--text-tertiary] mb-2">Nenhuma meta</p>
                 <Link to="/goals">
-                  <Button variant="ghost" size="xs" icon={<Plus />}>
+                  <Button variant="ghost" size="sm" icon={<Plus />}>
                     Criar meta
                   </Button>
                 </Link>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, prepareE2EPage } from './support'
+import { expectNoHorizontalOverflow, prepareE2EPage, newTransactionButton } from './support'
 
 test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', async ({ page }) => {
   await prepareE2EPage(page, '/dashboard')
@@ -73,10 +73,7 @@ test('vincula e desvincula despesa fictícia confirmada', async ({ page }) => {
   await page.evaluate(() => {
     location.hash = '/transactions'
   })
-  const mobile = page.getByRole('button', { name: 'Adicionar nova transação' })
-  const desktop = page.getByRole('button', { name: 'Nova transação', exact: true })
-  await expect(mobile.or(desktop).first()).toBeVisible()
-  await ((await mobile.isVisible()) ? mobile : desktop).click()
+  await (await newTransactionButton(page)).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await dialog.getByLabel(/Valor/).fill('1000')
   await dialog.getByRole('button', { name: /Alimentação/ }).click()

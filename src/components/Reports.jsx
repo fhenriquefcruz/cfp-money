@@ -66,10 +66,10 @@ const ChartTooltip = ({ active, payload, label }) => {
 
 function KPI({ label, value, sub, color, icon, tooltip }) {
   return (
-    <div className="report-kpi flex min-w-0 items-center gap-3 rounded-2xl border border-[--border-default] bg-[--bg-surface] p-4">
+    <div className="aurora-card report-kpi flex min-w-0 items-center gap-3 rounded-3xl p-4">
       <div
         className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
-        style={{ background: color + '18', color }}
+        style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
       >
         {icon}
       </div>
@@ -86,14 +86,11 @@ function KPI({ label, value, sub, color, icon, tooltip }) {
 }
 
 function SavingRateBadge({ rate, period }) {
-  const color = rate >= 20 ? '#10b981' : rate >= 10 ? '#f59e0b' : '#ef4444'
+  const color = `var(--${rate >= 20 ? 'success' : rate >= 10 ? 'warning' : 'danger'}-text)`
   const label = rate >= 20 ? 'Ótimo' : rate >= 10 ? 'Razoável' : 'Atenção'
   const RateIcon = rate >= 20 ? TrendingUp : AlertTriangle
   return (
-    <div
-      className="reports-saving-rate flex min-w-0 items-center gap-2 rounded-2xl border p-3 sm:p-4"
-      style={{ background: color + '10', borderColor: color + '30' }}
-    >
+    <div className="aurora-card reports-saving-rate flex min-w-0 items-center gap-2 rounded-3xl p-3 sm:p-4">
       <div className="flex-1">
         <p className="text-xs font-bold text-[--text-primary]">Taxa de poupança · {period} meses</p>
         <p className="text-xs font-bold" style={{ color }}>
@@ -313,28 +310,28 @@ function ReportsContent() {
             <KPI
               label="Receitas"
               value={formatCurrency(periodTotals.income)}
-              color="#10b981"
+              color="var(--success-icon)"
               icon={<TrendingUp size={16} />}
               tooltip="Total de entradas no período."
             />
             <KPI
               label="Despesas"
               value={formatCurrency(periodTotals.expenses)}
-              color="#ef4444"
+              color="var(--danger-icon)"
               icon={<TrendingDown size={16} />}
               tooltip="Total de saídas no período."
             />
             <KPI
               label="Resultado"
               value={formatCurrency(periodTotals.balance)}
-              color={periodTotals.balance >= 0 ? '#c49d6b' : '#ef4444'}
+              color={periodTotals.balance >= 0 ? 'var(--brand-500)' : 'var(--danger-icon)'}
               icon={<ArrowLeftRight size={16} />}
               tooltip="Receitas menos despesas."
             />
             <KPI
               label="Poupado no período"
               value={formatCurrency(periodTotals.savings)}
-              color="#c49d6b"
+              color="var(--brand-500)"
               icon={<PiggyBank size={16} />}
               tooltip="Aportes menos retiradas de Poupança no período."
             />
@@ -392,9 +389,24 @@ function ReportsContent() {
                       tickFormatter={(v) => formatCurrency(v, { compact: true })}
                     />
                     <Tooltip content={<ChartTooltip />} />
-                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 11 }} />
-                    <Bar dataKey="income" name="Receitas" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="expenses" name="Despesas" fill="#ef4444" radius={[4, 4, 0, 0]} />
+                    <Legend
+                      iconType="circle"
+                      iconSize={8}
+                      wrapperStyle={{ fontSize: 12 }}
+                      formatter={(name) => <span className="text-[--text-secondary]">{name}</span>}
+                    />
+                    <Bar
+                      dataKey="income"
+                      name="Receitas"
+                      fill="var(--success-icon)"
+                      radius={[4, 4, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="expenses"
+                      name="Despesas"
+                      fill="var(--danger-icon)"
+                      radius={[4, 4, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </Card>
@@ -408,8 +420,8 @@ function ReportsContent() {
                   <AreaChart data={monthlyData} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                     <defs>
                       <linearGradient id="balG" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#c49d6b" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="#c49d6b" stopOpacity={0} />
+                        <stop offset="5%" stopColor="var(--brand-500)" stopOpacity={0.2} />
+                        <stop offset="95%" stopColor="var(--brand-500)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid
@@ -435,10 +447,10 @@ function ReportsContent() {
                       type="monotone"
                       dataKey="balance"
                       name="Resultado"
-                      stroke="#c49d6b"
+                      stroke="var(--brand-500)"
                       strokeWidth={2.5}
                       fill="url(#balG)"
-                      dot={{ r: 4, fill: '#c49d6b' }}
+                      dot={{ r: 4, fill: 'var(--brand-500)' }}
                       activeDot={{ r: 6 }}
                     />
                   </AreaChart>
@@ -452,7 +464,7 @@ function ReportsContent() {
                     Gasto médio mensal{' '}
                     <InfoTooltip text="Média de despesas por mês no período." size={11} />
                   </p>
-                  <p className="text-xl font-black text-[--danger-icon]">
+                  <p className="text-xl font-black text-[--danger-text]">
                     {formatCurrency(periodTotals.avg)}
                   </p>
                   <p className="text-xs text-[--text-tertiary] mt-0.5">por mês</p>
@@ -465,7 +477,7 @@ function ReportsContent() {
                       size={11}
                     />
                   </p>
-                  <p className="text-xl font-black text-[--brand-500]">
+                  <p className="text-xl font-black text-[--text-brand]">
                     {formatCurrency(periodTotals.savings / period)}
                   </p>
                   <p className="text-xs text-[--text-tertiary] mt-0.5">em média</p>
@@ -629,7 +641,12 @@ function ReportsContent() {
                           tickFormatter={(v) => formatCurrency(v, { compact: true })}
                         />
                         <Tooltip content={<ChartTooltip />} />
-                        <Bar dataKey="value" name="Poupança" fill="#c49d6b" radius={[4, 4, 0, 0]} />
+                        <Bar
+                          dataKey="value"
+                          name="Poupança"
+                          fill="var(--brand-500)"
+                          radius={[4, 4, 0, 0]}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
 

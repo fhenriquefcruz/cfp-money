@@ -1,8 +1,7 @@
 @import './styles/tokens.css';
 @import './styles/global.css';
 @import './styles/login-future.css';
-@import './styles/aurora.css';
-@import './styles/ocean.css';
+@import './styles/glass.css';
 
 @tailwind base;
 @tailwind components;
@@ -143,21 +142,12 @@ body {
 .dashboard-chart-grid .aurora-card {
   min-width: 0;
   overflow: hidden;
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
 }
 
 .dashboard-health-card {
-  border-radius: 22px;
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--bg-elevated) 96%, var(--brand-50) 4%),
-    var(--bg-elevated)
-  );
-}
-
-:root[data-theme='dark'] .dashboard-health-card {
-  background:
-    linear-gradient(145deg, rgba(196, 157, 107, 0.035), transparent 44%), var(--bg-elevated);
+  border-radius: var(--radius-xl);
+  background: var(--aurora-surface);
 }
 
 .dashboard-premium .recharts-responsive-container,
@@ -168,37 +158,20 @@ body {
 .report-kpi {
   position: relative;
   overflow: hidden;
-  box-shadow:
-    0 18px 48px rgba(15, 23, 42, 0.065),
-    inset 0 1px rgba(255, 255, 255, 0.4);
-}
-
-.report-kpi::after {
-  position: absolute;
-  right: -1.5rem;
-  bottom: -2.75rem;
-  width: 6rem;
-  height: 6rem;
-  border-radius: 999px;
-  content: '';
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(196, 157, 107, 0.09), transparent 68%);
+  box-shadow: var(--aurora-shadow-soft);
 }
 
 .reports-premium__header {
   border: 1px solid var(--aurora-border);
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   padding: clamp(1rem, 2.2vw, 1.5rem);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(196, 157, 107, 0.075), transparent 36%),
-    var(--aurora-surface);
+  background: var(--aurora-surface);
   box-shadow: var(--aurora-shadow);
-  backdrop-filter: blur(18px);
 }
 
 .reports-premium__filters {
   border: 1px solid var(--border-subtle);
-  border-radius: 20px;
+  border-radius: var(--radius-xl);
   padding: 0.5rem;
   background: color-mix(in srgb, var(--bg-subtle) 84%, transparent);
 }
@@ -209,35 +182,17 @@ body {
 }
 
 .reports-saving-rate {
-  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.05);
+  box-shadow: var(--aurora-shadow-soft);
 }
 
 .money-premium__hero {
   position: relative;
   isolation: isolate;
-  box-shadow:
-    0 28px 78px rgba(23, 25, 24, 0.24),
-    0 10px 30px rgba(196, 157, 107, 0.07);
-}
-
-.money-premium__hero::after {
-  position: absolute;
-  top: -5rem;
-  right: -4rem;
-  z-index: -1;
-  width: 15rem;
-  height: 15rem;
-  border-radius: 999px;
-  content: '';
-  pointer-events: none;
-  background: radial-gradient(circle, rgba(196, 157, 107, 0.14), transparent 68%);
 }
 
 .money-chat-surface {
-  border-radius: 28px !important;
-  box-shadow:
-    0 28px 74px rgba(15, 23, 42, 0.09),
-    0 8px 24px rgba(93, 66, 42, 0.05);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--aurora-shadow);
 }
 
 .aurora-bottom-nav__label {
@@ -301,7 +256,7 @@ body {
 
   .reports-premium__header {
     display: grid;
-    border-radius: 24px;
+    border-radius: var(--radius-xl);
   }
 
   .reports-premium__filters {
@@ -319,10 +274,6 @@ body {
     width: 100%;
   }
 
-  .reports-premium__tabs {
-    margin-inline: -0.25rem;
-  }
-
   .report-kpi {
     min-height: 6rem;
     align-items: flex-start;
@@ -335,7 +286,7 @@ body {
 
   .money-premium__hero,
   .money-chat-surface {
-    border-radius: 24px !important;
+    border-radius: var(--radius-xl);
   }
 }
 
@@ -374,17 +325,10 @@ body {
 
 .operational-page__header {
   border: 1px solid var(--aurora-border);
-  border-radius: 24px;
+  border-radius: var(--radius-xl);
   padding: clamp(0.9rem, 2vw, 1.25rem);
-  background:
-    radial-gradient(
-      circle at 88% 12%,
-      color-mix(in srgb, var(--brand-400) 13%, transparent),
-      transparent 36%
-    ),
-    var(--aurora-surface);
+  background: var(--aurora-surface);
   box-shadow: var(--aurora-shadow-soft);
-  backdrop-filter: blur(16px);
 }
 
 .operational-card-grid > *,
@@ -399,32 +343,11 @@ body {
   box-shadow: var(--aurora-shadow-soft);
 }
 
-.operational-summary-card::after {
-  position: absolute;
-  right: -1.4rem;
-  bottom: -2.2rem;
-  width: 4.8rem;
-  height: 4.8rem;
-  content: '';
-  pointer-events: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--brand-400) 8%, transparent);
-}
-
 .goals-card-grid .aurora-card,
 .budgets-card-grid .aurora-card {
   min-height: 100%;
-  border-radius: 22px;
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--brand-50) 4%, transparent), transparent 42%),
-    var(--aurora-surface);
+  border-radius: var(--radius-xl);
   box-shadow: var(--aurora-shadow-soft);
-}
-
-:root[data-theme='dark'] .goals-card-grid .aurora-card,
-:root[data-theme='dark'] .budgets-card-grid .aurora-card {
-  background:
-    linear-gradient(145deg, rgba(196, 157, 107, 0.028), transparent 42%), var(--aurora-surface);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -440,9 +363,6 @@ body {
   .budgets-card-grid .aurora-card:hover {
     transform: translateY(-2px);
     border-color: color-mix(in srgb, var(--brand-500) 28%, var(--border-default));
-    box-shadow:
-      0 20px 48px rgba(23, 25, 24, 0.09),
-      0 5px 18px rgba(93, 66, 42, 0.045);
   }
 }
 
@@ -473,7 +393,7 @@ body {
   }
 
   .operational-page__header {
-    border-radius: 22px;
+    border-radius: var(--radius-xl);
     padding: 0.9rem;
   }
 
@@ -597,12 +517,7 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    padding: 0.35rem 0.4rem;
-    border: 1px solid color-mix(in srgb, var(--border-default) 78%, transparent);
-    border-radius: 1rem;
-    background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
-    box-shadow: 0 12px 28px rgb(23 25 24 / 8%);
-    backdrop-filter: blur(18px);
+    padding: 0.6rem 0.85rem;
   }
 
   .dashboard-premium__toolbar > div {
@@ -687,7 +602,7 @@ body {
 
   .money-premium__hero > div > div:last-child {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.45rem;
   }
 
@@ -700,7 +615,7 @@ body {
   }
 
   .money-chat-surface {
-    border-radius: 20px !important;
+    border-radius: var(--radius-xl);
   }
 
   .money-chat-surface > div:first-child {
@@ -1625,11 +1540,11 @@ body {
 }
 
 .transaction-amount[data-kind='income'] {
-  color: var(--success-icon);
+  color: var(--success-text);
 }
 
 .transaction-amount[data-kind='expense'] {
-  color: var(--danger-icon);
+  color: var(--danger-text);
 }
 
 .transaction-amount[data-kind='savings'] {
@@ -2109,7 +2024,7 @@ body {
 
 .dashboard-period-hero__eyebrow {
   gap: 0.4rem;
-  color: rgba(242, 241, 236, 0.68);
+  color: rgba(242, 241, 236, 0.86);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -2146,7 +2061,7 @@ body {
 }
 
 .dashboard-period-hero__comparison {
-  color: rgba(242, 241, 236, 0.56);
+  color: rgba(242, 241, 236, 0.86);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -2164,7 +2079,7 @@ body {
   width: 0.4rem;
   height: 0.4rem;
   border-radius: 999px;
-  background: var(--aurora-gold);
+  background: #ffcb2e;
   content: '';
 }
 
@@ -2192,7 +2107,7 @@ body {
 .dashboard-period-hero__signal-head {
   justify-content: space-between;
   gap: 0.8rem;
-  color: rgba(242, 241, 236, 0.62);
+  color: rgba(242, 241, 236, 0.86);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -2216,7 +2131,7 @@ body {
   display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #90704f, #d6b080);
+  background: linear-gradient(90deg, #ffb340, #ffd27a);
 }
 
 .dashboard-period-hero__track span[data-tone='negative'] {
@@ -2264,9 +2179,7 @@ body {
 
 .dashboard-attention-card {
   padding: clamp(1rem, 1.8vw, 1.3rem);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(196, 157, 107, 0.075), transparent 34%),
-    var(--aurora-surface-elevated);
+  background: var(--aurora-surface);
 }
 
 .dashboard-attention-card__title {
@@ -2781,32 +2694,13 @@ button.category-composition-item[aria-pressed='true'] {
   min-width: 0;
   overflow: hidden;
   border: 1px solid rgba(124, 179, 255, 0.28);
-  border-radius: 28px;
+  border-radius: var(--radius-xl);
   padding: clamp(1.15rem, 2.8vw, 2rem);
   color: white;
-  background:
-    radial-gradient(circle at 89% -22%, rgba(126, 184, 255, 0.4), transparent 39%),
-    radial-gradient(circle at 11% 110%, rgba(28, 138, 225, 0.22), transparent 43%),
-    linear-gradient(118deg, #0b2348, #133a78 68%, #19549d);
+  background: var(--hero);
   box-shadow:
     0 22px 50px rgba(22, 69, 135, 0.16),
     inset 0 1px rgba(255, 255, 255, 0.16);
-}
-
-.transaction-page-intro::after {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: '';
-  opacity: 0.15;
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    112deg,
-    transparent 0 82px,
-    rgba(255, 255, 255, 0.14) 83px,
-    transparent 84px
-  );
-  mask-image: linear-gradient(90deg, transparent 35%, black);
 }
 
 .transaction-page-intro__main,
@@ -2989,7 +2883,7 @@ button.category-composition-item[aria-pressed='true'] {
   .transaction-page-intro {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
-    border-radius: 22px;
+    border-radius: var(--radius-xl);
     padding: 1rem;
   }
   .transaction-page-intro__path {

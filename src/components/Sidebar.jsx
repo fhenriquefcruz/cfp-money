@@ -79,20 +79,14 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
       className={clsx(
         'group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 no-underline transition-all duration-150',
         isActive
-          ? 'bg-[--brand-600] text-[--on-primary] shadow-sm'
+          ? 'font-semibold'
           : 'text-[--text-secondary] hover:bg-[--bg-hover] hover:text-[--text-primary]',
       )}
     >
       <span className="relative flex-shrink-0">
         <Icon size={18} />
         {premium && collapsed && (
-          <Crown
-            size={9}
-            className={clsx(
-              'absolute -right-1.5 -top-1.5',
-              isActive ? 'text-[--on-primary]' : 'text-[--brand-600]',
-            )}
-          />
+          <Crown size={9} className={clsx('absolute -right-1.5 -top-1.5', 'text-[--brand-600]')} />
         )}
       </span>
 
@@ -114,7 +108,7 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
         <span
           className={clsx(
             'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-black uppercase tracking-wide',
-            isActive ? 'bg-black/10 text-[--on-primary]' : 'bg-[--brand-100] text-[--text-brand]',
+            'bg-[--brand-100] text-[--text-brand]',
           )}
         >
           <Crown size={9} />
@@ -418,55 +412,45 @@ export default function Sidebar() {
       <motion.aside
         animate={{ width: collapsed ? 68 : 232 }}
         transition={{ duration: 0.2 }}
-        className="aurora-sidebar sticky top-0 hidden h-screen flex-shrink-0 flex-col overflow-hidden border-r border-[--border-subtle] bg-[--bg-sidebar] lg:flex"
+        className="aurora-sidebar glass-bar sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] flex-shrink-0 flex-col overflow-hidden rounded-[28px] lg:flex"
       >
         {sidebarContent}
       </motion.aside>
 
-      <nav
-        className="aurora-bottom-nav fixed bottom-0 left-0 right-0 z-[70] grid grid-cols-5 items-stretch overflow-x-clip border-t border-[--border-subtle] bg-[--bg-surface]/95 px-1 backdrop-blur-md sm:px-2 lg:hidden"
-        style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 8px)' }}
-      >
+      <nav className="aurora-bottom-nav glass-bar fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 right-2 z-[70] mx-auto grid max-w-xl grid-cols-5 items-stretch rounded-full p-1 lg:hidden">
         {mobilePrimaryItems.map(({ to, icon: Icon, label, premium }) => (
           <NavLink
             key={to}
             to={to}
             className={({ isActive }) =>
               clsx(
-                'flex min-h-14 w-full min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 transition-all duration-150 max-[359px]:-translate-y-0.5 min-[360px]:px-1 sm:px-3',
-                isActive ? 'text-[--brand-600]' : 'text-[--text-tertiary]',
+                'flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-full px-0.5 py-1 transition-colors min-[360px]:px-1 sm:px-3',
+                !isActive && 'text-[--text-primary]',
               )
             }
           >
-            {({ isActive }) => (
-              <>
-                <div
-                  className={clsx(
-                    'relative flex h-8 w-8 items-center justify-center rounded-xl transition-all',
-                    isActive && 'bg-[--brand-100]',
-                  )}
-                >
-                  <Icon size={18} />
-                  {premium && (
-                    <Crown size={9} className="absolute -right-0.5 -top-0.5 text-yellow-500" />
-                  )}
-                </div>
-                <span className="aurora-bottom-nav__label">{label}</span>
-              </>
-            )}
+            <>
+              <div className="relative flex h-7 w-8 items-center justify-center">
+                <Icon size={18} />
+                {premium && (
+                  <Crown size={9} className="absolute -right-0.5 -top-0.5 text-yellow-500" />
+                )}
+              </div>
+              <span className="aurora-bottom-nav__label">{label}</span>
+            </>
           </NavLink>
         ))}
 
         <button
           ref={mobileTriggerRef}
           type="button"
-          className="flex min-h-14 w-full min-w-0 flex-col items-center gap-1 px-0.5 py-2 text-[--text-tertiary] max-[359px]:-translate-y-0.5 min-[360px]:px-1 sm:px-3"
+          className="flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-full px-0.5 py-1 text-[--text-primary] min-[360px]:px-1 sm:px-3"
           onClick={() => setMobileOpen((current) => !current)}
           aria-expanded={mobileOpen}
           aria-controls="mobile-more-menu"
           aria-haspopup="dialog"
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-xl">
+          <div className="flex h-7 w-8 items-center justify-center">
             <Menu size={18} />
           </div>
           <span className="text-xs font-medium">Mais</span>
@@ -506,8 +490,8 @@ export default function Sidebar() {
             aria-modal="true"
             aria-label="Mais opções de navegação"
             tabIndex={-1}
-            className="aurora-mobile-drawer fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-0 top-0 z-[60] flex w-[min(18rem,86vw)] flex-col overflow-hidden bg-[--bg-sidebar] shadow-2xl lg:hidden"
-            initial={{ x: -288 }}
+            className="aurora-mobile-drawer glass-sheet fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] flex w-[min(18rem,86vw)] flex-col overflow-hidden rounded-3xl lg:hidden"
+            initial={{ x: -304 }}
             animate={{ x: 0 }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
           >

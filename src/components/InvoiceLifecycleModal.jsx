@@ -68,7 +68,7 @@ function EventRow({ event, allEvents, invoice, onReverse, loading }) {
         {event.type !== 'manual_close' && (
           <p
             className={`text-xs font-black ${
-              value < 0 ? 'text-[--success-icon]' : 'text-[--text-primary]'
+              value < 0 ? 'text-[--success-text]' : 'text-[--text-primary]'
             }`}
           >
             {value < 0 ? '−' : ''}

@@ -30,7 +30,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
         {!isNaming && (
           <Button
             variant="secondary"
-            size="xs"
+            size="sm"
             icon={<BookmarkPlus size={12} />}
             disabled={!canSave}
             onClick={() => setIsNaming(true)}
@@ -61,7 +61,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button
               variant="secondary"
-              size="xs"
+              size="sm"
               onClick={() => {
                 setName('')
                 setIsNaming(false)
@@ -69,7 +69,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
             >
               Cancelar
             </Button>
-            <Button variant="primary" size="xs" disabled={!name.trim()} onClick={submit}>
+            <Button variant="primary" size="sm" disabled={!name.trim()} onClick={submit}>
               Salvar
             </Button>
           </div>

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from '@playwright/test'
-import { prepareE2EPage } from '../support.js'
+import { prepareE2EPage, newTransactionButton } from '../support.js'
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
@@ -196,10 +196,7 @@ test('modal de nova transação mantém foco contido, fecha com Escape e devolve
 }, testInfo) => {
   await prepareE2EPage(page, '/transactions')
 
-  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
-  const opener = (await mobileOpener.isVisible())
-    ? mobileOpener
-    : page.getByRole('button', { name: 'Nova transação', exact: true })
+  const opener = await newTransactionButton(page)
   await opener.focus()
   await opener.press('Enter')
 

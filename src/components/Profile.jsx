@@ -287,7 +287,7 @@ export default function Profile() {
                   <CheckCircle
                     size={13}
                     className={
-                      status.isPremium ? 'text-[--success-icon]' : 'text-[--text-tertiary]'
+                      status.isPremium ? 'text-[--success-text]' : 'text-[--text-tertiary]'
                     }
                   />
                   <span className="text-xs text-[--text-secondary]">{f}</span>

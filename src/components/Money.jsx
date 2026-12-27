@@ -8,7 +8,6 @@ import {
   FileText,
   ArrowRight,
   Info,
-  CalendarRange,
   Tags,
   BarChart3,
   Crown,
@@ -499,8 +498,8 @@ function MoneyContent() {
   }
 
   return (
-    <div className="money-premium mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 overflow-x-clip pb-24 sm:gap-4 lg:pb-6">
-      <header className="money-premium__hero aurora-card--hero overflow-hidden rounded-[28px] p-4 text-white sm:p-5">
+    <div className="money-premium mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 pb-24 sm:gap-4 lg:pb-6">
+      <header className="money-premium__hero aurora-card--hero overflow-hidden rounded-3xl p-4 text-white sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex min-w-0 items-start gap-3">
             <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner backdrop-blur">
@@ -527,15 +526,11 @@ function MoneyContent() {
               variant="primary"
               size="sm"
               onClick={() => setSettingsOpen(true)}
-              className="w-full font-black shadow-md transition-transform hover:-translate-y-0.5 sm:w-auto"
+              className="w-full sm:w-auto"
             >
               <Settings2 size={14} />
               Preferências do Money
             </Button>
-            <div className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 text-xs font-semibold text-white/90 backdrop-blur sm:w-auto">
-              <ShieldCheck size={14} />
-              Modo seguro
-            </div>
           </div>
         </div>
       </header>
@@ -553,26 +548,9 @@ function MoneyContent() {
             </div>
             <div className="space-y-3 p-4">
               <p className="text-xs leading-relaxed text-[--text-secondary]">
-                Escreva como falaria normalmente. O Money pode consultar seus dados ou preparar um
-                lançamento simples. Antes de salvar, ele apresenta todos os campos para revisão.
+                Escreva como falaria normalmente. Consultas não mudam nada. Um lançamento só é salvo
+                depois que você confere e confirma, e ainda dá para desfazer.
               </p>
-              <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3">
-                <p className="text-xs font-bold text-[--brand-700]">
-                  Seus dados permanecem intactos
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">
-                  Consultas não alteram registros. Novas receitas e despesas só são gravadas após a
-                  confirmação; depois, ainda é possível desfazer o lançamento.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 text-xs font-semibold text-[--text-primary] transition-colors hover:bg-[--bg-hover]"
-              >
-                <CalendarRange size={14} />
-                Configurar ciclo financeiro
-              </button>
             </div>
           </Card>
 

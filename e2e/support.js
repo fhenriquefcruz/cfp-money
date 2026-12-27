@@ -10,6 +10,16 @@ export async function prepareE2EPage(page, route = '/dashboard') {
   await page.waitForTimeout(120)
 }
 
+// O botão muda de nome entre celular e computador; espera a tela carregar antes de escolher.
+export async function newTransactionButton(page) {
+  const button = page
+    .getByRole('button', { name: /^(Adicionar nova transação|Nova transação)$/ })
+    .filter({ visible: true })
+    .first()
+  await expect(button).toBeVisible()
+  return button
+}
+
 export async function goToRoute(page, route, selector) {
   await page.goto(`./#${route}`, { waitUntil: 'domcontentloaded' })
   await expect(page.locator(selector)).toBeVisible()

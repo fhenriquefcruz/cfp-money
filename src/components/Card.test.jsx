@@ -14,5 +14,5 @@ test('Card aceita classes de layout sem perder a estrutura padrão', () => {
   expect(card).toHaveClass('h-full')
   expect(card).toHaveClass('overflow-hidden')
   expect(card).not.toHaveClass('p-4')
-  expect(card).toHaveClass('rounded-2xl')
+  expect(card).toHaveClass('rounded-3xl')
 })

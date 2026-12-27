@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, prepareE2EPage } from './support'
+import { expectNoHorizontalOverflow, prepareE2EPage, newTransactionButton } from './support'
 
 const month = (offset) => {
   const date = new Date()
@@ -9,10 +9,7 @@ const month = (offset) => {
 
 test('compra parcelada vira despesas com valor, data e pagamento próprios', async ({ page }) => {
   await prepareE2EPage(page, '/transactions')
-  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
-  const opener = (await mobileOpener.isVisible())
-    ? mobileOpener
-    : page.getByRole('button', { name: 'Nova transação', exact: true })
+  const opener = await newTransactionButton(page)
   await opener.click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await dialog.locator('#transaction-amount').fill('30000')
@@ -63,12 +60,7 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
 
 test('compra no cartão de outra pessoa aparece no mês em que será paga', async ({ page }) => {
   await prepareE2EPage(page, '/transactions')
-  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
-  await (
-    (await mobileOpener.isVisible())
-      ? mobileOpener
-      : page.getByRole('button', { name: 'Nova transação', exact: true })
-  ).click()
+  await (await newTransactionButton(page)).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await dialog.locator('#transaction-amount').fill('25000')
   await dialog.getByRole('textbox', { name: 'Descrição', exact: true }).fill('Tênis')
