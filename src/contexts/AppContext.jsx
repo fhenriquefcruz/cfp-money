@@ -43,6 +43,7 @@ import {
   transactionsForMonth,
   getFinancialActivityDate,
 } from '../domain/finance'
+import { describeSavedPurchase } from '../domain/transactionDates'
 import { enqueueBudgetNotification } from '../services/notificationService'
 import { E2E_MODE } from '../e2e/runtime'
 import { createE2EAppState } from '../e2e/fixtures'
@@ -82,7 +83,7 @@ export const NotificationsProvider = ({ children }) => {
     setNotifications((current) => [...current, { id, message, kind: type }])
     setTimeout(() => {
       setNotifications((current) => current.filter((notification) => notification.id !== id))
-    }, 4000)
+    }, 6000)
   }, [])
 
   return (
@@ -638,7 +639,8 @@ export const TransactionsProvider = ({ children }) => {
           })
         }
 
-        showNotification('Transação adicionada!')
+        const place = describeSavedPurchase(preparedData)
+        showNotification(place ? `Compra salva! ${place}` : 'Transação adicionada!')
         checkBudgetAlert(preparedData, transactionId)
         return transactionId
       } catch (e) {
@@ -670,10 +672,14 @@ export const TransactionsProvider = ({ children }) => {
         }
 
         checkBudgetAlert(preparedItems, transactionIds)
+        const firstPlace = describeSavedPurchase(preparedItems[0]).replace(
+          'Está',
+          'A primeira está',
+        )
         showNotification(
           preparedItems[0]?.isInstallment
-            ? `${preparedItems.length} parcelas criadas!`
-            : `${preparedItems.length} entradas recorrentes criadas!`,
+            ? `${preparedItems.length} parcelas criadas! ${firstPlace}`.trim()
+            : `${preparedItems.length} entradas recorrentes criadas! ${firstPlace}`.trim(),
         )
         return transactionIds
       } catch (e) {
@@ -765,7 +771,7 @@ export const TransactionsProvider = ({ children }) => {
           }
         }
         checkBudgetAlert({ ...data, id }, id)
-        showNotification('Transação atualizada!')
+        showNotification(`Transação atualizada! ${describeSavedPurchase(data)}`.trim())
       } catch (e) {
         showNotification('Erro ao atualizar transação.', 'error')
         throw e

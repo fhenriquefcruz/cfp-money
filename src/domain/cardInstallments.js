@@ -5,7 +5,7 @@ import { buildInstallmentTransactions, splitInstallmentAmounts } from './creditC
 export const DIRECT_CARD_MODE = 'direct'
 
 export const isDirectCardInstallment = (transaction = {}) =>
-  Boolean(transaction.cardId) && transaction.cardMode === DIRECT_CARD_MODE
+  transaction.cardMode === DIRECT_CARD_MODE
 
 const toCents = (value) => Math.round(Number(value) * 100) || 0
 const sumCents = (items) => items.reduce((total, item) => total + toCents(item.amount), 0)
@@ -44,6 +44,8 @@ export function buildCardInstallments({
     const date = overrides[index]?.dueDate ?? item.dueDate
     return {
       ...without(item, INVOICE_FIELDS),
+      // Cartão sem cadastro: guarda só o nome informado.
+      cardId: item.cardId || '',
       amount: overrides[index]?.amount ?? item.amount,
       date,
       dueDate: date,

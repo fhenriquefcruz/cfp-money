@@ -10,7 +10,8 @@ import {
   canToggleTransactionPayment,
   ensureTransactionPaymentDefaults,
 } from './paymentControl'
-import { getTransactionLedgerDate } from './transactionDates'
+import { summarizeCardLinks } from './cardLinkageSummary'
+import { describeSavedPurchase, getTransactionLedgerDate } from './transactionDates'
 
 const card = { id: 'card', name: 'Cartão', last4: '1234', closingDay: 5, dueDay: 31 }
 const purchase = { totalAmount: 100, purchaseDate: '2026-12-10', card, groupId: 'group' }
@@ -122,4 +123,17 @@ test('resume pagas, pendentes, futuras e canceladas por cartão', () => {
   expect(summary.items.map((item) => item.id)).toEqual(['p2', 'p1'])
   expect(summary.totalFor('2027-03')).toBe(33.33)
   expect(summarizeCardInstallments(transactions, '2027-03').total).toBe(66.66)
+})
+
+test('cartão sem cadastro: conta no mês do pagamento e não vira pendência de vínculo', () => {
+  const [item] = saved({ card: { id: '', name: 'Cartão da Ana' }, firstDueDate: '2027-01-10' })
+  expect(item).toMatchObject({ cardId: '', cardName: 'Cartão da Ana', purchaseDate: '2026-12-10' })
+  expect(getTransactionLedgerDate(item)).toBe('2027-01-10')
+  expect(canToggleTransactionPayment(item)).toBe(true)
+  expect(summarizeCardLinks({ transactions: [item] }).unlinked).toBe(0)
+  expect(summarizeCardInstallments([item], '2027-01').total).toBe(100)
+  expect(
+    buildCreditCardCenter({ transactions: [item], selectedMonth: '2027-01' }).unlinkedPurchaseCount,
+  ).toBe(0)
+  expect(describeSavedPurchase(item)).toBe('Está em janeiro de 2027, com pagamento em 10/01/2027.')
 })

@@ -215,6 +215,7 @@ export function buildCreditCardCenter({
       !transaction.isSavings &&
       transaction.paymentMethod === 'credit_card' &&
       !transaction.cardId &&
+      transaction.cardMode !== 'direct' &&
       transaction.paymentStatus !== 'cancelled',
   )
 

@@ -47,6 +47,10 @@ function toMonthKey(value) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
 }
 
+// Mesmo dia em outro mês; nos meses curtos, usa o último dia e depois volta ao preferido.
+export const shiftDueDate = (value, months, day = asLocalDate(value).getDate()) =>
+  toIsoDate(addMonthsWithDay(value, months, day))
+
 export function normalizeCreditCard(card = {}) {
   return {
     id: card.id || null,

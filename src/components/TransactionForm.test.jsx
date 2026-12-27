@@ -293,21 +293,20 @@ describe('TransactionForm credit card integration', () => {
       target: { value: 'credit_card' },
     })
 
+    fireEvent.click(screen.getByRole('button', { name: 'Cadastrar um cartão meu' }))
     expect(screen.getByText('Identifique este cartão')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Cartão Bike' } })
     fireEvent.change(screen.getByLabelText('Fecha dia'), { target: { value: '24' } })
     fireEvent.change(screen.getByLabelText('Vence dia'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e usar cartão' }))
 
-    await vi.waitFor(() =>
-      expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('bike-card'),
-    )
+    await vi.waitFor(() => expect(screen.getByLabelText('Qual cartão?')).toHaveValue('bike-card'))
     expect(appMocks.createCreditCard).toHaveBeenCalledWith(
       expect.objectContaining({ name: 'Cartão Bike', closingDay: 24, dueDay: 5 }),
     )
 
     expect(screen.getByText(/com pagamento em 05\/01\/2027/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Data de pagamento (opcional)'), {
+    fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
       target: { value: '2026-12-05' },
     })
     expect(screen.getByText(/com pagamento em 05\/12\/2026/)).toBeInTheDocument()
@@ -335,6 +334,193 @@ describe('TransactionForm credit card integration', () => {
     ])
   })
 
+  it('compra no cartão de outra pessoa dispensa cadastro e entra no mês do pagamento', async () => {
+    render(<TransactionForm isOpen onClose={vi.fn()} transaction={null} />)
+    fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '25000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-20' } })
+    fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'credit_card' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(screen.getByText('Informe o dia em que você vai pagar')).toBeInTheDocument()
+    expect(appMocks.createTransaction).not.toHaveBeenCalled()
+
+    fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+      target: { value: '2027-01-10' },
+    })
+    fireEvent.change(screen.getByLabelText('De quem é o cartão? (opcional)'), {
+      target: { value: 'Cartão da Ana' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await vi.waitFor(() => expect(appMocks.createTransaction).toHaveBeenCalledTimes(1))
+    const [saved] = appMocks.createTransaction.mock.calls[0]
+    expect(saved).toMatchObject({
+      amount: 250,
+      date: '2027-01-10',
+      dueDate: '2027-01-10',
+      purchaseDate: '2026-12-20',
+      cardMode: 'direct',
+      cardId: '',
+      cardName: 'Cartão da Ana',
+    })
+    expect(saved).not.toHaveProperty('invoiceMonth')
+  })
+
+  it('escolher o cartão depois não apaga a data de pagamento digitada', () => {
+    appMocks.creditCards = [nubank]
+    render(<TransactionForm isOpen onClose={vi.fn()} transaction={null} />)
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-20' } })
+    fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'credit_card' } })
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+    expect(screen.getByLabelText('Quando você vai pagar?')).toHaveValue('2027-01-01')
+
+    fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+      target: { value: '2027-01-10' },
+    })
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+    expect(screen.getByLabelText('Quando você vai pagar?')).toHaveValue('2027-01-10')
+  })
+
+  it('compra antiga em fatura sai dela ao virar compra sem cartão cadastrado', async () => {
+    appMocks.creditCards = [nubank]
+    render(
+      <TransactionForm
+        isOpen
+        onClose={vi.fn()}
+        transaction={{
+          id: 'old-invoice',
+          type: 'expense',
+          amount: 80,
+          categoryId: 'food',
+          date: '2026-11-01',
+          purchaseDate: '2026-10-20',
+          dueDate: '2026-11-01',
+          invoiceMonth: '2026-11',
+          paymentMethod: 'credit_card',
+          isCreditPurchase: true,
+          cardId: 'nubank',
+        }}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: '' } })
+    fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+      target: { value: '2026-12-05' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+    await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
+    expect(appMocks.editTransaction).toHaveBeenCalledWith(
+      'old-invoice',
+      expect.objectContaining({
+        cardMode: 'direct',
+        cardId: '',
+        invoiceMonth: '',
+        dueDate: '2026-12-05',
+      }),
+    )
+  })
+
+  describe('edição de compras antigas', () => {
+    const legacy = {
+      id: 'legacy',
+      type: 'expense',
+      amount: 80,
+      description: 'Compra',
+      categoryId: 'food',
+      date: '2026-12-07',
+      paymentMethod: 'credit_card',
+    }
+    const edit = (transaction) =>
+      render(<TransactionForm isOpen onClose={vi.fn()} transaction={transaction} />)
+    const save = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+      await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
+      return appMocks.editTransaction.mock.calls[0][1]
+    }
+
+    it('sem cartão: corrigir a descrição não inventa data nem muda o vínculo', async () => {
+      appMocks.creditCards = [nubank]
+      edit(legacy)
+      fireEvent.change(screen.getByRole('textbox', { name: 'Descrição' }), {
+        target: { value: 'Mercado' },
+      })
+      const data = await save()
+      expect(data.description).toBe('Mercado')
+      for (const field of ['cardMode', 'dueDate', 'cardId', 'date', 'isCreditPurchase'])
+        expect(data).not.toHaveProperty(field)
+    })
+
+    it('sem cartão: escolher o cartão preserva a data digitada', async () => {
+      appMocks.creditCards = [nubank]
+      edit(legacy)
+      fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+        target: { value: '2027-01-22' },
+      })
+      fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+      expect(await save()).toMatchObject({
+        cardId: 'nubank',
+        cardMode: 'direct',
+        dueDate: '2027-01-22',
+      })
+    })
+
+    it('cartão excluído: a nova data leva junto o mês da fatura', async () => {
+      edit({
+        ...legacy,
+        cardId: 'gone',
+        cardName: 'Antigo',
+        cardClosingDay: 5,
+        cardDueDay: 12,
+        isCreditPurchase: true,
+        date: '2027-01-12',
+        purchaseDate: '2026-12-07',
+        dueDate: '2027-01-12',
+        invoiceMonth: '2027-01',
+      })
+      expect(screen.getByRole('option', { name: 'Antigo (inativo)' })).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+        target: { value: '2027-02-10' },
+      })
+      expect(await save()).toMatchObject({
+        cardId: 'gone',
+        dueDate: '2027-02-10',
+        invoiceMonth: '2027-02',
+      })
+    })
+
+    it('não oferece parcelar ao editar e limpa o cartão ao trocar para Pix', async () => {
+      edit({
+        ...legacy,
+        cardMode: 'direct',
+        cardId: '',
+        cardName: 'Cartão da Ana',
+        dueDate: '2027-01-10',
+        isCreditPurchase: true,
+      })
+      expect(screen.queryByLabelText('Parcelado')).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'pix' } })
+      expect(await save()).toMatchObject({ cardMode: '', cardName: '', isCreditPurchase: false })
+    })
+  })
+
+  it('recorrência com data sugerida não repete nem pula mês', async () => {
+    appMocks.creditCards = [{ ...nubank, closingDay: 28, dueDay: 5 }]
+    render(<TransactionForm isOpen onClose={vi.fn()} transaction={null} />)
+    fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-01-30' } })
+    fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'credit_card' } })
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+    fireEvent.click(screen.getByRole('button', { name: /Mais opções/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Recorrente|Repetir/i }))
+    const submit = screen.getByRole('button', { name: /Criar \d+ meses/ })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    await vi.waitFor(() => expect(appMocks.addTransactionBatch).toHaveBeenCalledTimes(1))
+    expect(
+      appMocks.addTransactionBatch.mock.calls[0][0].slice(0, 4).map((item) => item.dueDate),
+    ).toEqual(['2027-03-05', '2027-04-05', '2027-05-05', '2027-06-05'])
+  })
+
   it('abre uma nova compra com o cartão já selecionado na visão de faturas', () => {
     appMocks.creditCards = [nubank]
 
@@ -349,7 +535,7 @@ describe('TransactionForm credit card integration', () => {
     )
 
     expect(screen.getByLabelText('Pagamento')).toHaveValue('credit_card')
-    expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('nubank')
+    expect(screen.getByLabelText('Qual cartão?')).toHaveValue('nubank')
   })
 
   it('não solicita dia de fechamento ao criar transação no cartão cadastrado', () => {
@@ -360,12 +546,12 @@ describe('TransactionForm credit card integration', () => {
     fireEvent.change(screen.getByLabelText('Pagamento'), {
       target: { value: 'credit_card' },
     })
-    expect(screen.getByLabelText('Cartão cadastrado')).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Cartão cadastrado'), {
+    expect(screen.getByLabelText('Qual cartão?')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), {
       target: { value: 'nubank' },
     })
     expect(screen.queryByLabelText('Dia de fechamento da fatura')).not.toBeInTheDocument()
-    expect(screen.getByText(/sugerimos o vencimento do cartão/i)).toBeInTheDocument()
+    expect(screen.getByText(/Sugerimos o vencimento do cartão Nubank/)).toBeInTheDocument()
   })
 
   it('estrutura uma transação antiga vinculada ao cartão ao salvar a edição', async () => {
@@ -389,7 +575,7 @@ describe('TransactionForm credit card integration', () => {
       />,
     )
 
-    expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('nubank')
+    expect(screen.getByLabelText('Qual cartão?')).toHaveValue('nubank')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
 
     await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
@@ -417,7 +603,7 @@ describe('TransactionForm credit card integration', () => {
     fireEvent.change(screen.getByLabelText('Pagamento'), {
       target: { value: 'credit_card' },
     })
-    fireEvent.change(screen.getByLabelText('Cartão cadastrado'), {
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), {
       target: { value: 'nubank' },
     })
 
@@ -455,7 +641,7 @@ describe('TransactionForm credit card integration', () => {
     )
     fireEvent.change(screen.getByLabelText(/^Valor/), { target: { value: '30000' } })
     fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
-    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-10' } })
+    fireEvent.change(screen.getByLabelText('Data da compra'), { target: { value: '2026-12-10' } })
     fireEvent.click(screen.getByLabelText('Parcelado'))
     fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })
   }
@@ -525,7 +711,7 @@ describe('TransactionForm credit card integration', () => {
         }}
       />,
     )
-    expect(screen.getByLabelText('Data de pagamento (opcional)')).toHaveValue('2027-01-15')
+    expect(screen.getByLabelText('Quando você vai pagar?')).toHaveValue('2027-01-15')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
     await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
     const [, data] = appMocks.editTransaction.mock.calls[0]
@@ -557,7 +743,7 @@ describe('TransactionForm credit card integration', () => {
     )
 
     expect(screen.getByLabelText('Pagamento')).toHaveValue('credit_card')
-    expect(screen.getByLabelText('Cartão cadastrado')).toHaveValue('nubank')
+    expect(screen.getByLabelText('Qual cartão?')).toHaveValue('nubank')
 
     fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
 

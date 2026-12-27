@@ -11,7 +11,7 @@ test('Faturas em Transações consolida compras vinculadas', async ({ page }) =>
   await expect(page.getByText('Combustível', { exact: true })).toBeVisible()
 
   const summary = page.locator('.credit-cards-summary-grid')
-  await expect(summary.getByText('Total das faturas', { exact: true })).toBeVisible()
+  await expect(summary.getByText('Falta pagar', { exact: true })).toBeVisible()
   await expect(summary).toContainText('904,63')
 
   const invoices = page.locator('.credit-cards-premium__grid')

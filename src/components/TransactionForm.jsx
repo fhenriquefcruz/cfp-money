@@ -1,15 +1,13 @@
 // src/components/TransactionForm.jsx
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   FileText,
   Calendar,
-  CreditCard,
   ArrowUpCircle,
   ArrowDownCircle,
   RefreshCw,
-  Layers,
   PiggyBank,
   ChevronDown,
   Paperclip,
@@ -24,8 +22,7 @@ import {
 } from '../contexts/AppContext'
 import { Modal, Button, Input } from './ui'
 import CategoryIcon from './CategoryIcon'
-import QuickCreditCardForm from './QuickCreditCardForm'
-import CardInstallmentsEditor from './CardInstallmentsEditor'
+import CardPaymentFields from './CardPaymentFields'
 import { useAuth } from '../contexts/AuthContext'
 import {
   ATTACHMENT_ACCEPT,
@@ -34,7 +31,12 @@ import {
 } from '../services/transactionAttachments'
 import { PAYMENT_METHODS } from '../utils'
 import { format, addMonths } from 'date-fns'
-import { buildCreditTransaction, splitInstallmentAmounts } from '../domain/creditCards'
+import {
+  buildCreditTransaction,
+  calculateInvoiceSchedule,
+  shiftDueDate,
+  splitInstallmentAmounts,
+} from '../domain/creditCards'
 import {
   DIRECT_CARD_MODE,
   buildCardInstallments,
@@ -42,26 +44,11 @@ import {
   previewCardInstallments,
 } from '../domain/cardInstallments'
 import { reviewTransactionCategory } from '../domain/categoryReview'
-import { formatTransactionIsoDate } from '../domain/transactionDates'
 import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
 import { useAccounts } from '../contexts/AccountsContext'
 import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
+import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { createPaymentStatusChange } from '../domain/paymentControl'
-
-// ── Máscara monetária ──
-function maskCurrency(raw) {
-  const digits = String(raw).replace(/\D/g, '')
-  if (!digits) return ''
-  const num = parseInt(digits, 10) / 100
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num)
-}
-function parseCurrency(masked) {
-  if (!masked) return 0
-  return parseFloat(String(masked).replace(/\./g, '').replace(',', '.')) || 0
-}
 
 function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00', required }) {
   const generatedId = React.useId()
@@ -129,13 +116,16 @@ function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00'
 const INSTALLMENT_SOURCE_FIELDS = new Set([
   'txType',
   'amount',
-  'date',
   'dueDate',
   'paymentMethod',
-  'cardId',
   'isInstallment',
   'installments',
 ])
+
+const purchaseDateOf = (transaction) =>
+  transaction.isCreditPurchase || transaction.cardId
+    ? transaction.purchaseDate || transaction.originalPurchaseDate || transaction.date
+    : transaction.date
 
 // Tipos de lançamento
 const TX_TYPES = [
@@ -158,6 +148,7 @@ const EMPTY_FORM = {
   savingsInstitution: '',
   goalId: '',
   // Cartão
+  cardName: '',
   isCredit: false,
   cardId: '',
   isInstallment: false,
@@ -192,16 +183,14 @@ export default function TransactionForm({
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const submittingRef = useRef(false)
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
-  const [quickCardOpen, setQuickCardOpen] = useState(false)
   const [installmentEdits, setInstallmentEdits] = useState({})
   const isEditing = !!transaction
   // Compras anteriores à etapa 1.4 continuam na fatura em que já estão.
   const keepsInvoice =
-    isEditing &&
-    transaction.cardMode !== DIRECT_CARD_MODE &&
-    Boolean(transaction.cardId || transaction.paymentMethod === 'credit_card')
+    isEditing && transaction.cardMode !== DIRECT_CARD_MODE && Boolean(transaction.cardId)
 
   useEffect(() => {
     setAccountId(transaction?.accountId || '')
@@ -215,14 +204,12 @@ export default function TransactionForm({
         amount: maskCurrency(String(Math.round(transaction.amount * 100))),
         description: transaction.description || '',
         categoryId: transaction.categoryId || '',
-        date:
-          transaction.isCreditPurchase || transaction.cardId
-            ? transaction.purchaseDate || transaction.originalPurchaseDate || transaction.date
-            : transaction.date,
+        date: purchaseDateOf(transaction),
         dueDate: transaction.dueDate || '',
         paymentMethod: transaction.cardId ? 'credit_card' : transaction.paymentMethod || 'pix',
         isCredit: Boolean(transaction.cardId) || transaction.paymentMethod === 'credit_card',
         cardId: transaction.cardId || '',
+        cardName: transaction.cardId ? '' : transaction.cardName || '',
         notes: transaction.notes || '',
         savingsMovement: transaction.savingsMovement || 'deposit',
         savingsDestination:
@@ -249,7 +236,6 @@ export default function TransactionForm({
     }
     setErrors({})
     setAttachmentFiles([])
-    setQuickCardOpen(false)
     setInstallmentEdits({})
   }, [
     transaction,
@@ -284,9 +270,8 @@ export default function TransactionForm({
           next.isCredit = value === 'credit_card'
           next.isInstallment = false
           if (value !== f.paymentMethod) next.dueDate = ''
-          if (value !== 'credit_card') next.cardId = ''
+          if (value !== 'credit_card') Object.assign(next, { cardId: '', cardName: '' })
         }
-        if (field === 'cardId' && value !== f.cardId) next.dueDate = ''
         return next
       })
       if (INSTALLMENT_SOURCE_FIELDS.has(field)) setInstallmentEdits({})
@@ -298,6 +283,7 @@ export default function TransactionForm({
   const isSavings = form.txType === 'savings'
   const isIncome = form.txType === 'income'
   const isExpense = form.txType === 'expense'
+  const showCreditFields = isExpense && form.paymentMethod === 'credit_card'
   const eligible = canLinkAccount({
     ...transaction,
     type: isSavings ? 'income' : form.txType,
@@ -333,13 +319,13 @@ export default function TransactionForm({
     if (isSavings && !form.savingsDestination.trim())
       errs.savingsDestination = 'Informe onde este dinheiro está guardado'
     if (!form.date) errs.date = 'Data obrigatória'
-    if (isExpense && form.paymentMethod === 'credit_card' && !form.cardId)
-      errs.cardId = 'Selecione o cartão para incluir a compra na fatura'
+    if (showCreditFields && !paymentDate && !keepsUnlinked)
+      errs.dueDate = 'Informe o dia em que você vai pagar'
     if (isExpense && form.dueDate && form.date && form.dueDate < form.date)
-      errs.dueDate = 'O vencimento não pode ser anterior à compra'
+      errs.dueDate = 'O pagamento não pode ser anterior à compra'
     if (form.isInstallment && parseInt(form.installments) < 2)
       errs.installments = 'Mínimo 2 parcelas'
-    if (showCreditFields && selectedCreditCard && form.isInstallment && !errs.installments) {
+    if (showCreditFields && paymentCard && form.isInstallment && !errs.installments) {
       if (parseInt(form.installments) > 48) errs.installments = 'Máximo 48 parcelas'
       else {
         const invalid = findInvalidInstallment(cardInstallments, form.date)
@@ -367,8 +353,15 @@ export default function TransactionForm({
 
   const handleSubmit = async (e) => {
     e?.preventDefault()
-    if (!validate()) return
-    if (!eligible && accountId && transaction?.accountId && canLinkAccount(transaction)) {
+    // Toque duplo: o segundo envio chega antes de o botão bloquear.
+    if (submittingRef.current || !validate()) return
+    if (
+      !eligible &&
+      !showCreditFields &&
+      accountId &&
+      transaction?.accountId &&
+      canLinkAccount(transaction)
+    ) {
       showNotification(
         'Desvincule a conta antes de alterar para uma movimentação incompatível.',
         'error',
@@ -386,6 +379,7 @@ export default function TransactionForm({
       showNotification('Selecione uma conta ativa.', 'error')
       return
     }
+    submittingRef.current = true
     setLoading(true)
 
     const cat = categories.find((c) => c.id === form.categoryId)
@@ -410,7 +404,13 @@ export default function TransactionForm({
       notes: form.notes.trim(),
       isRecurring: form.isRecurring,
       ...(transaction?.accountId || (eligible && accountId)
-        ? { accountId: eligible || accountId === transaction?.accountId ? accountId : '' }
+        ? {
+            // Compra no cartão não sai de conta agora: o vínculo termina ao salvar.
+            accountId:
+              eligible || (!showCreditFields && accountId === transaction?.accountId)
+                ? accountId
+                : '',
+          }
         : {}),
       ...(eligible && !series && settlement !== 'unchanged'
         ? createPaymentStatusChange(settlement === 'confirmed')
@@ -430,22 +430,32 @@ export default function TransactionForm({
       if (isEditing) {
         let editData
 
-        if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
-          editData = keepsInvoice
+        if (keepsUnlinked) {
+          // Sem dado novo de pagamento, a compra antiga continua no mês em que estava.
+          editData = {
+            ...baseData,
+            amount: baseAmount,
+            ...(form.date === purchaseDateOf(transaction) ? {} : { date: form.date }),
+          }
+        } else if (showCreditFields && paymentCard) {
+          editData = staysInInvoice
             ? buildCreditTransaction({
                 baseData,
                 totalAmount: baseAmount,
                 purchaseDate: form.date,
                 firstDueDate: form.dueDate,
-                card: selectedCreditCard,
+                card: paymentCard,
               })
-            : buildCardInstallments({
-                baseData,
-                totalAmount: baseAmount,
-                purchaseDate: form.date,
-                firstDueDate: form.dueDate,
-                card: selectedCreditCard,
-              })[0]
+            : {
+                ...buildCardInstallments({
+                  baseData,
+                  totalAmount: baseAmount,
+                  purchaseDate: form.date,
+                  firstDueDate: form.dueDate,
+                  card: paymentCard,
+                })[0],
+                ...(transaction.invoiceMonth ? { invoiceMonth: '', invoiceClosingDate: '' } : {}),
+              }
         } else {
           editData = {
             ...baseData,
@@ -459,6 +469,8 @@ export default function TransactionForm({
               isCreditPurchase: false,
               cardId: '',
               cardMode: '',
+              cardName: '',
+              cardLast4: '',
               invoiceMonth: '',
             })
           }
@@ -469,14 +481,14 @@ export default function TransactionForm({
         const n = parseInt(form.installments)
         const groupId = `${Date.now()}_${Math.random().toString(36).slice(2)}`
 
-        if (selectedCreditCard) {
+        if (showCreditFields && paymentCard) {
           const items = buildCardInstallments({
             baseData,
             totalAmount: baseAmount,
             installments: n,
             purchaseDate: form.date,
             firstDueDate: form.dueDate,
-            card: selectedCreditCard,
+            card: paymentCard,
             groupId,
             overrides: installmentEdits,
           })
@@ -523,15 +535,17 @@ export default function TransactionForm({
             recurringOf: months,
           }
 
-          if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
+          if (showCreditFields && paymentCard) {
             return buildCardInstallments({
               baseData: recurringData,
               totalAmount: baseAmount,
               purchaseDate: recurringDate,
-              firstDueDate: form.dueDate
-                ? format(addMonths(new Date(form.dueDate + 'T00:00:00'), i), 'yyyy-MM-dd')
-                : undefined,
-              card: selectedCreditCard,
+              firstDueDate: shiftDueDate(
+                paymentDate,
+                i,
+                form.dueDate ? undefined : paymentCard.dueDay,
+              ),
+              card: paymentCard,
             })[0]
           }
 
@@ -548,14 +562,14 @@ export default function TransactionForm({
         const createdIds = await addTransactionBatch(items)
         savedTransactionId = createdIds?.[0] || null
       } else {
-        if (isExpense && form.paymentMethod === 'credit_card' && selectedCreditCard) {
+        if (showCreditFields && paymentCard) {
           savedTransactionId = await createTransaction(
             buildCardInstallments({
               baseData,
               totalAmount: baseAmount,
               purchaseDate: form.date,
               firstDueDate: form.dueDate,
-              card: selectedCreditCard,
+              card: paymentCard,
             })[0],
           )
         } else {
@@ -601,21 +615,57 @@ export default function TransactionForm({
         'error',
       )
     } finally {
+      submittingRef.current = false
       setLoading(false)
     }
   }
 
-  const showCreditFields = isExpense && form.paymentMethod === 'credit_card'
   const activeCreditCards = creditCards.filter((card) => card.active !== false)
-  const selectedCreditCard = creditCards.find((card) => card.id === form.cardId)
+  // Cartão excluído: a compra guarda nome e dias suficientes para continuar editável.
+  const removedCard =
+    form.cardId && form.cardId === transaction?.cardId
+      ? {
+          id: transaction.cardId,
+          name: transaction.cardName || 'Cartão removido',
+          last4: transaction.cardLast4,
+          closingDay: transaction.cardClosingDay,
+          dueDay: transaction.cardDueDay,
+          active: false,
+        }
+      : undefined
+  const selectedCreditCard = creditCards.find((card) => card.id === form.cardId) || removedCard
+  const selectableCards =
+    selectedCreditCard?.active === false
+      ? [...activeCreditCards, selectedCreditCard]
+      : activeCreditCards
+  // Sem cadastro (ex.: cartão de outra pessoa), vale a data de pagamento informada.
+  const paymentCard =
+    selectedCreditCard ||
+    (!form.cardId && form.dueDate ? { id: '', name: form.cardName.trim() } : null)
+  const staysInInvoice = keepsInvoice && Boolean(selectedCreditCard)
+  const paymentDate =
+    form.dueDate ||
+    (showCreditFields && selectedCreditCard?.dueDay && form.date
+      ? calculateInvoiceSchedule(form.date, selectedCreditCard).dueDate
+      : '')
+  // Compra antiga sem cartão nem pagamento informado: só muda se a pessoa preencher.
+  const keepsUnlinked =
+    isEditing &&
+    showCreditFields &&
+    transaction.paymentMethod === 'credit_card' &&
+    transaction.cardMode !== DIRECT_CARD_MODE &&
+    !transaction.cardId &&
+    !form.cardId &&
+    form.dueDate === (transaction.dueDate || '') &&
+    form.cardName === (transaction.cardName || '')
   const cardInstallments =
-    showCreditFields && selectedCreditCard && form.date
+    showCreditFields && paymentCard && form.date
       ? previewCardInstallments({
           totalAmount: parseCurrency(form.amount),
           installments: form.isInstallment ? form.installments : 1,
           purchaseDate: form.date,
           firstDueDate: form.dueDate,
-          card: selectedCreditCard,
+          card: paymentCard,
           overrides: form.isInstallment ? installmentEdits : {},
         })
       : []
@@ -961,7 +1011,7 @@ export default function TransactionForm({
         {/* Data + Pagamento */}
         <div className="transaction-date-payment-grid grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
           <Input
-            label="Data"
+            label={showCreditFields ? 'Data da compra' : 'Data'}
             type="date"
             value={form.date}
             onChange={update('date')}
@@ -997,145 +1047,29 @@ export default function TransactionForm({
         {/* Campos de cartão de crédito */}
         <AnimatePresence>
           {showCreditFields && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="p-3 rounded-xl bg-[--brand-50] border border-[--brand-200] space-y-3">
-                <div className="flex items-center gap-2">
-                  <CreditCard size={13} className="text-[--brand-600]" />
-                  <span className="text-xs font-bold text-[--brand-700]">Cartão de Crédito</span>
-                </div>
-                {activeCreditCards.length > 0 && (
-                  <div>
-                    <label
-                      htmlFor="transaction-credit-card"
-                      className="mb-1.5 block text-sm font-medium text-[--text-secondary]"
-                    >
-                      Cartão cadastrado
-                    </label>
-                    <select
-                      id="transaction-credit-card"
-                      value={form.cardId}
-                      onChange={update('cardId')}
-                      className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 py-3 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
-                    >
-                      <option value="">Selecione um cartão cadastrado</option>
-                      {activeCreditCards.map((card) => (
-                        <option key={card.id} value={card.id}>
-                          {card.name}
-                          {card.last4 ? ` •••• ${card.last4}` : ''}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.cardId && (
-                      <p className="mt-1 text-xs text-[--danger-text]" role="alert">
-                        {errors.cardId}
-                      </p>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => setQuickCardOpen((open) => !open)}
-                      className="mt-2 min-h-10 text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
-                      aria-expanded={quickCardOpen}
-                    >
-                      {quickCardOpen ? 'Cancelar novo cartão' : 'Adicionar outro cartão'}
-                    </button>
-                  </div>
-                )}
-                {creditCardsLoading && (
-                  <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>
-                )}
-                {!creditCardsLoading && (activeCreditCards.length === 0 || quickCardOpen) && (
-                  <QuickCreditCardForm
-                    onCreated={(id) => {
-                      setForm((current) => ({ ...current, cardId: id }))
-                      setErrors((current) => ({ ...current, cardId: '' }))
-                      setQuickCardOpen(false)
-                    }}
-                    onCancel={
-                      activeCreditCards.length > 0 ? () => setQuickCardOpen(false) : undefined
-                    }
-                  />
-                )}
-
-                <div>
-                  <Input
-                    label={
-                      form.isInstallment
-                        ? 'Data do primeiro pagamento (opcional)'
-                        : 'Data de pagamento (opcional)'
-                    }
-                    type="date"
-                    value={form.dueDate}
-                    onChange={update('dueDate')}
-                    icon={<Calendar size={15} />}
-                    error={errors.dueDate}
-                  />
-                  <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-                    Se deixar vazio, sugerimos o vencimento do cartão.
-                  </p>
-                </div>
-
-                {cardInstallments.length > 0 && (
-                  <p className="text-xs leading-relaxed text-[--text-secondary]">
-                    {keepsInvoice
-                      ? 'Esta compra continua na fatura em que já estava.'
-                      : `Compra em ${formatTransactionIsoDate(form.date)}, com ${
-                          form.isInstallment ? 'primeiro pagamento' : 'pagamento'
-                        } em ${formatTransactionIsoDate(cardInstallments[0].dueDate)}. ${
-                          form.isInstallment ? 'Cada parcela conta' : 'Conta'
-                        } como despesa no mês da data de pagamento.`}
-                  </p>
-                )}
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.isInstallment}
-                    onChange={(e) => update('isInstallment')(e.target.checked)}
-                    className="w-4 h-4 rounded accent-[--brand-600]"
-                  />
-                  <Layers size={13} className="text-[--brand-500]" />
-                  <span className="text-sm font-medium text-[--brand-700]">Parcelado</span>
-                </label>
-                <AnimatePresence>
-                  {form.isInstallment && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden space-y-2"
-                    >
-                      <Input
-                        label="Número de parcelas"
-                        type="number"
-                        min="2"
-                        max="48"
-                        placeholder="Ex: 12"
-                        value={form.installments}
-                        onChange={update('installments')}
-                        error={errors.installments}
-                      />
-                      <CardInstallmentsEditor
-                        items={cardInstallments}
-                        total={parseCurrency(form.amount)}
-                        maskAmount={(amount) => maskCurrency(String(Math.round(amount * 100)))}
-                        onChange={(index, change) => {
-                          setInstallmentEdits((edits) => ({
-                            ...edits,
-                            [index]: { ...edits[index], ...change },
-                          }))
-                          setErrors((current) => ({ ...current, installmentItems: '' }))
-                        }}
-                        error={errors.installmentItems}
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </motion.div>
+            <CardPaymentFields
+              form={form}
+              update={update}
+              errors={errors}
+              cards={selectableCards}
+              cardsLoading={creditCardsLoading}
+              selectedCard={selectedCreditCard}
+              paymentDate={paymentDate}
+              installments={cardInstallments}
+              isEditing={isEditing}
+              keepsUnlinked={keepsUnlinked}
+              staysInInvoice={staysInInvoice}
+              onCardCreated={(id) =>
+                setForm((current) => ({ ...current, cardId: id, cardName: '' }))
+              }
+              onInstallmentChange={(index, change) => {
+                setInstallmentEdits((edits) => ({
+                  ...edits,
+                  [index]: { ...edits[index], ...change },
+                }))
+                setErrors((current) => ({ ...current, installmentItems: '' }))
+              }}
+            />
           )}
         </AnimatePresence>
 

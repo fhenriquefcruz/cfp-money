@@ -22,7 +22,11 @@ export default function NotificationStack() {
   const { notifications, dismissNotification } = useNotifications()
 
   return (
-    <div className="fixed top-4 right-4 z-[9998] flex flex-col gap-2 pointer-events-none max-w-sm w-full">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-4 right-4 z-[9998] flex flex-col gap-2 pointer-events-none max-w-sm w-full"
+    >
       <AnimatePresence>
         {notifications.map((n) => (
           <motion.div
@@ -38,6 +42,8 @@ export default function NotificationStack() {
               {n.message}
             </p>
             <button
+              type="button"
+              aria-label="Fechar aviso"
               onClick={() => dismissNotification(n.id)}
               className="flex-shrink-0 text-[--text-tertiary] hover:text-[--text-secondary] transition-colors"
             >
