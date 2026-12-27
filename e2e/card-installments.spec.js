@@ -41,6 +41,24 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
   await expect(section.getByRole('button', { name: /pendente: Bike nova 1\/2/ })).toBeVisible()
   await expect(section).toContainText('R$ 0,00 a pagar')
   await expectNoHorizontalOverflow(page)
+
+  // A segunda parcela passa para um mês depois.
+  await page.evaluate(() => {
+    window.location.hash = '#/transactions'
+  })
+  await page.getByRole('button', { name: 'Ver próximo mês' }).click()
+  await page.getByRole('button', { name: 'Ver próximo mês' }).click()
+  const edit = page.getByRole('button', { name: 'Editar transação Bike nova' })
+  await edit.first().click()
+  const series = page.getByRole('dialog', { name: 'Editar compra parcelada' })
+  await expect(series.getByLabel('Quando você vai pagar?', { exact: true })).toHaveValue(month(2))
+  await series.getByLabel('Quando você vai pagar?', { exact: true }).fill(month(3))
+  await expectNoHorizontalOverflow(page)
+  await series.getByRole('button', { name: 'Aplicar alterações' }).click()
+  await expect(series).toBeHidden()
+  await expect(edit).toHaveCount(0)
+  await page.getByRole('button', { name: 'Ver próximo mês' }).click()
+  await expect(edit.first()).toBeVisible()
 })
 
 test('compra no cartão de outra pessoa aparece no mês em que será paga', async ({ page }) => {

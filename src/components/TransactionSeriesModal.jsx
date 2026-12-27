@@ -14,6 +14,7 @@ import {
   buildSeriesEditPlan,
   getSeriesScopeLabels,
   getSeriesSelection,
+  canMoveSeriesPayment,
   getTransactionSeries,
 } from '../domain/transactionSeries'
 import { Button, Input, Modal } from './ui'
@@ -61,6 +62,7 @@ export default function TransactionSeriesModal({
   const [categoryId, setCategoryId] = useState('')
   const [amount, setAmount] = useState('')
   const [notes, setNotes] = useState('')
+  const [dueDate, setDueDate] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
@@ -100,6 +102,13 @@ export default function TransactionSeriesModal({
     setAmount(maskCurrency(String(Math.round(defaultValue * 100))))
   }, [descriptor?.kind, isOpen, mode, scope, selection?.selectedTotal, transaction?.amount])
 
+  const firstSelected = selection?.selected[0]
+  const movesPayment = canMoveSeriesPayment(firstSelected)
+
+  useEffect(() => {
+    if (isOpen) setDueDate(firstSelected?.dueDate || '')
+  }, [isOpen, scope, firstSelected?.dueDate])
+
   const filteredCategories = useMemo(
     () =>
       categories.filter(
@@ -133,6 +142,7 @@ export default function TransactionSeriesModal({
           amount: parseCurrency(amount),
           description,
           notes,
+          dueDate: movesPayment ? dueDate : '',
           categoryId: selectedCategory?.id || transaction.categoryId || '',
           categoryName: selectedCategory?.name || transaction.categoryName || '',
           categoryColor: selectedCategory?.color || transaction.categoryColor || '',
@@ -147,7 +157,9 @@ export default function TransactionSeriesModal({
   }, [
     amount,
     description,
+    dueDate,
     editing,
+    movesPayment,
     notes,
     scope,
     selectedCategory,
@@ -252,6 +264,26 @@ export default function TransactionSeriesModal({
               onChange={(event) => setDescription(event.target.value)}
               icon={<PencilLine size={15} />}
             />
+
+            {movesPayment && (
+              <div>
+                <Input
+                  label={
+                    selection.selected.length > 1
+                      ? 'Quando paga a primeira selecionada?'
+                      : 'Quando você vai pagar?'
+                  }
+                  type="date"
+                  value={dueDate}
+                  onChange={(event) => setDueDate(event.target.value)}
+                />
+                <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
+                  {selection.selected.length > 1
+                    ? 'As seguintes passam para o mesmo dia nos próximos meses. As já pagas não mudam de data.'
+                    : 'O valor passa a contar no mês deste pagamento.'}
+                </p>
+              </div>
+            )}
 
             <div>
               <label

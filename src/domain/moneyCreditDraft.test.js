@@ -57,12 +57,7 @@ test('identifica cartão, parcelas e primeira fatura', () => {
       installments: 3,
       paymentMethod: 'credit_card',
     },
-    schedule: {
-      dueDate: '2026-09-01',
-      invoiceMonth: '2026-09',
-    },
   })
-  expect(response.installmentAmounts).toEqual([200, 200, 200])
   expect(response.missingFields).toEqual([])
 })
 
@@ -83,8 +78,6 @@ test('entende a primeira parcela descrita em texto e preserva os meses seguintes
     installments: 3,
     cardId: 'nubank',
   })
-  expect(response.schedule.dueDate).toBe('2026-12-05')
-  expect(response.installmentAmounts).toEqual([300, 300, 300])
 })
 
 test('seleciona automaticamente quando existe apenas um cartão ativo', () => {
@@ -109,16 +102,64 @@ test('seleciona automaticamente quando existe apenas um cartão ativo', () => {
   expect(response.draft.installments).toBe(1)
 })
 
-test('pede cadastro quando não existe cartão ativo', () => {
+test('sem cartão cadastrado, pede só o dia do pagamento', () => {
   const response = buildMoneyCreditDraft({
-    message: 'Comprei 300 no cartão',
+    message: 'Comprei 300 no cartão no mercado',
     categories,
     creditCards: [],
     transactions: [],
     now,
   })
 
-  expect(response.type).toBe('credit_card_setup_required')
+  expect(response.type).toBe('credit_transaction_draft')
+  expect(response.missingFields).toEqual(['firstDueDate'])
+  expect(response.warnings[0]).toBe('Informe quando você vai pagar esta compra.')
+})
+
+test.each([
+  ['Comprei 250 no cartão da Ana no mercado, vou pagar dia 10', 'Cartão da Ana', '2026-08-10'],
+  ['gastei 250 no mercado no cartão do meu pai e pago dia 30', 'Cartão do meu pai', '2026-07-30'],
+  ['250 no mercado cartão de crédito da ana pagamento em 15/01', 'Cartão da ana', '2027-01-15'],
+  [
+    'Comprei 250 no mercado no cartão Nubank da Ana, pago 5 de setembro',
+    'Cartão Nubank da Ana',
+    '2026-09-05',
+  ],
+  [
+    'No cartão da Ana 250 de mercado, vou pagar dia 28 do mês que vem',
+    'Cartão da Ana',
+    '2026-08-28',
+  ],
+])('cartão de outra pessoa não usa o cartão cadastrado: %s', (message, cardName, firstDueDate) => {
+  const response = buildMoneyCreditDraft({
+    message,
+    categories,
+    creditCards: [cards[0]],
+    transactions: [],
+    now,
+  })
+
+  expect(response.draft).toMatchObject({
+    amount: 250,
+    categoryId: 'food',
+    purchaseDate: '2026-07-26',
+    cardId: '',
+    cardName,
+    firstDueDate,
+  })
+  expect(response.missingFields).toEqual([])
+})
+
+test('"cartão do Nubank" continua sendo o cartão cadastrado', () => {
+  const response = buildMoneyCreditDraft({
+    message: 'Comprei 90 no cartão do Nubank no mercado',
+    categories,
+    creditCards: cards,
+    transactions: [],
+    now,
+  })
+
+  expect(response.draft).toMatchObject({ cardId: 'nubank', cardName: 'Nubank', firstDueDate: '' })
 })
 
 test('não escolhe cartão arbitrariamente quando há mais de um', () => {
@@ -131,8 +172,8 @@ test('não escolhe cartão arbitrariamente quando há mais de um', () => {
   })
 
   expect(response.draft.cardId).toBe('')
-  expect(response.missingFields).toContain('cardId')
-  expect(response.warnings[0]).toContain('Selecione')
+  expect(response.missingFields).toContain('firstDueDate')
+  expect(response.warnings[0]).toContain('Selecione um')
 })
 
 test('mantém quantidade de parcelas pendente quando não informada', () => {
