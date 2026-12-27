@@ -499,23 +499,22 @@ function MoneyContent() {
 
   return (
     <div className="money-premium mx-auto flex w-full min-w-0 max-w-7xl flex-col gap-3 pb-24 sm:gap-4 lg:pb-6">
-      <header className="money-premium__hero aurora-card--hero overflow-hidden rounded-3xl p-4 text-white sm:p-5">
+      <header className="money-premium__hero operational-page__header">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-white/15 shadow-inner backdrop-blur">
+            <div className="aurora-brand-mark flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl">
               <Bot size={23} />
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-black sm:text-3xl">Money</h1>
+                <h1 className="text-2xl font-black text-[--text-primary]">Money</h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-yellow-300 px-2.5 py-1 text-xs font-black uppercase tracking-wider text-yellow-900">
                   <Crown size={11} />
                   Premium
                 </span>
               </div>
-              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-white/80">
-                Seu assistente financeiro para interpretar gastos, comparar períodos e acessar
-                relatórios usando linguagem natural.
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[--text-tertiary]">
+                Pergunte sobre seus gastos, compare meses e peça relatórios.
               </p>
             </div>
           </div>
@@ -523,7 +522,7 @@ function MoneyContent() {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             <Button
               type="button"
-              variant="primary"
+              variant="secondary"
               size="sm"
               onClick={() => setSettingsOpen(true)}
               className="w-full sm:w-auto"
@@ -669,7 +668,7 @@ function MoneyContent() {
                     if (canSend) sendMessage(input)
                   }
                 }}
-                placeholder="Ex.: Comprei R$ 600 no Nubank em 3 vezes"
+                placeholder="Ex.: Paguei 180 no dentista"
                 className="money-chat-input min-h-11 max-h-28 min-w-0 flex-1 resize-y rounded-xl border border-[--border-default] bg-[--bg-elevated] px-3 py-2.5 text-[15px] leading-snug text-[--text-primary] placeholder:text-[--text-tertiary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] disabled:opacity-60 sm:min-h-12 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm"
               />
               <Button

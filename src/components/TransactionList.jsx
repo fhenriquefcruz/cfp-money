@@ -40,6 +40,11 @@ import TransactionAttachmentManager from './TransactionAttachmentManager'
 import TransactionSeriesModal from './TransactionSeriesModal'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
 import TransactionSavedViews from './TransactionSavedViews'
+import {
+  TransactionMobileAction,
+  TransactionPageHeader,
+  TransactionViewSwitcher,
+} from './TransactionPageHeader'
 import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import CategoryIcon from './CategoryIcon'
@@ -143,81 +148,6 @@ function getCurrentMonthRange() {
     from: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
     to: format(endOfMonth(new Date()), 'yyyy-MM-dd'),
   }
-}
-
-function TransactionViewSwitcher({ invoiceView, onChange }) {
-  return (
-    <div
-      aria-label="Visualização de transações"
-      className="flex gap-2 rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-1"
-    >
-      {[
-        ['transactions', 'Lançamentos'],
-        ['cards', 'Faturas'],
-      ].map(([view, label]) => (
-        <button
-          key={view}
-          type="button"
-          onClick={() => onChange(view)}
-          aria-pressed={invoiceView === (view === 'cards')}
-          className="min-h-10 flex-1 rounded-xl px-3 text-sm font-bold text-[--text-secondary] transition-colors hover:bg-[--bg-hover] aria-pressed:bg-[--bg-surface] aria-pressed:text-[--text-primary] aria-pressed:shadow-sm"
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function TransactionPageIntro({ invoiceView, count, onNew }) {
-  return (
-    <header className="transaction-page-intro">
-      <div className="transaction-page-intro__main">
-        <p className="transaction-page-intro__eyebrow">Seu dinheiro no tempo certo</p>
-        <h1>Transações</h1>
-        <p className="transaction-page-intro__description">
-          {invoiceView
-            ? 'Veja quanto cada cartão reúne neste mês e acompanhe o que falta pagar.'
-            : `${count} ${count === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}. Acompanhe entradas, saídas e parcelas no mês em que vencem.`}
-        </p>
-        <div className="transaction-page-intro__path" aria-label="Etapas da compra no cartão">
-          <span>Compra</span>
-          <span aria-hidden="true">→</span>
-          <span>Parcela mensal</span>
-          <span aria-hidden="true">→</span>
-          <span>Fatura</span>
-        </div>
-      </div>
-      <div className="transaction-page-intro__aside">
-        <p className="transaction-page-intro__aside-label">Como ler esta visão</p>
-        <strong>{invoiceView ? 'O que pagar por cartão' : 'O mês de cada gasto'}</strong>
-        <p>
-          {invoiceView
-            ? 'A fatura soma só as parcelas do período. Pagamentos reduzem o pendente; parcelas futuras aparecem à parte.'
-            : 'Compras no cartão entram no mês em que você paga. Os outros lançamentos seguem a própria data.'}
-        </p>
-      </div>
-      <div className="transaction-page-intro__action">
-        <button type="button" onClick={onNew} className="transaction-page-intro__create">
-          <Plus size={17} />
-          Nova transação
-        </button>
-      </div>
-    </header>
-  )
-}
-
-function TransactionMobileAction({ onNew }) {
-  return (
-    <button
-      type="button"
-      onClick={onNew}
-      className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] text-[--on-primary] glass-action transition-all hover:bg-[--brand-700] active:scale-95 lg:hidden"
-      aria-label="Adicionar nova transação"
-    >
-      <Plus size={24} />
-    </button>
-  )
 }
 
 // Agrupa transações por data
@@ -1152,7 +1082,7 @@ export default function TransactionList() {
         data-tour="transactions"
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
-        <TransactionPageIntro invoiceView count={filtered.length} onNew={handleNew} />
+        <TransactionPageHeader invoiceView onNew={handleNew} />
         <TransactionViewSwitcher invoiceView onChange={changeView} />
         <React.Suspense
           fallback={
@@ -1185,36 +1115,32 @@ export default function TransactionList() {
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <TransactionPageIntro invoiceView={false} count={filtered.length} onNew={handleNew} />
-      {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
-      <div className="hidden items-center justify-end gap-2 sm:flex">
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Upload size={14} />}
-            onClick={() => setImportModal(true)}
-          >
-            Importar
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Download size={14} />}
-            onClick={() => exportToCSV(filtered)}
-          >
-            CSV
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<FileText size={14} />}
-            onClick={() => exportToPDF(filtered, summary)}
-          >
-            PDF
-          </Button>
-        </div>
-      </div>
+      <TransactionPageHeader invoiceView={false} onNew={handleNew}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Upload size={14} />}
+          onClick={() => setImportModal(true)}
+        >
+          Importar
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Download size={14} />}
+          onClick={() => exportToCSV(filtered)}
+        >
+          CSV
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<FileText size={14} />}
+          onClick={() => exportToPDF(filtered, summary)}
+        >
+          PDF
+        </Button>
+      </TransactionPageHeader>
 
       <TransactionViewSwitcher invoiceView={false} onChange={changeView} />
 
@@ -1377,6 +1303,11 @@ export default function TransactionList() {
             )}
           </button>
         </div>
+
+        <p role="status" className="px-1 text-xs text-[--text-tertiary] empty:hidden">
+          {activeFilters > 0 &&
+            `${filtered.length} ${filtered.length === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}`}
+        </p>
 
         {(savedViews.length > 0 || savableFilterCount > 0) && (
           <TransactionSavedViews

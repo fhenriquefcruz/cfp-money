@@ -67,6 +67,8 @@
   /* Borders */
   --border-default: rgb(24 62 140 / 16%);
   --border-subtle: rgb(24 62 140 / 11%);
+  --border-field: #7588a6;
+  --segment-active: #ffffff;
   --border-strong: #a9bfdd;
 
   /* Brand Colors */
@@ -162,6 +164,8 @@
 
   --border-default: rgb(160 195 255 / 20%);
   --border-subtle: rgb(160 195 255 / 13%);
+  --border-field: #6b8bb3;
+  --segment-active: #3f6fae;
   --border-strong: #46668b;
 
   --brand-50: #132c4a;
