@@ -446,6 +446,9 @@ export default function Sidebar() {
           type="button"
           className="flex min-h-14 w-full min-w-0 flex-col items-center justify-center rounded-full px-0.5 py-1 text-[--text-primary] min-[360px]:px-1 sm:px-3"
           onClick={() => setMobileOpen((current) => !current)}
+          aria-current={
+            mobileMoreItems.some(({ to }) => location.pathname === to) ? 'true' : undefined
+          }
           aria-expanded={mobileOpen}
           aria-controls="mobile-more-menu"
           aria-haspopup="dialog"
@@ -478,7 +481,7 @@ export default function Sidebar() {
       {mobileOpen && (
         <>
           <motion.div
-            className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] left-0 right-0 top-0 z-[60] bg-black/50 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-[60] bg-black/50 backdrop-blur-sm lg:hidden"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             onClick={() => setMobileOpen(false)}

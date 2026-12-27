@@ -99,3 +99,21 @@ test('controles de período dos Relatórios permanecem alinhados no mobile', asy
   expect(Math.abs(geometry.monthWidth - geometry.periodWidth)).toBeLessThanOrEqual(2)
   expect(Math.abs(geometry.monthLeft - geometry.periodLeft)).toBeLessThanOrEqual(2)
 })
+
+test('trocar de aba abre a nova tela no topo e marca onde a pessoa está', async ({ page }) => {
+  await prepareE2EPage(page, '/dashboard')
+  const main = page.locator('.aurora-main')
+  const bar = page.locator('.aurora-bottom-nav')
+  await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible()
+  await main.evaluate((element) => element.scrollTo({ top: 1500, behavior: 'instant' }))
+  await bar.getByRole('link', { name: 'Transações' }).click()
+  await expect(page.getByRole('heading', { name: 'Transações', level: 1 })).toBeInViewport()
+  expect(await main.evaluate((element) => element.scrollTop)).toBe(0)
+
+  await bar.getByRole('button', { name: 'Mais', exact: true }).click()
+  await page.getByRole('dialog').getByRole('link', { name: 'Orçamentos' }).click()
+  await expect(bar.getByRole('button', { name: 'Mais', exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+})

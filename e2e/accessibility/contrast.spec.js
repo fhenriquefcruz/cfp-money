@@ -20,13 +20,23 @@ const routes = [
 
 const visibleTexts = () => {
   const found = []
+  const fields = 'input:not([type="checkbox"],[type="radio"],[type="file"],[type="range"]),textarea'
   for (const element of document.querySelectorAll('body *')) {
+    const isField = element.matches(fields)
     const node = [...element.childNodes].find((n) => n.nodeType === 3 && n.data.trim())
-    if (!node || element.closest('[disabled],[aria-disabled="true"],script,style,option,svg'))
-      continue
-    const range = document.createRange()
-    range.selectNode(node)
-    const box = range.getBoundingClientRect()
+    if (!node && !isField) continue
+    if (element.closest('[disabled],[aria-disabled="true"],script,style,option')) continue
+    let style = getComputedStyle(element)
+    let box = element.getBoundingClientRect()
+    if (isField) {
+      const start = box.left + Number.parseFloat(style.paddingLeft)
+      box = new DOMRect(start, box.top, 48, box.height)
+      if (!element.value) style = getComputedStyle(element, '::placeholder')
+    } else {
+      const range = document.createRange()
+      range.selectNode(node)
+      box = range.getBoundingClientRect()
+    }
     if (box.width < 4 || box.top < 2 || box.bottom > innerHeight - 2) continue
     if (box.left < 0 || box.right > innerWidth) continue
     const covered = [0.02, 0.5, 0.98].some((x) =>
@@ -36,12 +46,15 @@ const visibleTexts = () => {
       }),
     )
     if (covered) continue
-    const style = getComputedStyle(element)
+    let opacity = 1
+    for (let parent = element; parent; parent = parent.parentElement)
+      opacity *= Number(getComputedStyle(parent).opacity)
     const size = Number.parseFloat(style.fontSize)
     found.push({
-      text: element.textContent.trim().slice(0, 40),
+      text: (element.textContent || element.value || element.placeholder).trim().slice(0, 40),
       box: [box.left, box.top, box.width, box.height],
-      color: style.color,
+      color: element.closest('svg') ? style.fill : style.color,
+      opacity,
       minimum: size >= 24 || (size >= 18.66 && style.fontWeight >= 700) ? 3 : 4.5,
     })
   }
@@ -59,19 +72,20 @@ const measure = async ({ png, texts }) => {
   const screen = context(image.width, image.height)
   screen.drawImage(image, 0, 0)
   const swatch = context(1, 1)
-  const luminance = (data, at = 0) => {
-    const [r, g, b] = [0, 1, 2].map((i) => {
-      const value = data[at + i] / 255
+  const luminance = (rgb) => {
+    const [r, g, b] = rgb.map((channel) => {
+      const value = channel / 255
       return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
     })
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
   }
   return texts
-    .map(({ text, box, color, minimum }) => {
+    .map(({ text, box, color, opacity, minimum }) => {
       swatch.clearRect(0, 0, 1, 1)
       swatch.fillStyle = color
       swatch.fillRect(0, 0, 1, 1)
-      const ink = luminance(swatch.getImageData(0, 0, 1, 1).data)
+      const [red, green, blue, alpha] = swatch.getImageData(0, 0, 1, 1).data
+      const strength = (alpha / 255) * opacity
       const [x, y, width, height] = box.map(Math.round)
       const { data } = screen.getImageData(
         x + 1,
@@ -81,7 +95,11 @@ const measure = async ({ png, texts }) => {
       )
       const ratios = []
       for (let at = 0; at < data.length; at += 16) {
-        const back = luminance(data, at)
+        const pixel = [data[at], data[at + 1], data[at + 2]]
+        const back = luminance(pixel)
+        const ink = luminance(
+          [red, green, blue].map((channel, i) => channel * strength + pixel[i] * (1 - strength)),
+        )
         ratios.push((Math.max(ink, back) + 0.05) / (Math.min(ink, back) + 0.05))
       }
       ratios.sort((a, b) => a - b)
@@ -91,33 +109,91 @@ const measure = async ({ png, texts }) => {
     .map(({ text, ratio, minimum }) => `${text}: ${ratio.toFixed(2)} (mínimo ${minimum})`)
 }
 
+const HIDE_TEXT =
+  '*{color:transparent!important;-webkit-text-fill-color:transparent!important;transition:none!important}*::placeholder{color:transparent!important}svg{opacity:0!important}'
+
+const openWithTheme = async (page, route, theme) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await prepareE2EPage(page, `/${route}`)
+  await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
+  await page.waitForTimeout(700)
+}
+
+const scrollTo = async (page, top) => {
+  await page.evaluate((y) => {
+    for (const area of [document.scrollingElement, document.querySelector('main')])
+      area?.scrollTo({ top: y, behavior: 'instant' })
+  }, top)
+  await page.waitForTimeout(100)
+}
+
+// As cores são lidas todas antes de esconder o texto: no Safari, a cor volta com atraso depois
+// que o estilo é retirado, e uma leitura cedo demais sairia transparente.
+const contrastFailures = async (page, positions) => {
+  const reads = []
+  for (const top of positions) {
+    await scrollTo(page, top)
+    reads.push(await page.evaluate(visibleTexts))
+  }
+  await page.addStyleTag({ content: HIDE_TEXT })
+  const failures = new Set()
+  for (const [index, top] of positions.entries()) {
+    await scrollTo(page, top)
+    const png = (await page.screenshot({ scale: 'css' })).toString('base64')
+    for (const failure of await page.evaluate(measure, { png, texts: reads[index] }))
+      failures.add(failure)
+  }
+  return { failures: [...failures], measured: reads.flat().length }
+}
+
 for (const theme of ['light', 'dark']) {
   for (const route of routes) {
     test(`texto legível sobre o fundo real: ${route}, tema ${theme}`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await prepareE2EPage(page, `/${route}`)
-      await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
-      await page.waitForTimeout(700)
-      const failures = new Set()
-      let measured = 0
-      for (const top of [0, 600, 1300]) {
-        await page.evaluate((y) => {
-          for (const area of [document.scrollingElement, document.querySelector('main')])
-            area?.scrollTo({ top: y, behavior: 'instant' })
-        }, top)
-        await page.waitForTimeout(200)
-        const texts = await page.evaluate(visibleTexts)
-        const hidden = await page.addStyleTag({
-          content:
-            '*{color:transparent!important;-webkit-text-fill-color:transparent!important;transition:none!important}svg{opacity:0!important}',
-        })
-        const png = (await page.screenshot({ scale: 'css' })).toString('base64')
-        for (const failure of await page.evaluate(measure, { png, texts })) failures.add(failure)
-        await hidden.evaluate((node) => node.remove())
-        measured += texts.length
-      }
+      await openWithTheme(page, route, theme)
+      const { failures, measured } = await contrastFailures(page, [0, 600, 1300])
       expect(measured).toBeGreaterThan(5)
-      expect([...failures]).toEqual([])
+      expect(failures).toEqual([])
     })
   }
+
+  test(`barra inferior legível durante toda a rolagem, tema ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await openWithTheme(page, 'dashboard', theme)
+    const positions = Array.from({ length: 30 }, (_, index) => index * 60)
+    const { failures, measured } = await contrastFailures(page, positions)
+    expect(measured).toBeGreaterThan(150)
+    expect(failures).toEqual([])
+  })
+
+  test(`menos transparência deixa a barra sólida, tema ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ contrast: 'more' })
+    await openWithTheme(page, 'dashboard', theme)
+    const bar = page.locator('.glass-bar:visible').first()
+    const background = await bar.evaluate((element) => getComputedStyle(element).backgroundColor)
+    expect(background).toMatch(/^rgb\(/)
+  })
 }
+
+test('o medidor reprova texto apagado por cor, alfa ou opacidade', async ({ page }) => {
+  await openWithTheme(page, 'transactions', 'light')
+  await page.evaluate(() => {
+    const samples = [
+      ['fraco pela cor', 'color:#c8d0dc'],
+      ['fraco pelo alfa', 'color:rgb(0 0 0 / 30%)'],
+      ['fraco pela opacidade', 'color:#000;opacity:.3'],
+      ['texto bom', 'color:#000'],
+    ]
+    document
+      .querySelector('main')
+      .insertAdjacentHTML(
+        'afterbegin',
+        samples.map(([text, css]) => `<p style="background:#fff;${css}">${text}</p>`).join(''),
+      )
+  })
+  const { failures } = await contrastFailures(page, [0])
+  expect(failures.map((failure) => failure.split(':')[0]).sort()).toEqual([
+    'fraco pela cor',
+    'fraco pela opacidade',
+    'fraco pelo alfa',
+  ])
+})

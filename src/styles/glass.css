@@ -21,6 +21,19 @@
   scroll-behavior: smooth;
 }
 
+/* O conteúdo se dissolve atrás da barra flutuante, sem sobrar meia linha de texto abaixo dela. */
+@media (max-width: 1023px) {
+  .aurora-main {
+    --fade: linear-gradient(
+      #000 calc(100% - 76px - env(safe-area-inset-bottom, 0px)),
+      transparent calc(100% - 16px - env(safe-area-inset-bottom, 0px))
+    );
+
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+}
+
 .aurora-card {
   position: relative;
   border: 1px solid var(--aurora-border);
@@ -93,7 +106,7 @@
 }
 
 .aurora-sidebar a[aria-current='page'],
-.aurora-bottom-nav a[aria-current='page'] {
+.aurora-bottom-nav [aria-current] {
   color: var(--text-brand);
   background: var(--aurora-surface-elevated);
   box-shadow: var(--glass-rim);
@@ -123,8 +136,16 @@
   }
 }
 
+@media (forced-colors: active) {
+  .aurora-sidebar [aria-current],
+  .aurora-bottom-nav [aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-  :root {
+  :root[data-theme] {
     --glass: var(--bg-surface);
     --aurora-surface: var(--bg-surface);
     --aurora-surface-elevated: var(--bg-surface);
