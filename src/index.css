@@ -2857,10 +2857,9 @@ button.category-composition-item[aria-pressed='true'] {
   .transaction-page-intro h1 {
     font-size: 1.6rem;
   }
+  .transaction-page-intro__eyebrow,
   .transaction-page-intro__description {
-    margin-top: 0.45rem;
-    font-size: 0.8rem;
-    line-height: 1.38;
+    display: none;
   }
   .transaction-page-intro__aside {
     border: 0;
