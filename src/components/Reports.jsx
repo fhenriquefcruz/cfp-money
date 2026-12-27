@@ -351,7 +351,7 @@ function ReportsContent() {
                 className={`min-w-[112px] flex-1 snap-start whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150
                   ${
                     tab === t.id
-                      ? 'bg-[--bg-surface] text-[--text-primary] shadow-sm'
+                      ? 'bg-[--segment-active] text-[--text-primary] shadow-sm'
                       : 'text-[--text-tertiary] hover:text-[--text-secondary]'
                   }`}
               >
