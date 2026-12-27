@@ -672,10 +672,14 @@ export const TransactionsProvider = ({ children }) => {
         }
 
         checkBudgetAlert(preparedItems, transactionIds)
+        const firstPlace = describeSavedPurchase(preparedItems[0]).replace(
+          'Está',
+          'A primeira está',
+        )
         showNotification(
           preparedItems[0]?.isInstallment
-            ? `${preparedItems.length} parcelas criadas! ${describeSavedPurchase(preparedItems[0]).replace('Está', 'A primeira está')}`.trim()
-            : `${preparedItems.length} entradas recorrentes criadas!`,
+            ? `${preparedItems.length} parcelas criadas! ${firstPlace}`.trim()
+            : `${preparedItems.length} entradas recorrentes criadas! ${firstPlace}`.trim(),
         )
         return transactionIds
       } catch (e) {
@@ -767,7 +771,7 @@ export const TransactionsProvider = ({ children }) => {
           }
         }
         checkBudgetAlert({ ...data, id }, id)
-        showNotification('Transação atualizada!')
+        showNotification(`Transação atualizada! ${describeSavedPurchase(data)}`.trim())
       } catch (e) {
         showNotification('Erro ao atualizar transação.', 'error')
         throw e

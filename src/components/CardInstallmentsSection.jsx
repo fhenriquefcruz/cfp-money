@@ -8,6 +8,7 @@ import { Card } from './ui'
 
 const STATUS_CLASS = {
   [PAYMENT_STATUS.PAID]: ['Paga', 'bg-[--success-bg] text-[--success-text]'],
+  [PAYMENT_STATUS.UNKNOWN]: ['Já pagou?', 'bg-[--warning-bg] text-[--warning-text]'],
   [PAYMENT_STATUS.OVERDUE]: ['Vencida', 'bg-[--danger-bg] text-[--danger-text]'],
 }
 const PENDING_CLASS = ['A pagar', 'bg-[--warning-bg] text-[--warning-text]']

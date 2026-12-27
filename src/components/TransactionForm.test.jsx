@@ -419,6 +419,108 @@ describe('TransactionForm credit card integration', () => {
     )
   })
 
+  describe('edição de compras antigas', () => {
+    const legacy = {
+      id: 'legacy',
+      type: 'expense',
+      amount: 80,
+      description: 'Compra',
+      categoryId: 'food',
+      date: '2026-12-07',
+      paymentMethod: 'credit_card',
+    }
+    const edit = (transaction) =>
+      render(<TransactionForm isOpen onClose={vi.fn()} transaction={transaction} />)
+    const save = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
+      await vi.waitFor(() => expect(appMocks.editTransaction).toHaveBeenCalledTimes(1))
+      return appMocks.editTransaction.mock.calls[0][1]
+    }
+
+    it('sem cartão: corrigir a descrição não inventa data nem muda o vínculo', async () => {
+      appMocks.creditCards = [nubank]
+      edit(legacy)
+      fireEvent.change(screen.getByRole('textbox', { name: 'Descrição' }), {
+        target: { value: 'Mercado' },
+      })
+      const data = await save()
+      expect(data.description).toBe('Mercado')
+      for (const field of ['cardMode', 'dueDate', 'cardId', 'date', 'isCreditPurchase'])
+        expect(data).not.toHaveProperty(field)
+    })
+
+    it('sem cartão: escolher o cartão preserva a data digitada', async () => {
+      appMocks.creditCards = [nubank]
+      edit(legacy)
+      fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+        target: { value: '2027-01-22' },
+      })
+      fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+      expect(await save()).toMatchObject({
+        cardId: 'nubank',
+        cardMode: 'direct',
+        dueDate: '2027-01-22',
+      })
+    })
+
+    it('cartão excluído: a nova data leva junto o mês da fatura', async () => {
+      edit({
+        ...legacy,
+        cardId: 'gone',
+        cardName: 'Antigo',
+        cardClosingDay: 5,
+        cardDueDay: 12,
+        isCreditPurchase: true,
+        date: '2027-01-12',
+        purchaseDate: '2026-12-07',
+        dueDate: '2027-01-12',
+        invoiceMonth: '2027-01',
+      })
+      expect(screen.getByRole('option', { name: 'Antigo (inativo)' })).toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
+        target: { value: '2027-02-10' },
+      })
+      expect(await save()).toMatchObject({
+        cardId: 'gone',
+        dueDate: '2027-02-10',
+        invoiceMonth: '2027-02',
+      })
+    })
+
+    it('não oferece parcelar ao editar e limpa o cartão ao trocar para Pix', async () => {
+      edit({
+        ...legacy,
+        cardMode: 'direct',
+        cardId: '',
+        cardName: 'Cartão da Ana',
+        dueDate: '2027-01-10',
+        isCreditPurchase: true,
+      })
+      expect(screen.queryByLabelText('Parcelado')).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'pix' } })
+      expect(await save()).toMatchObject({ cardMode: '', cardName: '', isCreditPurchase: false })
+    })
+  })
+
+  it('recorrência com data sugerida não repete nem pula mês', async () => {
+    appMocks.creditCards = [{ ...nubank, closingDay: 28, dueDay: 5 }]
+    render(<TransactionForm isOpen onClose={vi.fn()} transaction={null} />)
+    fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
+    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2027-01-30' } })
+    fireEvent.change(screen.getByLabelText('Pagamento'), { target: { value: 'credit_card' } })
+    fireEvent.change(screen.getByLabelText('Qual cartão?'), { target: { value: 'nubank' } })
+    fireEvent.click(screen.getByRole('button', { name: /Mais opções/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /Recorrente|Repetir/i }))
+    const submit = screen.getByRole('button', { name: /Criar \d+ meses/ })
+    fireEvent.click(submit)
+    fireEvent.click(submit)
+    await vi.waitFor(() => expect(appMocks.addTransactionBatch).toHaveBeenCalledTimes(1))
+    expect(
+      appMocks.addTransactionBatch.mock.calls[0][0].slice(0, 4).map((item) => item.dueDate),
+    ).toEqual(['2027-03-05', '2027-04-05', '2027-05-05', '2027-06-05'])
+  })
+
   it('abre uma nova compra com o cartão já selecionado na visão de faturas', () => {
     appMocks.creditCards = [nubank]
 

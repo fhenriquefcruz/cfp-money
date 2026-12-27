@@ -263,6 +263,12 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
     () => summarizeCardInstallments(transactions, selectedMonth, selectedCardId),
     [transactions, selectedMonth, selectedCardId],
   )
+  const monthInstallments = useMemo(
+    () => summarizeCardInstallments(transactions, selectedMonth),
+    [transactions, selectedMonth],
+  )
+  const futureCount = center.futureCommitmentCount + monthInstallments.futureCount
+  const itemCount = center.selectedItemCount + monthInstallments.items.length
   const forecast = center.forecast.map((item) => ({
     ...item,
     total: item.total + installments.totalFor(item.month),
@@ -396,28 +402,28 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
           <div className="credit-cards-summary-grid operational-summary-grid grid grid-cols-2 gap-2 xl:grid-cols-4">
             {[
               [
+                ReceiptText,
+                'Falta pagar',
+                center.selectedRemainingTotal + monthInstallments.remaining,
+                'Faturas e compras com data própria',
+              ],
+              [
                 CircleDollarSign,
-                'Total das faturas',
-                center.selectedTotal,
-                `${center.selectedItemCount} lançamento${center.selectedItemCount === 1 ? '' : 's'} no período`,
+                'Total no cartão',
+                center.selectedTotal + monthInstallments.total,
+                `${itemCount} ${itemCount === 1 ? 'compra' : 'compras'} neste mês`,
               ],
               [
                 CreditCard,
-                'Total pago',
-                center.selectedPaidTotal,
-                'Pagamentos líquidos, menos estornos',
-              ],
-              [
-                ReceiptText,
-                'Saldo pendente',
-                center.selectedRemainingTotal,
-                'Restante a pagar nas faturas',
+                'Já pago',
+                center.selectedPaidTotal + monthInstallments.paid,
+                'Pagamentos menos estornos',
               ],
               [
                 CalendarDays,
-                'Compromissos futuros',
-                center.futureCommitmentTotal,
-                `${center.futureCommitmentCount} lançamento${center.futureCommitmentCount === 1 ? '' : 's'} vinculado${center.futureCommitmentCount === 1 ? '' : 's'} após este mês, incluindo parcelas`,
+                'Próximos meses',
+                center.futureCommitmentTotal + monthInstallments.futureTotal,
+                `${futureCount} ${futureCount === 1 ? 'compra ou parcela' : 'compras e parcelas'} depois deste mês`,
               ],
             ].map(([icon, label, amount, helper]) => (
               <SummaryCard
@@ -629,7 +635,9 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
                   <div className="py-12 text-center">
                     <ReceiptText size={30} className="mx-auto text-[--text-tertiary]" />
                     <p className="mt-3 text-sm font-black text-[--text-primary]">
-                      Nenhuma compra nesta fatura
+                      {installments.items.length > 0
+                        ? 'As compras deste mês estão em Parcelas'
+                        : 'Nenhuma compra nesta fatura'}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
                       Navegue entre faturas ou revise compras sem cartão nas Transações.
