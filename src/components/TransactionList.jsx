@@ -194,7 +194,7 @@ function TransactionPageIntro({ invoiceView, count, onNew }) {
         <p>
           {invoiceView
             ? 'A fatura soma só as parcelas do período. Pagamentos reduzem o pendente; parcelas futuras aparecem à parte.'
-            : 'Compras no cartão entram pelo vencimento de cada parcela. Os outros lançamentos seguem sua data registrada.'}
+            : 'Compras no cartão entram no mês em que você paga. Os outros lançamentos seguem a própria data.'}
         </p>
       </div>
       <div className="transaction-page-intro__action">
@@ -493,9 +493,7 @@ function TxRow({
             {tx.paymentMethod && !isSavings && !isTransfer && (
               <span>Meio de pagamento: {getPaymentLabel(tx.paymentMethod)}</span>
             )}
-            {tx.cardId && (card?.name || tx.cardName) && (
-              <span>Cartão: {card?.name || tx.cardName}</span>
-            )}
+            {(card?.name || tx.cardName) && <span>Cartão: {card?.name || tx.cardName}</span>}
             <span>
               {dateContext.structuredCredit ? 'Compra' : 'Movimentação'}:{' '}
               {formatTransactionIsoDate(dateContext.activityDate)}

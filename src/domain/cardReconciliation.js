@@ -8,6 +8,7 @@ export function isUnlinkedCreditPurchase(transaction = {}) {
     transaction.paymentMethod === 'credit_card' &&
     !transaction.isSavings &&
     transaction.paymentStatus !== 'cancelled' &&
+    transaction.cardMode !== 'direct' &&
     !transaction.cardId
   )
 }

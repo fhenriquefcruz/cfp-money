@@ -5,6 +5,8 @@ export const isCreditExpense = (tx) =>
   tx?.type === 'expense' &&
   !tx.isSavings &&
   tx.paymentStatus !== 'cancelled' &&
+  // Cartão sem cadastro, com data de pagamento própria, não é pendência de vínculo.
+  (tx.cardId || tx.cardMode !== 'direct') &&
   (tx.paymentMethod === 'credit_card' || tx.isCreditPurchase === true || !!tx.cardId)
 
 // Resumo enxuto para a tela de cartões: leitura somente, sem Firebase.

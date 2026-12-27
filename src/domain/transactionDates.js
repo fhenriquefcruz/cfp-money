@@ -53,6 +53,18 @@ export function getTransactionLedgerDate(transaction = {}) {
   return getTransactionActivityDate(transaction)
 }
 
+// Diz onde a compra foi parar quando ela conta em outra data que não a da compra.
+export function describeSavedPurchase(transaction = {}) {
+  const due = getTransactionAccountingDate(transaction)
+  if (!isStructuredCreditPurchase(transaction) || !due) return ''
+  const [year, month] = due.split('-').map(Number)
+  const label = new Date(year, month - 1, 1).toLocaleDateString('pt-BR', {
+    month: 'long',
+    year: 'numeric',
+  })
+  return `Está em ${label}, com pagamento em ${formatTransactionIsoDate(due)}.`
+}
+
 export function getTransactionDateContext(transaction = {}) {
   const purchaseDate = getTransactionPurchaseDate(transaction)
   const transactionDate = validIsoDate(transaction.date) ? transaction.date : ''

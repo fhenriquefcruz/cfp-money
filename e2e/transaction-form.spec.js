@@ -18,7 +18,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
 }) => {
   await prepareE2EPage(page, '/transactions')
   await expect(page.getByRole('heading', { name: 'Transações' })).toBeVisible()
-  await expect(page.getByText(/Compras no cartão entram pelo vencimento/)).toBeVisible()
+  await expect(page.getByText(/Compras no cartão entram no mês em que você paga/)).toBeVisible()
   await expectNoHorizontalOverflow(page)
 
   await page.getByRole('button', { name: 'Faturas', exact: true }).click()
@@ -28,7 +28,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
   await page.getByRole('button', { name: 'Adicionar nova transação' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await expect(dialog.getByLabel('Pagamento', { exact: true })).toHaveValue('credit_card')
-  await expect(dialog.getByLabel('Data de pagamento (opcional)', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('Quando você vai pagar?', { exact: true })).toBeVisible()
 })
 
 test('cartão pode ser identificado no próprio lançamento sem abrir outro menu', async ({
@@ -36,7 +36,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
 }) => {
   const dialog = await openTransactionForm(page)
   await dialog.getByLabel('Pagamento', { exact: true }).selectOption('credit_card')
-  await dialog.getByRole('button', { name: 'Adicionar outro cartão' }).click()
+  await dialog.getByRole('button', { name: 'Cadastrar um cartão meu' }).click()
 
   await expect(
     dialog.getByRole('region', { name: 'Cadastrar cartão durante a transação' }),
@@ -44,7 +44,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
   await expect(dialog.getByLabel('Fecha dia')).toBeVisible()
   await expect(dialog.getByLabel('Vence dia')).toBeVisible()
-  await expect(dialog.getByLabel('Data de pagamento (opcional)', { exact: true })).toBeVisible()
+  await expect(dialog.getByLabel('Quando você vai pagar?', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 })
@@ -58,7 +58,7 @@ test('formulário mantém foco, rolagem e rodapé visíveis com teclado simulado
     .fill('Compra parcelada de homologação móvel')
   await dialog.getByRole('button', { name: /Alimentação/ }).click()
   await dialog.getByLabel('Pagamento', { exact: true }).selectOption('credit_card')
-  await dialog.getByLabel('Cartão cadastrado', { exact: true }).selectOption('card-nubank')
+  await dialog.getByLabel('Qual cartão?', { exact: true }).selectOption('card-nubank')
   await dialog.getByLabel('Parcelado', { exact: true }).check()
   await dialog.getByLabel('Número de parcelas', { exact: true }).fill('6')
 
