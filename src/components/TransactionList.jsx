@@ -656,6 +656,7 @@ export default function TransactionList() {
   const [bulkPaymentUpdating, setBulkPaymentUpdating] = useState(false)
   // Guarda a ação não confirmada: tentar de novo reusa as mesmas chaves.
   const pendingPaymentRef = useRef({})
+  const toolsRef = useRef(null)
   const PER_PAGE = 30
 
   const paymentStatusIndex = useMemo(
@@ -1073,10 +1074,10 @@ export default function TransactionList() {
         savedViews,
       )
       persistSavedViews([...savedViews, view])
-      showNotification('Visão salva para reutilizar depois.')
+      showNotification('Filtro salvo.')
       return true
     } catch (error) {
-      showNotification(error.message || 'Não foi possível salvar a visão.', 'warning')
+      showNotification(error.message || 'Não foi possível salvar o filtro.', 'warning')
       return false
     }
   }
@@ -1129,7 +1130,6 @@ export default function TransactionList() {
       relative: relative.charAt(0).toUpperCase() + relative.slice(1),
       day: format(date, 'dd'),
       month: format(date, 'MMM', { locale: ptBR }).replace('.', ''),
-      full: format(date, "d 'de' MMMM 'de' yyyy", { locale: ptBR }),
     }
   }
 
@@ -1307,17 +1307,6 @@ export default function TransactionList() {
 
       <TransactionSummary summary={summary} />
 
-      {expenseComposition.length > 0 && (
-        <SpendingByCategory
-          items={expenseComposition}
-          selectedCategoryId={catFilter}
-          onSelect={(categoryId) => {
-            setCatFilter(categoryId)
-            setPage(1)
-          }}
-        />
-      )}
-
       {categoryReviewQueue.length > 0 && (
         <CategoryReviewNotice
           summary={categoryReviewSummary}
@@ -1330,7 +1319,7 @@ export default function TransactionList() {
       )}
 
       {/* Busca + filtros */}
-      <div className="transaction-tools space-y-2">
+      <div ref={toolsRef} className="transaction-tools space-y-2">
         <div className="flex gap-2">
           <div className="flex-1 relative">
             <Search
@@ -1389,13 +1378,15 @@ export default function TransactionList() {
           </button>
         </div>
 
-        <TransactionSavedViews
-          views={savedViews}
-          canSave={savableFilterCount > 0}
-          onApply={applySavedView}
-          onSave={saveCurrentView}
-          onDelete={deleteSavedView}
-        />
+        {(savedViews.length > 0 || savableFilterCount > 0) && (
+          <TransactionSavedViews
+            views={savedViews}
+            canSave={savableFilterCount > 0}
+            onApply={applySavedView}
+            onSave={saveCurrentView}
+            onDelete={deleteSavedView}
+          />
+        )}
 
         {activeFilterChips.length > 0 && (
           <div className="transaction-active-filters">
@@ -1621,15 +1612,9 @@ export default function TransactionList() {
       </div>
 
       {(bulkPaymentCandidates.length > 0 || lastPaymentOperation) && (
-        <div className="rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3">
+        <div className="aurora-card rounded-2xl px-3 py-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-[--text-primary]">Ações de pagamento em massa</p>
-              <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                Selecione despesas manuais. Compras vinculadas a cartões continuam sendo controladas
-                pela fatura.
-              </p>
-            </div>
+            <p className="text-xs font-bold text-[--text-secondary]">Marcar várias como pagas</p>
 
             <div className="flex flex-wrap gap-2">
               {bulkPaymentCandidates.length > 0 && (
@@ -1641,7 +1626,7 @@ export default function TransactionList() {
                 >
                   {bulkPaymentCandidates.length > PAYMENT_BATCH_LIMIT
                     ? `Selecionar ${PAYMENT_BATCH_LIMIT} de ${bulkPaymentCandidates.length}`
-                    : `Selecionar visíveis (${bulkPaymentCandidates.length})`}
+                    : `Selecionar ${bulkPaymentCandidates.length}`}
                 </button>
               )}
 
@@ -1700,18 +1685,8 @@ export default function TransactionList() {
               </button>
             </div>
           )}
-
-          <p className="mt-2 text-xs text-[--text-tertiary]">
-            Ações em massa ficam registradas no histórico da transação. A última ação pode ser
-            desfeita nesta tela.
-          </p>
         </div>
       )}
-
-      <p className="px-1 text-xs text-[--text-tertiary]">
-        Parcelas são exibidas pelo mês do vencimento; demais movimentos, pela data da transação. O
-        mesmo período é usado nos indicadores e orçamentos.
-      </p>
 
       {/* Lista agrupada por data */}
       <div className="aurora-card aurora-card--elevated transaction-list-surface overflow-hidden rounded-3xl">
@@ -1755,8 +1730,7 @@ export default function TransactionList() {
                                 {meta.relative}
                               </p>
                               <p className="truncate text-xs text-[--text-tertiary]">
-                                {meta.full} · {txs.length}{' '}
-                                {txs.length === 1 ? 'movimento' : 'movimentos'}
+                                {txs.length} {txs.length === 1 ? 'movimento' : 'movimentos'}
                               </p>
                             </div>
                           </div>
@@ -1818,6 +1792,18 @@ export default function TransactionList() {
           </>
         )}
       </div>
+
+      {expenseComposition.length > 0 && (
+        <SpendingByCategory
+          items={expenseComposition}
+          selectedCategoryId={catFilter}
+          onSelect={(categoryId) => {
+            setCatFilter(categoryId)
+            setPage(1)
+            toolsRef.current?.scrollIntoView({ block: 'start' })
+          }}
+        />
+      )}
 
       {/* FAB mobile */}
       <TransactionMobileAction onNew={handleNew} />

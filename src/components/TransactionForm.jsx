@@ -10,8 +10,6 @@ import {
   RefreshCw,
   PiggyBank,
   ChevronDown,
-  Paperclip,
-  X,
 } from 'lucide-react'
 import {
   useCategories,
@@ -23,9 +21,10 @@ import {
 import { Modal, Button, Input } from './ui'
 import CategoryIcon from './CategoryIcon'
 import CardPaymentFields from './CardPaymentFields'
+import TransactionAccountFields from './TransactionAccountFields'
+import TransactionFilesField from './TransactionFilesField'
 import { useAuth } from '../contexts/AuthContext'
 import {
-  ATTACHMENT_ACCEPT,
   uploadTransactionAttachment,
   validateReceiptFile,
 } from '../services/transactionAttachments'
@@ -46,7 +45,7 @@ import {
 import { reviewTransactionCategory } from '../domain/categoryReview'
 import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
 import { useAccounts } from '../contexts/AccountsContext'
-import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
+import { canLinkAccount } from '../domain/accountTransactions'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { createPaymentStatusChange } from '../domain/paymentControl'
 
@@ -292,7 +291,6 @@ export default function TransactionForm({
     paymentMethod: form.paymentMethod,
   })
   const series = !isEditing && (form.isInstallment || form.isRecurring)
-  const originalAccount = accounts.find((a) => a.id === transaction?.accountId)
 
   const filteredCategories = isSavings
     ? []
@@ -700,128 +698,6 @@ export default function TransactionForm({
       }
     >
       <div className="space-y-4">
-        {(eligible || transaction?.accountId) && (
-          <section className="space-y-2">
-            <label htmlFor="transaction-account">Conta vinculada (opcional)</label>
-            <select
-              id="transaction-account"
-              className="w-full rounded-lg bg-[--bg-surface] border border-[--border-default] p-2"
-              value={accountId}
-              onChange={(e) => setAccountId(e.target.value)}
-              disabled={accountContext?.loading || Boolean(accountContext?.error)}
-            >
-              <option value="">Sem conta vinculada</option>
-              {accounts
-                .filter((a) => eligible && !a.archived)
-                .map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.name}
-                  </option>
-                ))}
-              {transaction?.accountId && (!originalAccount || originalAccount.archived) && (
-                <option value={transaction.accountId} disabled>
-                  {originalAccount?.name || 'Conta indisponível'} (histórico)
-                </option>
-              )}
-            </select>
-            {accountContext?.error && (
-              <p role="alert">Contas indisponíveis. Tente novamente na página Contas.</p>
-            )}
-            {accountId && (
-              <p className="text-xs">Confira se o movimento já compõe o saldo inicial declarado.</p>
-            )}
-            {eligible && !series && (
-              <>
-                <label htmlFor="transaction-settlement">Confirmação de realização</label>
-                <select
-                  id="transaction-settlement"
-                  className="w-full rounded-lg bg-[--bg-surface] border border-[--border-default] p-2"
-                  value={settlement}
-                  onChange={(e) => setSettlement(e.target.value)}
-                >
-                  <option value="unchanged">
-                    {transaction
-                      ? `Manter estado: ${{ unknown: 'Não confirmado', confirmed: 'Confirmado', pending: 'Pendente', partial: 'Parcial', cancelled: 'Cancelado' }[accountSettlementState(transaction)]}`
-                      : 'Não confirmar agora'}
-                  </option>
-                  <option value="confirmed">
-                    {isSavings
-                      ? form.savingsMovement === 'withdrawal'
-                        ? 'Confirmar retirada'
-                        : 'Confirmar aporte'
-                      : isExpense
-                        ? 'Confirmar pagamento'
-                        : 'Confirmar recebimento'}
-                  </option>
-                  <option value="pending">Marcar como pendente</option>
-                </select>
-              </>
-            )}
-            {series && (
-              <p className="text-xs">Confirme cada ocorrência individualmente após salvar.</p>
-            )}
-          </section>
-        )}
-        {/* Arquivos opcionais. Em séries, vinculados à primeira parcela. */}
-        <section className="rounded-xl border border-[--border-default] bg-[--bg-subtle] p-3">
-          <p className="flex items-center gap-2 text-xs font-bold text-[--text-primary]">
-            <Paperclip size={15} className="text-[--text-brand]" aria-hidden="true" />
-            Comprovantes (opcional)
-          </p>
-          <p className="mt-1 text-xs text-[--text-tertiary]">
-            PDF, foto, planilha ou documento. Até 2 MB por arquivo e seis por transação.
-            {!isEditing && (form.isInstallment || form.isRecurring)
-              ? ' Em séries, os arquivos ficam vinculados à primeira parcela ou ocorrência.'
-              : ''}
-          </p>
-          <label className="mt-2 flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[--border-strong] px-3 text-xs font-semibold text-[--text-brand] hover:bg-[--bg-hover]">
-            Selecionar arquivos
-            <input
-              type="file"
-              multiple
-              accept={ATTACHMENT_ACCEPT}
-              aria-label="Selecionar comprovantes da transação"
-              className="sr-only"
-              disabled={loading}
-              onChange={handleAttachmentSelection}
-            />
-          </label>
-          {attachmentFiles.length > 0 && (
-            <ul className="mt-2 space-y-1" aria-label="Arquivos aguardando envio">
-              {attachmentFiles.map((file, index) => (
-                <li
-                  key={`${file.name}-${index}`}
-                  className="flex min-w-0 items-center gap-2 text-xs text-[--text-secondary]"
-                >
-                  <Paperclip size={12} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate">{file.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Remover ${file.name}`}
-                    disabled={loading}
-                    onClick={() =>
-                      setAttachmentFiles((files) =>
-                        files.filter((_, position) => position !== index),
-                      )
-                    }
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-[--bg-hover]"
-                  >
-                    <X size={14} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {isEditing &&
-            Array.isArray(transaction.attachments) &&
-            transaction.attachments.length > 0 && (
-              <p className="mt-2 text-xs font-medium text-[--text-brand]">
-                {transaction.attachments.length} arquivo(s) já vinculado(s). Consulte ou remova pelo
-                clipe na lista.
-              </p>
-            )}
-        </section>
-
         {/* Tipo */}
         <div className="grid grid-cols-3 gap-2 p-1 bg-[--bg-hover] rounded-xl">
           {TX_TYPES.map(({ id, label, icon, color }) => (
@@ -1072,6 +948,32 @@ export default function TransactionForm({
             />
           )}
         </AnimatePresence>
+
+        {(eligible || transaction?.accountId) && (
+          <TransactionAccountFields
+            transaction={transaction}
+            eligible={eligible}
+            series={series}
+            isSavings={isSavings}
+            isExpense={isExpense}
+            isWithdrawal={form.savingsMovement === 'withdrawal'}
+            accountId={accountId}
+            onAccountChange={setAccountId}
+            settlement={settlement}
+            onSettlementChange={setSettlement}
+          />
+        )}
+
+        <TransactionFilesField
+          files={attachmentFiles}
+          savedCount={isEditing ? transaction.attachments?.length || 0 : 0}
+          firstOfSeries={!isEditing && (form.isInstallment || form.isRecurring)}
+          disabled={loading}
+          onSelect={handleAttachmentSelection}
+          onRemove={(index) =>
+            setAttachmentFiles((files) => files.filter((_, position) => position !== index))
+          }
+        />
 
         <button
           type="button"

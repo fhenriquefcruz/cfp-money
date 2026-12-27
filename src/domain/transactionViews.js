@@ -38,11 +38,11 @@ export function normalizeTransactionViewFilters(filters = {}) {
 
 export function createSavedTransactionView(name, filters, existing = []) {
   const trimmedName = normalizeText(name)
-  if (!trimmedName) throw new Error('Informe um nome para a visão.')
+  if (!trimmedName) throw new Error('Informe um nome para o filtro.')
 
   const normalizedExisting = Array.isArray(existing) ? existing : []
   if (normalizedExisting.length >= MAX_SAVED_TRANSACTION_VIEWS) {
-    throw new Error(`Você pode salvar até ${MAX_SAVED_TRANSACTION_VIEWS} visões.`)
+    throw new Error(`Você pode salvar até ${MAX_SAVED_TRANSACTION_VIEWS} filtros.`)
   }
 
   const now = Date.now()

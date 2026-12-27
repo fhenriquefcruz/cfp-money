@@ -20,12 +20,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
   return (
     <div className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-xs font-black text-[--text-primary]">Visões salvas</p>
-          <p className="mt-0.5 text-xs text-[--text-tertiary]">
-            Reaplique combinações de filtros sem montar tudo novamente.
-          </p>
-        </div>
+        <p className="text-xs font-bold text-[--text-secondary]">Filtros salvos</p>
 
         {!isNaming && (
           <Button
@@ -35,7 +30,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
             disabled={!canSave}
             onClick={() => setIsNaming(true)}
           >
-            Salvar visão
+            Salvar este filtro
           </Button>
         )}
       </div>
@@ -56,7 +51,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
               }
             }}
             className="min-h-10 flex-1 rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 text-xs text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
-            aria-label="Nome da visão"
+            aria-label="Nome do filtro"
           />
           <div className="grid grid-cols-2 gap-2 sm:flex">
             <Button
@@ -76,9 +71,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
         </div>
       )}
 
-      {views.length === 0 ? (
-        <p className="mt-3 text-xs text-[--text-tertiary]">Nenhuma visão salva neste navegador.</p>
-      ) : (
+      {views.length > 0 && (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
           {views.map((view) => (
             <div
@@ -91,7 +84,7 @@ export default function TransactionSavedViews({ views, canSave, onApply, onSave,
               <button
                 type="button"
                 className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[--text-tertiary] hover:bg-[--danger-bg] hover:text-[--danger-text]"
-                aria-label={`Excluir visão ${view.name}`}
+                aria-label={`Excluir filtro ${view.name}`}
                 onClick={() => onDelete(view.id)}
               >
                 <X size={12} />
