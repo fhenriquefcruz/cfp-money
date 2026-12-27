@@ -1,8 +1,7 @@
-import { deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
 import {
   canEnableEmailNotifications,
-  DEFAULT_EMAIL_NOTIFICATION_SETTINGS,
   NOTIFICATION_SETTINGS_VERSION,
   nextTestRequestId,
   normalizeEmailNotificationSettings,
@@ -22,19 +21,6 @@ export async function getEmailNotificationSettings(uid) {
   const snapshot = await getDoc(settingsRef(uid))
 
   return normalizeEmailNotificationSettings(snapshot.exists() ? snapshot.data() : {})
-}
-
-export function onEmailNotificationSettingsChange(uid, callback, onError) {
-  return onSnapshot(
-    settingsRef(uid),
-    (snapshot) =>
-      callback(
-        normalizeEmailNotificationSettings(
-          snapshot.exists() ? snapshot.data() : DEFAULT_EMAIL_NOTIFICATION_SETTINGS,
-        ),
-      ),
-    onError,
-  )
 }
 
 export async function saveEmailNotificationSettings(uid, settings) {
@@ -126,11 +112,4 @@ export async function enqueueBudgetNotification(
     },
     { merge: true },
   )
-}
-
-export async function clearEmailNotificationSettings(uid) {
-  await Promise.all([
-    deleteDoc(settingsRef(uid)).catch(() => {}),
-    deleteDoc(subscriberRef(uid)).catch(() => {}),
-  ])
 }

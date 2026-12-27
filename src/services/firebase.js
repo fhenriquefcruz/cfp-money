@@ -135,11 +135,6 @@ export const resetPassword = (e) => sendPasswordResetEmail(auth, e)
 export const logOut = () => signOut(auth)
 export const onAuthChange = (cb) => onAuthStateChanged(auth, cb)
 
-export const getMoneySettings = async (uid) => {
-  const snapshot = await getDoc(doc(db, 'users', uid))
-  return snapshot.exists() ? snapshot.data().moneySettings || {} : {}
-}
-
 export const onMoneySettingsChange = (uid, callback, onError) =>
   onSnapshot(
     doc(db, 'users', uid),
@@ -165,12 +160,6 @@ const documentData = (snapshot) => ({ ...snapshot.data(), id: snapshot.id })
 // Se o navegador fechar, os fragmentos continuam recuperáveis no próximo login.
 const queueReceiptCleanup = (batch, uid, ids) => {
   if (ids.length) batch.set(doc(userCol(uid, 'attachmentCleanupJobs')), { txIds: ids })
-}
-
-// ── TRANSACTIONS ──
-export const getTransactions = async (uid) => {
-  const snap = await getDocs(query(userCol(uid, 'transactions'), orderBy('date', 'desc')))
-  return snap.docs.map(documentData)
 }
 
 export const onTransactionsChange = (uid, callback) => {
@@ -375,136 +364,4 @@ export const deleteBudget = async (uid, categoryId, monthKey, budgetId = '') => 
     },
     { merge: true },
   )
-}
-
-// ══════════════════════════════════════════════════════════════
-// SEED CATEGORIAS PADRÃO
-// ══════════════════════════════════════════════════════════════
-const DEFAULT_CATEGORIES = [
-  {
-    name: 'Alimentação',
-    icon: 'utensils',
-    color: '#f97316',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Transporte',
-    icon: 'car',
-    color: '#3b82f6',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Moradia',
-    icon: 'house',
-    color: '#f59e0b',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Saúde',
-    icon: 'heart',
-    color: '#10b981',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Educação',
-    icon: 'book',
-    color: '#06b6d4',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Lazer',
-    icon: 'clapperboard',
-    color: '#8b5cf6',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Roupas',
-    icon: 'shirt',
-    color: '#ec4899',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Tecnologia',
-    icon: 'laptop',
-    color: '#6366f1',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Outros',
-    icon: 'package',
-    color: '#6b7280',
-    type: 'expense',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Salário',
-    icon: 'briefcase',
-    color: '#22c55e',
-    type: 'income',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Freelance',
-    icon: 'laptop',
-    color: '#0ea5e9',
-    type: 'income',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Investimentos',
-    icon: 'wallet',
-    color: '#a855f7',
-    type: 'income',
-    isDefault: true,
-    ownerUid: null,
-  },
-  {
-    name: 'Outros (receita)',
-    icon: 'package',
-    color: '#14b8a6',
-    type: 'income',
-    isDefault: true,
-    ownerUid: null,
-  },
-]
-
-let _seeded = false
-export const seedDefaultCategories = async () => {
-  if (_seeded) return
-  try {
-    const snap = await getDocs(query(collection(db, 'categories'), where('isDefault', '==', true)))
-    if (!snap.empty) {
-      _seeded = true
-      return
-    }
-
-    const batch = writeBatch(db)
-    DEFAULT_CATEGORIES.forEach((cat) => {
-      batch.set(doc(collection(db, 'categories')), cat)
-    })
-    await batch.commit()
-    _seeded = true
-    console.log('[Meu Real] ✅ Categorias padrão criadas no Firestore.')
-  } catch (err) {
-    console.error('[Meu Real] Erro ao semear categorias:', err.code, err.message)
-  }
 }

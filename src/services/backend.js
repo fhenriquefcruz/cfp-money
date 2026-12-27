@@ -28,16 +28,6 @@ function callable(name) {
   return httpsCallable(functions, name)
 }
 
-export async function getBackendStatus() {
-  const result = await callable('getBackendStatus')()
-  return result.data
-}
-
-export async function getAccountEntitlement() {
-  const result = await callable('getAccountEntitlement')()
-  return result.data
-}
-
 export async function adminListUsers() {
   const result = await callable('adminListUsers')()
   return result.data.users
