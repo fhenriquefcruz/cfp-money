@@ -11,6 +11,7 @@ test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', asy
     await more.press('Enter')
     const drawer = page.getByRole('dialog', { name: 'Mais opções de navegação' })
     await expect(drawer).toBeVisible()
+    await expect(drawer.locator(':focus')).toHaveCount(1)
     link = drawer.getByRole('link', { name: 'Contas', exact: true })
   } else {
     link = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', {
@@ -30,6 +31,8 @@ test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', asy
   await opener.press('Enter')
   const create = page.getByRole('dialog', { name: 'Nova conta' })
   await expect(create).toBeVisible()
+  // A janela recebe o foco logo depois de abrir; agir antes disso torna o teste instável.
+  await expect(create.locator(':focus')).toHaveCount(1)
   await page.keyboard.press('Escape')
   await expect(create).toBeHidden()
   await expect(opener).toBeFocused()

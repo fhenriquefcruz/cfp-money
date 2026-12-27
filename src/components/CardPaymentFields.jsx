@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Calendar, CreditCard, Layers } from 'lucide-react'
+import { maskCurrency, parseCurrency } from '../domain/currencyMask'
+import { formatTransactionIsoDate } from '../domain/transactionDates'
+import CardInstallmentsEditor from './CardInstallmentsEditor'
+import QuickCreditCardForm from './QuickCreditCardForm'
+import { Input } from './ui'
+
+// Compra no cartão: primeiro o dia em que a pessoa paga; o cadastro do cartão é opcional.
+export default function CardPaymentFields({
+  form,
+  update,
+  errors,
+  cards,
+  cardsLoading,
+  selectedCard,
+  paymentDate,
+  installments,
+  isEditing,
+  keepsUnlinked,
+  staysInInvoice,
+  onCardCreated,
+  onInstallmentChange,
+}) {
+  const [quickCardOpen, setQuickCardOpen] = useState(false)
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: 'auto' }}
+      exit={{ opacity: 0, height: 0 }}
+      className="overflow-hidden"
+    >
+      <div className="p-3 rounded-xl bg-[--brand-50] border border-[--brand-200] space-y-3">
+        <div className="flex items-center gap-2">
+          <CreditCard size={13} className="text-[--brand-600]" />
+          <span className="text-xs font-bold text-[--brand-700]">Cartão de Crédito</span>
+        </div>
+        <div>
+          <Input
+            label={
+              form.isInstallment ? 'Quando paga a primeira parcela?' : 'Quando você vai pagar?'
+            }
+            type="date"
+            value={paymentDate}
+            onChange={update('dueDate')}
+            icon={<Calendar size={15} />}
+            error={errors.dueDate}
+          />
+          <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
+            {keepsUnlinked && !form.dueDate
+              ? 'Sem esta data, a compra continua no mês em que foi feita.'
+              : 'A compra entra no mês deste pagamento.'}
+            {selectedCard &&
+              !form.dueDate &&
+              ` Sugerimos o vencimento do cartão ${selectedCard.name}.`}
+          </p>
+        </div>
+
+        {cards.length > 0 && (
+          <div>
+            <label
+              htmlFor="transaction-credit-card"
+              className="mb-1.5 block text-sm font-medium text-[--text-secondary]"
+            >
+              Qual cartão?
+            </label>
+            <select
+              id="transaction-credit-card"
+              value={form.cardId}
+              onChange={update('cardId')}
+              className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 py-3 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
+            >
+              <option value="">Outro cartão, sem cadastrar</option>
+              {cards.map((card) => (
+                <option key={card.id} value={card.id}>
+                  {card.name}
+                  {card.last4 ? ` •••• ${card.last4}` : ''}
+                  {card.active === false ? ' (inativo)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {cardsLoading && <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>}
+        {!form.cardId && !quickCardOpen && (
+          <Input
+            label="De quem é o cartão? (opcional)"
+            placeholder="Ex.: Cartão da Ana"
+            maxLength={60}
+            value={form.cardName}
+            onChange={update('cardName')}
+          />
+        )}
+        {!cardsLoading && !quickCardOpen && (
+          <button
+            type="button"
+            onClick={() => setQuickCardOpen(true)}
+            className="min-h-11 text-left text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
+          >
+            Cadastrar um cartão meu
+          </button>
+        )}
+        {quickCardOpen && (
+          <QuickCreditCardForm
+            onCreated={(id) => {
+              onCardCreated(id)
+              setQuickCardOpen(false)
+            }}
+            onCancel={() => setQuickCardOpen(false)}
+          />
+        )}
+
+        {installments.length > 0 && (
+          <p className="text-xs leading-relaxed text-[--text-secondary]">
+            {staysInInvoice
+              ? 'Esta compra continua na fatura em que já estava.'
+              : `Compra em ${formatTransactionIsoDate(form.date)}, com ${
+                  form.isInstallment ? 'primeiro pagamento' : 'pagamento'
+                } em ${formatTransactionIsoDate(installments[0].dueDate)}. ${
+                  form.isInstallment ? 'Cada parcela conta' : 'Conta'
+                } como despesa no mês da data de pagamento.`}
+          </p>
+        )}
+        {!isEditing && (
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.isInstallment}
+              onChange={(e) => update('isInstallment')(e.target.checked)}
+              className="w-4 h-4 rounded accent-[--brand-600]"
+            />
+            <Layers size={13} className="text-[--brand-500]" />
+            <span className="text-sm font-medium text-[--brand-700]">Parcelado</span>
+          </label>
+        )}
+        <AnimatePresence>
+          {form.isInstallment && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden space-y-2"
+            >
+              <Input
+                label="Número de parcelas"
+                type="number"
+                min="2"
+                max="48"
+                placeholder="Ex: 12"
+                value={form.installments}
+                onChange={update('installments')}
+                error={errors.installments}
+              />
+              <CardInstallmentsEditor
+                items={installments}
+                total={parseCurrency(form.amount)}
+                maskAmount={(amount) => maskCurrency(String(Math.round(amount * 100)))}
+                onChange={onInstallmentChange}
+                error={errors.installmentItems}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </motion.div>
+  )
+}

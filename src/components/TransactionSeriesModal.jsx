@@ -17,22 +17,7 @@ import {
   getTransactionSeries,
 } from '../domain/transactionSeries'
 import { Button, Input, Modal } from './ui'
-
-function maskCurrency(raw) {
-  const digits = String(raw || '').replace(/\D/g, '')
-  if (!digits) return ''
-
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(digits) / 100)
-}
-
-function parseCurrency(masked) {
-  if (!masked) return 0
-
-  return Number(String(masked).replace(/\./g, '').replace(',', '.')) || 0
-}
+import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 
 function ScopeOption({ option, checked, onChange }) {
   return (

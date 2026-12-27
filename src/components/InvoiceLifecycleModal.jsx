@@ -9,6 +9,7 @@ import {
 } from '../domain/invoiceLifecycle'
 import { formatCurrency, formatDate } from '../utils'
 import { Button, Modal } from './ui'
+import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 
 function todayIso() {
   const now = new Date()
@@ -17,22 +18,6 @@ function todayIso() {
     String(now.getMonth() + 1).padStart(2, '0'),
     String(now.getDate()).padStart(2, '0'),
   ].join('-')
-}
-
-function maskCurrency(raw) {
-  const digits = String(raw || '').replace(/\D/g, '')
-  if (!digits) return ''
-
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(Number(digits) / 100)
-}
-
-function parseCurrency(masked) {
-  if (!masked) return 0
-
-  return Number(String(masked).replace(/\./g, '').replace(',', '.')) || 0
 }
 
 const EVENT_LABELS = {

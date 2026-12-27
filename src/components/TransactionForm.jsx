@@ -5,11 +5,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   FileText,
   Calendar,
-  CreditCard,
   ArrowUpCircle,
   ArrowDownCircle,
   RefreshCw,
-  Layers,
   PiggyBank,
   ChevronDown,
   Paperclip,
@@ -24,8 +22,7 @@ import {
 } from '../contexts/AppContext'
 import { Modal, Button, Input } from './ui'
 import CategoryIcon from './CategoryIcon'
-import QuickCreditCardForm from './QuickCreditCardForm'
-import CardInstallmentsEditor from './CardInstallmentsEditor'
+import CardPaymentFields from './CardPaymentFields'
 import { useAuth } from '../contexts/AuthContext'
 import {
   ATTACHMENT_ACCEPT,
@@ -47,26 +44,11 @@ import {
   previewCardInstallments,
 } from '../domain/cardInstallments'
 import { reviewTransactionCategory } from '../domain/categoryReview'
-import { formatTransactionIsoDate } from '../domain/transactionDates'
 import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
 import { useAccounts } from '../contexts/AccountsContext'
 import { canLinkAccount, accountSettlementState } from '../domain/accountTransactions'
+import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { createPaymentStatusChange } from '../domain/paymentControl'
-
-// ── Máscara monetária ──
-function maskCurrency(raw) {
-  const digits = String(raw).replace(/\D/g, '')
-  if (!digits) return ''
-  const num = parseInt(digits, 10) / 100
-  return new Intl.NumberFormat('pt-BR', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(num)
-}
-function parseCurrency(masked) {
-  if (!masked) return 0
-  return parseFloat(String(masked).replace(/\./g, '').replace(',', '.')) || 0
-}
 
 function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00', required }) {
   const generatedId = React.useId()
@@ -204,7 +186,6 @@ export default function TransactionForm({
   const submittingRef = useRef(false)
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
-  const [quickCardOpen, setQuickCardOpen] = useState(false)
   const [installmentEdits, setInstallmentEdits] = useState({})
   const isEditing = !!transaction
   // Compras anteriores à etapa 1.4 continuam na fatura em que já estão.
@@ -255,7 +236,6 @@ export default function TransactionForm({
     }
     setErrors({})
     setAttachmentFiles([])
-    setQuickCardOpen(false)
     setInstallmentEdits({})
   }, [
     transaction,
@@ -1067,155 +1047,29 @@ export default function TransactionForm({
         {/* Campos de cartão de crédito */}
         <AnimatePresence>
           {showCreditFields && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="overflow-hidden"
-            >
-              <div className="p-3 rounded-xl bg-[--brand-50] border border-[--brand-200] space-y-3">
-                <div className="flex items-center gap-2">
-                  <CreditCard size={13} className="text-[--brand-600]" />
-                  <span className="text-xs font-bold text-[--brand-700]">Cartão de Crédito</span>
-                </div>
-                <div>
-                  <Input
-                    label={
-                      form.isInstallment
-                        ? 'Quando paga a primeira parcela?'
-                        : 'Quando você vai pagar?'
-                    }
-                    type="date"
-                    value={paymentDate}
-                    onChange={update('dueDate')}
-                    icon={<Calendar size={15} />}
-                    error={errors.dueDate}
-                  />
-                  <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-                    {keepsUnlinked && !form.dueDate
-                      ? 'Sem esta data, a compra continua no mês em que foi feita.'
-                      : 'A compra entra no mês deste pagamento.'}
-                    {selectedCreditCard &&
-                      !form.dueDate &&
-                      ` Sugerimos o vencimento do cartão ${selectedCreditCard.name}.`}
-                  </p>
-                </div>
-
-                {selectableCards.length > 0 && (
-                  <div>
-                    <label
-                      htmlFor="transaction-credit-card"
-                      className="mb-1.5 block text-sm font-medium text-[--text-secondary]"
-                    >
-                      Qual cartão?
-                    </label>
-                    <select
-                      id="transaction-credit-card"
-                      value={form.cardId}
-                      onChange={update('cardId')}
-                      className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 py-3 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
-                    >
-                      <option value="">Outro cartão, sem cadastrar</option>
-                      {selectableCards.map((card) => (
-                        <option key={card.id} value={card.id}>
-                          {card.name}
-                          {card.last4 ? ` •••• ${card.last4}` : ''}
-                          {card.active === false ? ' (inativo)' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-                {creditCardsLoading && (
-                  <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>
-                )}
-                {!form.cardId && !quickCardOpen && (
-                  <Input
-                    label="De quem é o cartão? (opcional)"
-                    placeholder="Ex.: Cartão da Ana"
-                    maxLength={60}
-                    value={form.cardName}
-                    onChange={update('cardName')}
-                  />
-                )}
-                {!creditCardsLoading && !quickCardOpen && (
-                  <button
-                    type="button"
-                    onClick={() => setQuickCardOpen(true)}
-                    className="min-h-11 text-left text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
-                  >
-                    Cadastrar um cartão meu
-                  </button>
-                )}
-                {quickCardOpen && (
-                  <QuickCreditCardForm
-                    onCreated={(id) => {
-                      setForm((current) => ({ ...current, cardId: id, cardName: '' }))
-                      setQuickCardOpen(false)
-                    }}
-                    onCancel={() => setQuickCardOpen(false)}
-                  />
-                )}
-
-                {cardInstallments.length > 0 && (
-                  <p className="text-xs leading-relaxed text-[--text-secondary]">
-                    {staysInInvoice
-                      ? 'Esta compra continua na fatura em que já estava.'
-                      : `Compra em ${formatTransactionIsoDate(form.date)}, com ${
-                          form.isInstallment ? 'primeiro pagamento' : 'pagamento'
-                        } em ${formatTransactionIsoDate(cardInstallments[0].dueDate)}. ${
-                          form.isInstallment ? 'Cada parcela conta' : 'Conta'
-                        } como despesa no mês da data de pagamento.`}
-                  </p>
-                )}
-                {!isEditing && (
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.isInstallment}
-                      onChange={(e) => update('isInstallment')(e.target.checked)}
-                      className="w-4 h-4 rounded accent-[--brand-600]"
-                    />
-                    <Layers size={13} className="text-[--brand-500]" />
-                    <span className="text-sm font-medium text-[--brand-700]">Parcelado</span>
-                  </label>
-                )}
-                <AnimatePresence>
-                  {form.isInstallment && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden space-y-2"
-                    >
-                      <Input
-                        label="Número de parcelas"
-                        type="number"
-                        min="2"
-                        max="48"
-                        placeholder="Ex: 12"
-                        value={form.installments}
-                        onChange={update('installments')}
-                        error={errors.installments}
-                      />
-                      <CardInstallmentsEditor
-                        items={cardInstallments}
-                        total={parseCurrency(form.amount)}
-                        maskAmount={(amount) => maskCurrency(String(Math.round(amount * 100)))}
-                        onChange={(index, change) => {
-                          setInstallmentEdits((edits) => ({
-                            ...edits,
-                            [index]: { ...edits[index], ...change },
-                          }))
-                          setErrors((current) => ({ ...current, installmentItems: '' }))
-                        }}
-                        error={errors.installmentItems}
-                      />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </motion.div>
+            <CardPaymentFields
+              form={form}
+              update={update}
+              errors={errors}
+              cards={selectableCards}
+              cardsLoading={creditCardsLoading}
+              selectedCard={selectedCreditCard}
+              paymentDate={paymentDate}
+              installments={cardInstallments}
+              isEditing={isEditing}
+              keepsUnlinked={keepsUnlinked}
+              staysInInvoice={staysInInvoice}
+              onCardCreated={(id) =>
+                setForm((current) => ({ ...current, cardId: id, cardName: '' }))
+              }
+              onInstallmentChange={(index, change) => {
+                setInstallmentEdits((edits) => ({
+                  ...edits,
+                  [index]: { ...edits[index], ...change },
+                }))
+                setErrors((current) => ({ ...current, installmentItems: '' }))
+              }}
+            />
           )}
         </AnimatePresence>
 

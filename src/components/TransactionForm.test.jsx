@@ -641,7 +641,7 @@ describe('TransactionForm credit card integration', () => {
     )
     fireEvent.change(screen.getByLabelText(/^Valor/), { target: { value: '30000' } })
     fireEvent.click(screen.getByRole('button', { name: /Alimentação/i }))
-    fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-10' } })
+    fireEvent.change(screen.getByLabelText('Data da compra'), { target: { value: '2026-12-10' } })
     fireEvent.click(screen.getByLabelText('Parcelado'))
     fireEvent.change(screen.getByLabelText('Número de parcelas'), { target: { value: '3' } })
   }
