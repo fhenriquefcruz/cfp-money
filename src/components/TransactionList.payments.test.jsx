@@ -39,6 +39,7 @@ beforeEach(() => {
     paymentStatus: 'pending',
     isPaid: false,
   }))
+  mocks.transactions[6].date = '2021-12-01'
   render(
     <MemoryRouter initialEntries={['/transactions?scope=all']}>
       <TransactionList />
@@ -78,4 +79,8 @@ test('repetir a ação em massa após erro envia as mesmas chaves', async () => 
   expect(mocks.commit.mock.calls[2][0].changes.map(({ undoOf }) => undoOf)).toEqual(
     first.changes.map(({ key }) => key),
   )
+})
+
+test('dias de outros anos mostram o ano', () => {
+  expect(screen.getByText('Quarta-feira, 2021')).toBeInTheDocument()
 })

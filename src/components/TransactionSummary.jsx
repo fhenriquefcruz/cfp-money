@@ -16,7 +16,7 @@ export function TransactionSummary({ summary }) {
     ['Poupado no período', summary.savings, 'var(--text-brand)', PiggyBank],
   ]
   return (
-    <div className="operational-summary-grid grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
       {items.map(([label, value, color, Icon]) => (
         <div
           key={label}

@@ -21,16 +21,9 @@ export default function CategoryReviewNotice({
 
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2.5 ${compact ? 'mb-3' : ''}`}
+      className={`flex items-center justify-between gap-2 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2 ${compact ? 'mb-3' : ''}`}
     >
-      <div>
-        <p className="text-xs font-bold text-[--warning-text]">{message}</p>
-        {!compact && (
-          <p className="mt-0.5 text-xs text-[--warning-text]">
-            Nenhuma categoria será alterada automaticamente.
-          </p>
-        )}
-      </div>
+      <p className="min-w-0 flex-1 text-xs font-bold text-[--warning-text]">{message}</p>
       {onReview ? (
         <button
           type="button"
