@@ -25,7 +25,7 @@ export default function NotificationStack() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed top-4 right-4 z-[9998] flex flex-col gap-2 pointer-events-none max-w-sm w-full"
+      className="pointer-events-none fixed inset-x-4 top-4 z-[9998] flex flex-col gap-2 sm:left-auto sm:w-full sm:max-w-sm"
     >
       <AnimatePresence>
         {notifications.map((n) => (
@@ -45,7 +45,7 @@ export default function NotificationStack() {
               type="button"
               aria-label="Fechar aviso"
               onClick={() => dismissNotification(n.id)}
-              className="flex-shrink-0 text-[--text-tertiary] hover:text-[--text-secondary] transition-colors"
+              className="-m-3 flex h-11 w-11 flex-shrink-0 items-center justify-center text-[--text-tertiary] transition-colors hover:text-[--text-secondary]"
             >
               <X size={14} />
             </button>

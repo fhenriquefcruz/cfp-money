@@ -12,15 +12,19 @@ export default function CategoryReviewNotice({
   const suspected = Number(summary?.suspectedCategory) || 0
   if (!missing && !suspected) return null
 
+  const message = [
+    missing && `${missing} ${missing === 1 ? 'lançamento' : 'lançamentos'} sem categoria`,
+    suspected && `${suspected} ${suspected === 1 ? 'categoria' : 'categorias'} para conferir`,
+  ]
+    .filter(Boolean)
+    .join(' e ')
+
   return (
     <div
       className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2.5 ${compact ? 'mb-3' : ''}`}
     >
       <div>
-        <p className="text-xs font-bold text-[--warning-text]">
-          {missing} {missing === 1 ? 'lançamento sem categoria' : 'lançamentos sem categoria'} ·{' '}
-          {suspected} {suspected === 1 ? 'classificação suspeita' : 'classificações suspeitas'}
-        </p>
+        <p className="text-xs font-bold text-[--warning-text]">{message}</p>
         {!compact && (
           <p className="mt-0.5 text-xs text-[--warning-text]">
             Nenhuma categoria será alterada automaticamente.

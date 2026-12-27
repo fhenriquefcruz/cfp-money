@@ -98,7 +98,7 @@ export default function PaymentControlCard({ summary, loading = false }) {
             </div>
           </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className={`mt-4 grid grid-cols-1 gap-2 ${comparison ? 'sm:grid-cols-2' : ''}`}>
             <div className="rounded-xl bg-[--bg-hover] px-3 py-2">
               <p className="text-xs font-semibold text-[--text-secondary]">Próximos 7 dias</p>
               <p className="mt-0.5 text-xs font-bold tabular-nums text-[--text-primary]">
@@ -117,10 +117,11 @@ export default function PaymentControlCard({ summary, loading = false }) {
           {unknownCount > 0 && (
             <div className="mt-3 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2">
               <p className="text-xs font-bold text-[--warning-text]">
-                {unknownCount} {unknownCount === 1 ? 'item' : 'itens'} a revisar
+                {unknownCount}{' '}
+                {unknownCount === 1 ? 'conta para confirmar' : 'contas para confirmar'}
               </p>
               <p className="mt-0.5 text-xs text-[--warning-text]">
-                {formatCurrency(unknownAmount)} sem status de pagamento confirmado.
+                {formatCurrency(unknownAmount)} no total. Marque se você já pagou.
               </p>
             </div>
           )}
