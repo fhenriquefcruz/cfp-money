@@ -36,11 +36,6 @@ export const formatDate = (date, fmt = 'dd/MM/yyyy') => {
   return format(d, fmt, { locale: ptBR })
 }
 
-export const formatMonth = (date) => {
-  const d = typeof date === 'string' ? parseISO(date) : date
-  return capitalize(format(d, "MMMM 'de' yyyy", { locale: ptBR }))
-}
-
 export const formatRelativeDate = (date) => {
   if (!date) return ''
   const d = typeof date === 'string' ? new Date(date + 'T00:00:00') : date
@@ -53,17 +48,6 @@ export const formatRelativeDate = (date) => {
   if (diff === 1) return 'Ontem'
   if (diff > 1 && diff < 7) return `${diff} dias atrás`
   return formatDate(d)
-}
-
-export const formatPercent = (value, total) => {
-  if (!total) return '0%'
-  return `${((value / total) * 100).toFixed(1)}%`
-}
-
-export const hexToRgba = (hex, alpha = 1) => {
-  const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex)
-  if (!r) return `rgba(99,102,241,${alpha})`
-  return `rgba(${parseInt(r[1], 16)},${parseInt(r[2], 16)},${parseInt(r[3], 16)},${alpha})`
 }
 
 // ── PAYMENT METHODS ──
@@ -436,14 +420,4 @@ export const parseCSVImport = (csvText) => {
   }
 
   return txs
-}
-
-// ── CLAMP & DEBOUNCE ──
-export const clamp = (value, min, max) => Math.min(Math.max(value, min), max)
-export const debounce = (fn, delay) => {
-  let timer
-  return (...args) => {
-    clearTimeout(timer)
-    timer = setTimeout(() => fn(...args), delay)
-  }
 }

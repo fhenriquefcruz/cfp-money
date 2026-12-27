@@ -7,7 +7,11 @@ admin.initializeApp({
   credential: admin.credential.cert(serviceAccount),
 })
 
-const email = 'fhenriquefcruz@gmail.com'
+const email = process.argv[2]
+if (!email) {
+  console.error('Uso: node scripts/set-admin.js email-da-conta')
+  process.exit(1)
+}
 
 const user = await admin.auth().getUserByEmail(email)
 

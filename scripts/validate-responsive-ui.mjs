@@ -15,7 +15,6 @@ const files = {
   ui: await read('src/components/ui.jsx'),
   dashboard: await read('src/components/Dashboard.jsx'),
   money: await read('src/components/Money.jsx'),
-  moneyInsight: await read('src/components/MoneyInsightCard.jsx'),
   transactionForm: await read('src/components/TransactionForm.jsx'),
   main: await read('src/main.jsx'),
   mobileCss: await read('src/styles/mobile-phase-20-4-fixes.css'),
@@ -92,7 +91,6 @@ requireToken('dashboard', files.dashboard, 'dashboard-chart-grid')
 requireToken('dashboard', files.dashboard, 'Média de gastos dos últimos 3 meses:')
 requireToken('money', files.money, 'money-chat-input')
 requireToken('money', files.money, 'money-chat-composer')
-requireToken('moneyInsight', files.moneyInsight, 'money-insight-card__metrics')
 requireToken('transactionForm', files.transactionForm, 'min-[430px]:grid-cols-2')
 requireToken('main', files.main, "import './styles/mobile-phase-20-4-fixes.css'")
 requireToken('main', files.main, 'initializeMobileViewportExperience()')

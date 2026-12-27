@@ -146,18 +146,6 @@ img {
   }
 }
 
-.skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--bg-hover) 25%,
-    var(--border-default) 50%,
-    var(--bg-hover) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: var(--radius-md);
-}
-
 /* ═══════════════════════════════════════
    TOAST ANIMATIONS
 ═══════════════════════════════════════ */
@@ -193,9 +181,6 @@ img {
    PRINT
 ═══════════════════════════════════════ */
 @media print {
-  .no-print {
-    display: none !important;
-  }
   body {
     background: white;
     color: black;

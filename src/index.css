@@ -50,18 +50,8 @@ body {
 }
 
 /* Safe area para iPhones com notch */
-.safe-top {
-  padding-top: max(env(safe-area-inset-top), 12px);
-}
-
-.safe-bottom {
-  padding-bottom: max(env(safe-area-inset-bottom), 12px);
-}
 
 /* Transições suaves para mudanças de rota */
-.page-enter {
-  animation: pageEnter 0.2s ease-out;
-}
 
 @keyframes pageEnter {
   from {
@@ -90,15 +80,6 @@ body {
 }
 
 /* Card com feedback de toque */
-.card-touchable {
-  transition:
-    transform 0.1s ease,
-    box-shadow 0.1s ease;
-}
-
-.card-touchable:active {
-  transform: scale(0.98);
-}
 
 /* Animação de fade-in para tooltips */
 .animate-fade-in {
@@ -154,13 +135,7 @@ body {
   letter-spacing: -0.035em;
 }
 
-.dashboard-premium__toolbar .dashboard-greeting {
-  letter-spacing: 0.01em;
-}
-
-.dashboard-bento-grid,
 .dashboard-chart-grid,
-.dashboard-bento-grid > *,
 .dashboard-chart-grid > * {
   min-width: 0;
 }
@@ -171,7 +146,6 @@ body {
   border-radius: 24px;
 }
 
-.dashboard-forecast-card,
 .dashboard-health-card {
   border-radius: 22px;
   background: linear-gradient(
@@ -181,7 +155,6 @@ body {
   );
 }
 
-:root[data-theme='dark'] .dashboard-forecast-card,
 :root[data-theme='dark'] .dashboard-health-card {
   background:
     linear-gradient(145deg, rgba(196, 157, 107, 0.035), transparent 44%), var(--bg-elevated);
@@ -478,31 +451,11 @@ body {
   box-shadow: var(--aurora-shadow-soft);
 }
 
-.transaction-date-header,
 .transaction-row,
 .transaction-row__aside,
 .credit-card-transaction,
 .admin-user-row {
   min-width: 0;
-}
-
-.credit-cards-premium__hero {
-  position: relative;
-  isolation: isolate;
-}
-
-.credit-cards-premium__hero::after {
-  position: absolute;
-  z-index: -1;
-  top: -7rem;
-  right: -5rem;
-  width: 17rem;
-  height: 17rem;
-  content: '';
-  pointer-events: none;
-  border-radius: 999px;
-  background: rgb(196 157 107 / 12%);
-  filter: blur(4px);
 }
 
 .profile-premium .aurora-card,
@@ -542,36 +495,9 @@ body {
     height: 2.75rem;
   }
 
-  .transaction-date-header > div {
-    width: 100%;
-    justify-content: space-between;
-    gap: 0.5rem;
-  }
-
   .transaction-tools > div:first-child {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-
-  .operational-hero__layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .operational-hero__actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  .operational-hero__actions > * {
-    justify-content: center;
-    width: 100%;
-  }
-
-  .credit-cards-premium__hero {
-    margin-inline: -0.25rem;
-    border-radius: 24px;
   }
 
   .credit-cards-period {
@@ -620,10 +546,6 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .operational-hero__actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .transaction-row {
     grid-template-columns: 2.25rem minmax(0, 1fr);
   }
@@ -659,8 +581,6 @@ body {
 
 /* ── AURORA MOBILE UX AUDIT · FASE 20.4 ── */
 .dashboard-month-nav,
-.dashboard-compact-kpis,
-.dashboard-money-insight,
 .money-message-bubble,
 .money-assistant-response,
 .credit-cards-summary-grid,
@@ -700,7 +620,6 @@ body {
     min-height: 2.5rem;
   }
 
-  .dashboard-greeting,
   .dashboard-today,
   .dashboard-quick-add__label {
     display: none;
@@ -713,33 +632,13 @@ body {
     padding: 0;
   }
 
-  .aurora-balance-hero {
-    min-height: auto;
-    padding: 0.9rem;
-  }
-
-  .dashboard-balance-breakdown > div {
-    min-width: 0;
-  }
-
-  .dashboard-balance-breakdown p {
-    overflow-wrap: anywhere;
-  }
-
-  .dashboard-forecast-card,
   .dashboard-health-card {
     min-height: 7.25rem;
     padding: 0.75rem;
   }
 
-  .dashboard-forecast-card > div > div:last-child,
-  .dashboard-forecast-helper,
   .dashboard-health-copy > p:last-child {
     display: none;
-  }
-
-  .dashboard-forecast-card p.text-2xl {
-    font-size: clamp(1rem, 5vw, 1.35rem);
   }
 
   .dashboard-health-score {
@@ -759,52 +658,6 @@ body {
   .dashboard-health-copy p {
     font-size: 0.75rem;
     line-height: 1.2;
-  }
-
-  .money-insight-card__header,
-  .money-insight-card__content {
-    padding: 0.8rem;
-  }
-
-  .money-insight-card__header > div {
-    gap: 0.5rem;
-  }
-
-  .money-insight-card__header a {
-    min-height: 2.5rem;
-    padding-inline: 0.55rem;
-  }
-
-  .money-insight-card__explainer,
-  .money-insight-card__movement {
-    display: none;
-  }
-
-  .money-insight-card__content {
-    gap: 0.75rem;
-  }
-
-  .money-insight-card__metrics {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .money-insight-metric {
-    padding: 0.6rem;
-  }
-
-  .money-insight-metric p:first-child {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-  }
-
-  .money-insight-metric p:nth-child(2) {
-    overflow-wrap: anywhere;
-    font-size: clamp(0.65rem, 3vw, 0.8rem);
-    line-height: 1.15;
-  }
-
-  .money-insight-metric p:last-child {
-    display: none;
   }
 
   .money-premium__hero {
@@ -898,18 +751,6 @@ body {
 
   .credit-cards-premium {
     gap: 0.85rem;
-  }
-
-  .credit-cards-premium__hero {
-    padding: 0.9rem;
-  }
-
-  .credit-cards-premium__hero p {
-    display: none;
-  }
-
-  .credit-cards-premium__hero h1 {
-    font-size: 1.35rem !important;
   }
 
   .credit-cards-period-card {
@@ -1051,14 +892,6 @@ body {
     min-height: 2.25rem;
   }
 
-  .dashboard-bento-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .dashboard-money-insight {
-    grid-column: auto;
-  }
-
   .credit-cards-summary-grid {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1099,12 +932,6 @@ body {
 
 .global-search-input:focus {
   box-shadow: 0 0 0 2px var(--brand-500);
-}
-
-.global-search-hint {
-  margin: 0.5rem 0.25rem 0;
-  color: var(--text-tertiary);
-  font-size: 0.75rem;
 }
 
 .global-search-results {
@@ -1759,8 +1586,7 @@ body {
   outline-offset: 2px;
 }
 
-.transaction-kind-icon,
-.transaction-kind-badge {
+.transaction-kind-icon {
   border: 1px solid var(--border-default);
   background: var(--bg-subtle);
   color: var(--text-secondary);
@@ -1776,32 +1602,19 @@ body {
   border-radius: 1rem;
 }
 
-.transaction-kind-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  border-radius: 9999px;
-  padding: 0.125rem 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.transaction-kind-icon[data-kind='income'],
-.transaction-kind-badge[data-kind='income'] {
+.transaction-kind-icon[data-kind='income'] {
   border-color: var(--success-border);
   background: var(--success-bg);
   color: var(--success-text);
 }
 
-.transaction-kind-icon[data-kind='expense'],
-.transaction-kind-badge[data-kind='expense'] {
+.transaction-kind-icon[data-kind='expense'] {
   border-color: var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger-text);
 }
 
-.transaction-kind-icon[data-kind='savings'],
-.transaction-kind-badge[data-kind='savings'] {
+.transaction-kind-icon[data-kind='savings'] {
   border-color: var(--brand-200);
   background: var(--brand-50);
   color: var(--brand-700);
@@ -1869,24 +1682,11 @@ body {
   text-overflow: ellipsis;
 }
 
-.transaction-series-badge,
 .transaction-category-badge,
 .transaction-payment-method {
   flex: 0 0 auto;
   border-radius: 9999px;
   font-size: 0.75rem;
-}
-
-.transaction-series-badge {
-  padding: 0.125rem 0.375rem;
-  background: var(--bg-hover);
-  color: var(--text-tertiary);
-  font-weight: 700;
-}
-
-.transaction-series-badge--installment {
-  background: var(--brand-100);
-  color: var(--brand-700);
 }
 
 .transaction-category-badge {
@@ -2110,43 +1910,6 @@ body {
   color: var(--text-primary);
 }
 
-.transaction-date-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 0.5rem 1rem;
-  background: var(--bg-subtle);
-}
-
-.transaction-date-label {
-  color: var(--text-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.transaction-date-totals {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.transaction-date-total {
-  font-weight: 600;
-}
-
-.transaction-date-total[data-kind='income'] {
-  color: var(--success-icon);
-}
-
-.transaction-date-total[data-kind='expense'] {
-  color: var(--danger-icon);
-}
-
 @media (min-width: 640px) {
   .transaction-row-note {
     grid-column: 1 / -1;
@@ -2156,7 +1919,6 @@ body {
 /* Orçamentos auditáveis */
 .budget-drilldown-link,
 .budget-edit-limit,
-.budget-review-link,
 .budget-review-banner__action {
   display: inline-flex;
   align-items: center;
@@ -2188,19 +1950,6 @@ body {
 
 .budget-edit-limit:hover {
   background: var(--brand-50);
-}
-
-.budget-review-link {
-  width: 100%;
-  min-height: 2.25rem;
-  margin-top: 0.5rem;
-  border: 1px solid var(--warning-border);
-  border-radius: 0.75rem;
-  padding-inline: 0.5rem;
-  background: var(--warning-bg);
-  color: var(--warning-text);
-  font-size: 0.75rem;
-  text-align: center;
 }
 
 .budget-review-banner {
@@ -2667,37 +2416,12 @@ body {
 }
 
 /* Fase 52 — ritmo visual, alinhamento e contraste em ambas as aparências. */
-.dashboard-premium .dashboard-bento-grid,
 .dashboard-premium .dashboard-chart-grid {
   align-items: stretch;
 }
-.dashboard-premium .dashboard-bento-grid > *,
 .dashboard-premium .dashboard-chart-grid > *,
 .dashboard-premium .dashboard-executive-grid > * {
   min-width: 0;
-}
-.dashboard-premium .dashboard-bento-grid > .aurora-card {
-  border-top-color: color-mix(in srgb, var(--brand-400) 42%, var(--border-default));
-  background:
-    linear-gradient(150deg, color-mix(in srgb, var(--brand-100) 18%, transparent), transparent 60%),
-    var(--aurora-surface-elevated);
-}
-.dashboard-premium .dashboard-bento-grid .dashboard-forecast-card,
-.dashboard-premium .dashboard-bento-grid .dashboard-health-card {
-  min-width: 0;
-  height: 100%;
-}
-.dashboard-premium .dashboard-bento-grid .dashboard-forecast-card .tabular-nums {
-  overflow-wrap: anywhere;
-}
-.dashboard-premium .dashboard-money-insight {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-.dashboard-premium .dashboard-money-insight > * {
-  min-width: 0;
-  flex: 1 1 auto;
 }
 .dashboard-premium .dashboard-chart-grid > .aurora-card,
 .dashboard-premium .dashboard-chart-grid > [class*='col-span'] > .aurora-card {
@@ -2926,19 +2650,10 @@ button.category-composition-item[aria-pressed='true'] {
   background: var(--success-bg);
   color: var(--success-text);
 }
-.dashboard-v58 .dashboard-forecast-card,
 .dashboard-v58 .dashboard-health-card {
   padding-block: clamp(0.85rem, 1.4vw, 1.1rem);
   border-top: 3px solid var(--border-strong);
   box-shadow: none;
-}
-.dashboard-v58 .dashboard-forecast-card {
-  border-top-color: #9e8256;
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, #9e8256 7%, var(--bg-surface)),
-    var(--bg-surface) 65%
-  );
 }
 .dashboard-v58 .dashboard-health-card {
   border-top-color: #639186;
@@ -2948,60 +2663,11 @@ button.category-composition-item[aria-pressed='true'] {
     var(--bg-surface) 65%
   );
 }
-.dashboard-v58 .dashboard-forecast-helper {
-  margin-top: 0.2rem;
-}
 .dashboard-v58 .dashboard-health-copy p:last-child {
   line-height: 1.25;
 }
 .dashboard-v58 .dashboard-health-score > button {
   margin-top: 0.4rem;
-}
-.dashboard-v58 .dashboard-money-insight {
-  min-width: 0;
-}
-.dashboard-v58 .money-insight-card {
-  border-top: 3px solid #6b7fa5;
-}
-.dashboard-v58 .money-insight-card--positive {
-  border-top-color: var(--success-icon);
-}
-.dashboard-v58 .money-insight-card--warning {
-  border-top-color: var(--warning-icon);
-}
-.dashboard-v58 .money-insight-card--neutral {
-  border-top-color: #6b7fa5;
-}
-.dashboard-v58 .money-insight-card__header {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, #6b7fa5 11%, var(--bg-surface)),
-    var(--bg-surface)
-  );
-}
-.dashboard-v58 .money-insight-card--positive .money-insight-card__header {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--success-icon) 11%, var(--bg-surface)),
-    var(--bg-surface)
-  );
-}
-.dashboard-v58 .money-insight-card--warning .money-insight-card__header {
-  background: linear-gradient(
-    100deg,
-    color-mix(in srgb, var(--warning-icon) 12%, var(--bg-surface)),
-    var(--bg-surface)
-  );
-}
-.dashboard-v58 .money-insight-card__content {
-  gap: 0.7rem;
-}
-.dashboard-v58 .money-insight-card__metrics {
-  min-width: 0;
-}
-.dashboard-v58 .money-insight-metric {
-  border-color: color-mix(in srgb, #6b7fa5 27%, var(--border-subtle));
-  background: color-mix(in srgb, #6b7fa5 5%, var(--bg-surface));
 }
 .dashboard-v58 .dashboard-finance-chart {
   border-top: 3px solid #537ca0;
@@ -3155,8 +2821,7 @@ button.category-composition-item[aria-pressed='true'] {
   .dashboard-v58 .payment-control-columns .payment-control-column {
     min-height: 4.65rem;
   }
-  .dashboard-v58 .dashboard-health-card,
-  .dashboard-v58 .dashboard-forecast-card {
+  .dashboard-v58 .dashboard-health-card {
     padding: 0.9rem;
   }
 }

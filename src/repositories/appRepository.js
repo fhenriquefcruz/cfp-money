@@ -23,9 +23,6 @@ export {
   deleteGoal,
   setBudget,
   deleteBudget,
-  getMoneySettings,
-  onMoneySettingsChange,
-  updateMoneySettings,
 } from '../services/firebase'
 
 // Carregado só ao confirmar, desfazer ou estornar, fora do JavaScript inicial.
