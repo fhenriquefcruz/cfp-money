@@ -116,7 +116,14 @@ const openWithTheme = async (page, route, theme) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await prepareE2EPage(page, `/${route}`)
   await page.evaluate((t) => document.documentElement.setAttribute('data-theme', t), theme)
-  await page.waitForTimeout(700)
+  // Espera as animações de entrada: duas leituras seguidas iguais.
+  let previous = ''
+  await expect(async () => {
+    const current = JSON.stringify(await page.evaluate(visibleTexts))
+    const settled = current === previous && current !== '[]'
+    previous = current
+    expect(settled).toBe(true)
+  }).toPass({ intervals: [300], timeout: 10_000 })
 }
 
 const scrollTo = async (page, top) => {

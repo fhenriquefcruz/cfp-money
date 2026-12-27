@@ -152,6 +152,10 @@ test('apresentação e entrada mantêm baseline visual', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Entrar', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Continue com clareza.' })).toBeVisible()
+  // No celular, camada própria: o texto não depende da suavização LCD da máquina que roda o teste.
+  await page.addStyleTag({
+    content: '@media (max-width: 1023px) { main { will-change: transform } }',
+  })
   await page.waitForTimeout(700)
   await expect(page).toHaveScreenshot('login.png', { fullPage: true })
 })
