@@ -135,6 +135,8 @@ test('formulário de Contas atende WCAG e mantém o foco no modal', async ({ pag
     await more.press('Enter')
     const drawer = page.getByRole('dialog', { name: 'Mais opções de navegação' })
     await expect(drawer).toBeVisible()
+    // O menu recebe o foco logo depois de abrir.
+    await expect(drawer.locator(':focus')).toHaveCount(1)
     link = drawer.getByRole('link', { name: 'Contas', exact: true })
   } else {
     link = page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', {

@@ -1,33 +1,24 @@
 import { buildMoneyTransactionDraft, normalizeMoneyCommand } from './moneyTransactionDraft'
-import { calculateInvoiceSchedule, splitInstallmentAmounts } from './creditCards'
 
-const MONTH_NAMES = [
-  'janeiro',
-  'fevereiro',
-  'marco',
-  'abril',
-  'maio',
-  'junho',
-  'julho',
-  'agosto',
-  'setembro',
-  'outubro',
-  'novembro',
-  'dezembro',
-]
+const MONTHS =
+  'janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro'
+const NAMED_DATE = `(\\d{1,2})\\s+de\\s+(${MONTHS})(?:\\s+de\\s+(\\d{4}))?`
+const NUMERIC_DATE = '(\\d{1,2})[/-](\\d{1,2})(?:[/-](\\d{2,4}))?'
+const PAY = '\\b(?:pagar|pago|paga|pagamento)(?:\\s+(?:so|no|em|para|pro))*\\s+'
+
+const isoDate = (year, month, day) =>
+  [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
 
 function parseFirstDueDate(message, purchaseDate) {
   const duePhrase = message.match(/\b(?:primeir[ao]|vencimento|vence|vencera|fatura)\b.{0,45}/)
   if (!duePhrase) return ''
 
-  const named = duePhrase[0].match(
-    /\b(?:dia\s+)?(\d{1,2})\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)(?:\s+de\s+(\d{4}))?\b/,
-  )
-  const numeric = !named && duePhrase[0].match(/\b(\d{1,2})[/-](\d{1,2})(?:[/-](\d{2,4}))?\b/)
+  const named = duePhrase[0].match(`\\b${NAMED_DATE}\\b`)
+  const numeric = !named && duePhrase[0].match(`\\b${NUMERIC_DATE}\\b`)
   if (!named && !numeric) return ''
 
   const day = Number((named || numeric)[1])
-  const month = named ? MONTH_NAMES.indexOf(named[2]) + 1 : Number(numeric[2])
+  const month = named ? MONTHS.split('|').indexOf(named[2]) + 1 : Number(numeric[2])
   const explicitYear = named ? named[3] : numeric[3]
   const [purchaseYear, purchaseMonth, purchaseDay] = purchaseDate.split('-').map(Number)
   let year = explicitYear ? Number(explicitYear) : purchaseYear
@@ -45,7 +36,34 @@ function parseFirstDueDate(message, purchaseDate) {
     return ''
   }
 
-  return [year, String(month).padStart(2, '0'), String(day).padStart(2, '0')].join('-')
+  return isoDate(year, month, day)
+}
+
+const PAY_DATE = `${PAY}(?:dia\\s+)?(?:${NUMERIC_DATE}|${NAMED_DATE})\\b`
+const PAY_DAY = `${PAY}dia\\s+(\\d{1,2})\\b(\\s+(?:do\\s+)?(?:proximo mes|mes que vem))?`
+
+// "vou pagar dia 10": sem o mês, vale o próximo dia 10 a partir da compra.
+function parsePaymentDay(message, purchaseDate) {
+  const [, day, nextMonth] = message.match(PAY_DAY) || []
+  if (!day || Number(day) < 1 || Number(day) > 31) return ''
+  const [year, month, purchaseDay] = purchaseDate.split('-').map(Number)
+  const offset = nextMonth || Number(day) < purchaseDay ? 1 : 0
+  const lastDay = new Date(year, month + offset, 0).getDate()
+  const date = new Date(year, month - 1 + offset, Math.min(Number(day), lastDay))
+  return isoDate(date.getFullYear(), date.getMonth() + 1, date.getDate())
+}
+
+const CARD_OWNER =
+  /\bcart[ãa]o(?:\s+de\s+cr[ée]dito)?((?:\s+(?!d[aeo]s?\s)\p{L}+)?)\s+(d[aeo]s?)\s+((?:(?!(?:em|no|na|nos|nas|por|para|pra|que|e|hoje|ontem|anteontem|dia|vou|pagar|pago|paga|pagamento|cr[ée]dito|d[ée]bito|d[aeo]s?)(?![\p{L}]))\p{L}+\s*){1,3})/iu
+
+// "cartão da Ana": é de outra pessoa quando nenhum cartão cadastrado tem esse nome.
+function findOtherPersonCard(message, cards) {
+  const match = message.match(CARD_OWNER)
+  if (!match) return null
+  const owner = normalizeMoneyCommand(match[3])
+  if (cards.some((card) => normalizeMoneyCommand(card.name).includes(owner))) return null
+  const name = ['Cartão', match[1].trim(), match[2].toLowerCase(), match[3].trim()]
+  return { text: match[0], name: name.filter(Boolean).join(' ').slice(0, 60) }
 }
 
 function parseInstallments(normalizedMessage) {
@@ -97,7 +115,7 @@ function findCard(normalizedMessage, cards) {
 }
 
 function findDuplicateCreditDraft(draft, transactions) {
-  if (!draft.amount || !draft.categoryId || !draft.cardId) return null
+  if (!draft.amount || !draft.categoryId) return null
 
   return (
     transactions.find((transaction) => {
@@ -108,7 +126,7 @@ function findDuplicateCreditDraft(draft, transactions) {
 
       return (
         transaction.isCreditPurchase &&
-        transaction.cardId === draft.cardId &&
+        (transaction.cardId || '') === draft.cardId &&
         existingPurchaseDate === draft.purchaseDate &&
         Number(existingTotal) === Number(draft.amount) &&
         transaction.categoryId === draft.categoryId
@@ -131,20 +149,23 @@ export function buildMoneyCreditDraft({
     return null
   }
 
-  if (activeCards.length === 0) {
-    return {
-      type: 'credit_card_setup_required',
-      title: 'Cadastre um cartão antes de continuar',
-      text: 'O Money usa o vencimento do cartão para sugerir as datas de pagamento. Nenhuma compra foi criada.',
-      profileRoute: '/profile',
-    }
-  }
+  // A data e o cartão saem do texto para não virarem data da compra nem descrição.
+  const otherPersonCard = findOtherPersonCard(message, activeCards)
+  const payDatePhrase = normalizedMessage.match(PAY_DATE)?.[0]
+  const payDayPhrase = payDatePhrase ? '' : normalizedMessage.match(PAY_DAY)?.[0]
+  const purchaseText = [
+    otherPersonCard && normalizeMoneyCommand(otherPersonCard.text),
+    payDatePhrase || payDayPhrase,
+  ]
+    .filter(Boolean)
+    .reduce((text, part) => text.replace(part, ' '), normalizedMessage)
+    .replace(/\bvou\b|\be\s*$/g, ' ')
 
   const messageWithExpenseContext = /\b(gastei|paguei|comprei|despesa|custou)\b/.test(
     normalizedMessage,
   )
-    ? message
-    : `Comprei ${message}`
+    ? purchaseText
+    : `Comprei ${purchaseText}`
 
   const baseResponse = buildMoneyTransactionDraft({
     message: messageWithExpenseContext,
@@ -158,34 +179,26 @@ export function buildMoneyCreditDraft({
     return null
   }
 
-  const matchedCard = findCard(normalizedMessage, activeCards)
-  const selectedCard = matchedCard || (activeCards.length === 1 ? activeCards[0] : null)
+  const matchedCard = otherPersonCard ? null : findCard(normalizedMessage, activeCards)
+  const selectedCard =
+    matchedCard || (!otherPersonCard && activeCards.length === 1 ? activeCards[0] : null)
 
   const installments = parseInstallments(normalizedMessage)
   let purchaseDate = baseResponse.draft.date
-  let firstDueDate = parseFirstDueDate(normalizedMessage, purchaseDate)
+  let firstDueDate = payDatePhrase
+    ? parseFirstDueDate(`vence ${payDatePhrase}`, purchaseDate)
+    : parsePaymentDay(normalizedMessage, purchaseDate) ||
+      parseFirstDueDate(normalizedMessage, purchaseDate)
   if (
+    !payDatePhrase &&
+    !payDayPhrase &&
     firstDueDate &&
     purchaseDate === firstDueDate &&
     /\b\d{1,2}[/-]\d{1,2}\b/.test(normalizedMessage)
   ) {
-    purchaseDate = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0'),
-    ].join('-')
+    purchaseDate = isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate())
     firstDueDate = parseFirstDueDate(normalizedMessage, purchaseDate)
   }
-  const schedule =
-    selectedCard && purchaseDate
-      ? calculateInvoiceSchedule(purchaseDate, selectedCard, firstDueDate)
-      : null
-
-  const installmentAmounts =
-    selectedCard && baseResponse.draft.amount && Number(installments) >= 1
-      ? splitInstallmentAmounts(Number(baseResponse.draft.amount), Number(installments))
-      : []
-
   const draft = {
     ...baseResponse.draft,
     type: 'expense',
@@ -194,7 +207,7 @@ export function buildMoneyCreditDraft({
     purchaseDate,
     firstDueDate,
     cardId: selectedCard?.id || '',
-    cardName: selectedCard?.name || '',
+    cardName: selectedCard?.name || otherPersonCard?.name || '',
     cardLast4: selectedCard?.last4 || '',
     installments,
     isInstallment: Number(installments) > 1,
@@ -205,13 +218,15 @@ export function buildMoneyCreditDraft({
   if (!draft.amount) missingFields.push('amount')
   if (!draft.categoryId) missingFields.push('categoryId')
   if (!draft.purchaseDate) missingFields.push('purchaseDate')
-  if (!draft.cardId) missingFields.push('cardId')
+  if (!draft.cardId && !draft.firstDueDate) missingFields.push('firstDueDate')
   if (!Number(draft.installments)) missingFields.push('installments')
 
   const warnings = [...(baseResponse.warnings || [])]
-  if (!matchedCard && activeCards.length > 1) {
+  if (!draft.cardId && !draft.firstDueDate) {
     warnings.push(
-      'Não identifiquei qual cartão você quis usar. Selecione o cartão antes de confirmar.',
+      activeCards.length && !otherPersonCard
+        ? 'Não identifiquei o cartão. Selecione um ou informe quando você vai pagar.'
+        : 'Informe quando você vai pagar esta compra.',
     )
   }
 
@@ -224,10 +239,8 @@ export function buildMoneyCreditDraft({
   return {
     type: 'credit_transaction_draft',
     title: Number(installments) > 1 ? 'Revise a compra parcelada' : 'Revise a compra no cartão',
-    text: 'O Money sugeriu as datas de pagamento a partir do cartão cadastrado. Confira a compra, o cartão e as parcelas antes de salvar.',
+    text: 'Confira o valor, o cartão e o dia do pagamento antes de salvar.',
     draft,
-    schedule,
-    installmentAmounts,
     missingFields,
     warnings,
   }

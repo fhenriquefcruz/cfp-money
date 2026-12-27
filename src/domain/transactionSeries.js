@@ -1,4 +1,5 @@
-import { splitInstallmentAmounts } from './creditCards'
+import { isDirectCardInstallment } from './cardInstallments'
+import { shiftDueDate, splitInstallmentAmounts } from './creditCards'
 
 export const SERIES_SCOPE = {
   SINGLE: 'single',
@@ -131,6 +132,27 @@ function buildMetadataPatch(changes = {}) {
   return patch
 }
 
+// Só compras com data de pagamento própria mudam de dia; as antigas seguem a fatura.
+export const canMoveSeriesPayment = (transaction = {}) =>
+  isDirectCardInstallment(transaction) && Boolean(transaction.dueDate)
+
+const isPaid = (item) => item.paymentStatus === 'paid' || item.isPaid === true
+
+// A nova data vale para o primeiro item escolhido; os seguintes repetem o dia nos próximos meses.
+function buildPaymentDates(selected, firstDate) {
+  if (!firstDate || firstDate === selected[0].dueDate) return new Map()
+  const dates = new Map()
+  selected.forEach((item, index) => {
+    if (!canMoveSeriesPayment(item) || (selected.length > 1 && isPaid(item))) return
+    const date = shiftDueDate(firstDate, index)
+    if (item.purchaseDate && date < item.purchaseDate) {
+      throw new Error('O pagamento não pode ser anterior à compra.')
+    }
+    dates.set(item.id, date)
+  })
+  return dates
+}
+
 function mergeUpdate(updatesById, id, data) {
   if (!id || !data || !Object.keys(data).length) return
 
@@ -166,10 +188,13 @@ export function buildSeriesEditPlan({
     selectedAmounts = selection.selected.map(() => requestedAmount)
   }
 
+  const paymentDates = buildPaymentDates(selection.selected, changes.dueDate)
   selection.selected.forEach((item, index) => {
+    const date = paymentDates.get(item.id)
     mergeUpdate(updatesById, item.id, {
       ...metadataPatch,
       amount: selectedAmounts[index],
+      ...(date && { date, dueDate: date }),
     })
   })
 

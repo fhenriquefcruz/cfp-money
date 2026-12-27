@@ -213,3 +213,49 @@ test('exclui toda a série sem atualizações residuais', () => {
   expect(plan.updates).toEqual([])
   expect(plan.summary.remainingCount).toBe(0)
 })
+
+describe('mudar o dia do pagamento', () => {
+  const direct = installments.map((item) => ({
+    ...item,
+    cardMode: 'direct',
+    dueDate: item.date,
+    purchaseDate: '2026-07-20',
+  }))
+  const datesOf = (transactions, scope, dueDate, anchor = transactions[0]) =>
+    buildSeriesEditPlan({
+      transactions,
+      anchor,
+      scope,
+      changes: { amount: 100, dueDate },
+    }).updates.map(({ id, data }) => [id, data.date, data.dueDate])
+
+  test('uma parcela muda sozinha', () => {
+    expect(datesOf(direct, SERIES_SCOPE.SINGLE, '2026-10-02', direct[1])[0]).toEqual([
+      'p2',
+      '2026-10-02',
+      '2026-10-02',
+    ])
+  })
+
+  test('as seguintes repetem o dia e as já pagas ficam como estão', () => {
+    const paid = [direct[0], { ...direct[1], paymentStatus: 'paid' }, direct[2]]
+    expect(datesOf(paid, SERIES_SCOPE.ALL, '2026-08-31')).toEqual([
+      ['p1', '2026-08-31', '2026-08-31'],
+      ['p2', undefined, undefined],
+      ['p3', '2026-10-31', '2026-10-31'],
+    ])
+  })
+
+  test('sem mudança de data, cada parcela mantém a sua', () => {
+    expect(datesOf(direct, SERIES_SCOPE.ALL, '2026-08-10')[2]).toEqual(['p3', undefined, undefined])
+  })
+
+  test('recusa pagamento anterior à compra e não move compra em fatura', () => {
+    expect(() => datesOf(direct, SERIES_SCOPE.SINGLE, '2026-07-01')).toThrow('anterior à compra')
+    expect(datesOf(installments, SERIES_SCOPE.SINGLE, '2026-12-01')[0]).toEqual([
+      'p1',
+      undefined,
+      undefined,
+    ])
+  })
+})

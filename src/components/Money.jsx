@@ -371,7 +371,7 @@ function MoneyContent() {
     const selectedCard = creditCards.find((card) => card.id === draft.cardId)
     const selectedCategory = categories.find((category) => category.id === draft.categoryId)
 
-    if (!selectedCard || !selectedCategory) return
+    if (!selectedCategory || (!selectedCard && !draft.firstDueDate)) return
 
     const baseData = {
       type: 'expense',
@@ -395,7 +395,7 @@ function MoneyContent() {
         installments: draft.installments,
         purchaseDate: draft.purchaseDate,
         firstDueDate: draft.firstDueDate,
-        card: selectedCard,
+        card: selectedCard || { id: '', name: draft.cardName?.trim() || '' },
       })
       const transactionIds =
         createdTransactions.length > 1

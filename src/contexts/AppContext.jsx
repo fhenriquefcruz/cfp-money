@@ -488,6 +488,16 @@ function transactionsReducer(state, action) {
         ...state,
         transactions: state.transactions.filter((transaction) => transaction.id !== action.payload),
       }
+    case 'E2E_COMMIT_SERIES': {
+      const { updates = [], deletes = [] } = action.operation
+      const changes = new Map(updates.map(({ id, data }) => [id, data]))
+      return {
+        ...state,
+        transactions: state.transactions
+          .filter(({ id }) => !deletes.includes(id))
+          .map((item) => (changes.has(item.id) ? { ...item, ...changes.get(item.id) } : item)),
+      }
+    }
     case 'RESET':
       return { ...transactionsInitialState }
     default:
@@ -886,8 +896,12 @@ export const TransactionsProvider = ({ children }) => {
       }
 
       try {
-        await fbCommitSeries(user.uid, operation)
-        if (operation?.deletes?.length) recoverReceiptChunks(user.uid)
+        if (E2E_MODE) {
+          dispatch({ type: 'E2E_COMMIT_SERIES', operation })
+        } else {
+          await fbCommitSeries(user.uid, operation)
+          if (operation?.deletes?.length) recoverReceiptChunks(user.uid)
+        }
 
         const affected = operation?.summary?.affectedCount || 0
         const message =

@@ -2,16 +2,14 @@ import React, { useEffect, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
-  CreditCard,
   ReceiptText,
   RotateCcw,
   ShieldCheck,
   XCircle,
 } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Button, Input, Select } from './ui'
 import { formatCurrency, formatDate } from '../utils'
-import { calculateInvoiceSchedule, splitInstallmentAmounts } from '../domain/creditCards'
+import { previewCardInstallments } from '../domain/cardInstallments'
 
 function CancelledMessage() {
   return (
@@ -56,7 +54,8 @@ function CreatedCreditPurchase({ response, onUndo, busy }) {
         <div>
           <p className="text-sm font-black text-[--success-text]">Compra registrada</p>
           <p className="mt-1 text-xs leading-relaxed text-[--success-text]">
-            <strong>{formatCurrency(total)}</strong> no cartão {first?.cardName || 'selecionado'}
+            <strong>{formatCurrency(total)}</strong> no cartão
+            {first?.cardName ? ` ${first.cardName.replace(/^Cartão /i, '')}` : ''}
             {count > 1 ? ` em ${count} parcelas` : ''}. Primeiro pagamento em{' '}
             {formatDate(first?.dueDate || first?.date)}.
           </p>
@@ -90,27 +89,6 @@ export default function MoneyCreditTransactionAction({
   useEffect(() => {
     setDraft(response.draft || null)
   }, [response])
-
-  if (response.type === 'credit_card_setup_required') {
-    return (
-      <div className="space-y-3">
-        <div className="flex items-start gap-3 rounded-2xl border border-[--warning-border] bg-[--warning-bg] p-3.5">
-          <CreditCard size={18} className="mt-0.5 flex-shrink-0 text-[--warning-icon]" />
-          <div>
-            <p className="text-sm font-black text-[--text-primary]">{response.title}</p>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-secondary]">{response.text}</p>
-          </div>
-        </div>
-        <Link
-          to={response.profileRoute || '/profile'}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[--brand-600] px-3 text-xs font-semibold text-[--on-primary] hover:bg-[--brand-700]"
-        >
-          <CreditCard size={14} />
-          Cadastrar cartão no Perfil
-        </Link>
-      </div>
-    )
-  }
 
   if (response.type === 'credit_transaction_created') {
     return <CreatedCreditPurchase response={response} onUndo={onUndo} busy={busy} />
@@ -147,35 +125,16 @@ export default function MoneyCreditTransactionAction({
     (category) => category.type === 'expense' || category.type === 'both',
   )
   const selectedCard = activeCards.find((card) => card.id === draft.cardId)
-  const selectedCategory = eligibleCategories.find((category) => category.id === draft.categoryId)
 
   const installmentCount = Number(draft.installments)
-  const schedule =
-    selectedCard && draft.purchaseDate
-      ? calculateInvoiceSchedule(draft.purchaseDate, selectedCard, draft.firstDueDate)
-      : null
-  const installmentAmounts =
-    selectedCard && Number(draft.amount) > 0 && installmentCount >= 1
-      ? splitInstallmentAmounts(Number(draft.amount), installmentCount)
-      : []
-
-  const previewDates = (() => {
-    if (!schedule || !selectedCard || installmentCount < 1) return []
-
-    const [year, month] = schedule.dueDate.split('-').map(Number)
-
-    return Array.from({ length: Math.min(installmentCount, 4) }, (_, index) => {
-      const date = new Date(year, month - 1 + index, 1)
-      const lastDay = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate()
-      date.setDate(Math.min(Number(draft.firstDueDate?.slice(8) || selectedCard.dueDay), lastDay))
-
-      return [
-        date.getFullYear(),
-        String(date.getMonth() + 1).padStart(2, '0'),
-        String(date.getDate()).padStart(2, '0'),
-      ].join('-')
-    })
-  })()
+  const card = selectedCard || (draft.firstDueDate ? { id: '', name: draft.cardName } : null)
+  const preview = previewCardInstallments({
+    totalAmount: Number(draft.amount),
+    installments: installmentCount,
+    purchaseDate: draft.purchaseDate,
+    firstDueDate: draft.firstDueDate,
+    card,
+  })
 
   const update = (field, value) => {
     if (field === 'categoryId') {
@@ -197,7 +156,6 @@ export default function MoneyCreditTransactionAction({
         cardId: value,
         cardName: card?.name || '',
         cardLast4: card?.last4 || '',
-        firstDueDate: '',
       }))
       return
     }
@@ -209,7 +167,7 @@ export default function MoneyCreditTransactionAction({
     Number(draft.amount) > 0 &&
     draft.categoryId &&
     draft.purchaseDate &&
-    draft.cardId &&
+    card &&
     (!draft.firstDueDate || draft.firstDueDate >= draft.purchaseDate) &&
     installmentCount >= 1 &&
     installmentCount <= 48
@@ -224,8 +182,7 @@ export default function MoneyCreditTransactionAction({
       <div className="flex items-start gap-2 rounded-xl border border-[--brand-200] bg-[--brand-50] p-3">
         <ShieldCheck size={15} className="mt-0.5 flex-shrink-0 text-[--brand-600]" />
         <p className="text-xs leading-relaxed text-[--brand-700]">
-          A data da compra será preservada. Cada parcela conta como despesa no mês da data de
-          pagamento. Nada foi salvo até este momento.
+          Nada foi salvo ainda. A compra conta como despesa no mês em que você paga.
         </p>
       </div>
 
@@ -277,12 +234,26 @@ export default function MoneyCreditTransactionAction({
           onChange={(event) => update('purchaseDate', event.target.value)}
         />
 
+        <Input
+          label={
+            installmentCount > 1 ? 'Quando paga a primeira parcela?' : 'Quando você vai pagar?'
+          }
+          type="date"
+          value={draft.firstDueDate || preview[0]?.dueDate || ''}
+          onChange={(event) => update('firstDueDate', event.target.value)}
+          error={
+            draft.firstDueDate && draft.purchaseDate && draft.firstDueDate < draft.purchaseDate
+              ? 'O pagamento não pode ser anterior à compra'
+              : undefined
+          }
+        />
+
         <Select
-          label="Cartão"
+          label="Qual cartão?"
           value={draft.cardId}
           onChange={(event) => update('cardId', event.target.value)}
         >
-          <option value="">Selecione</option>
+          <option value="">Outro cartão, sem cadastrar</option>
           {activeCards.map((card) => (
             <option key={card.id} value={card.id}>
               {card.name}
@@ -291,17 +262,15 @@ export default function MoneyCreditTransactionAction({
           ))}
         </Select>
 
-        <Input
-          label="Primeiro pagamento (opcional)"
-          type="date"
-          value={draft.firstDueDate || ''}
-          onChange={(event) => update('firstDueDate', event.target.value)}
-          error={
-            draft.firstDueDate && draft.purchaseDate && draft.firstDueDate < draft.purchaseDate
-              ? 'O pagamento não pode ser anterior à compra'
-              : undefined
-          }
-        />
+        {!draft.cardId && (
+          <Input
+            label="De quem é o cartão? (opcional)"
+            placeholder="Ex.: Cartão da Ana"
+            maxLength={60}
+            value={draft.cardName}
+            onChange={(event) => update('cardName', event.target.value)}
+          />
+        )}
 
         <Input
           label="Número de parcelas"
@@ -313,23 +282,29 @@ export default function MoneyCreditTransactionAction({
         />
       </div>
 
-      {schedule && installmentAmounts.length > 0 && (
+      {preview.length > 0 && (
         <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3.5">
           <div className="flex items-center gap-2">
             <ReceiptText size={15} className="text-[--brand-600]" />
-            <p className="text-xs font-black text-[--brand-700]">Prévia das parcelas</p>
+            <p className="text-xs font-black text-[--brand-700]">
+              {installmentCount > 1 ? 'Prévia das parcelas' : 'Quando a compra será paga'}
+            </p>
           </div>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
-            {previewDates.map((date, index) => (
-              <div key={`${date}-${index}`} className="rounded-xl bg-white/60 p-2.5">
-                <p className="text-xs font-bold uppercase tracking-wide text-[--brand-600]">
-                  {index + 1}/{installmentCount}
-                </p>
+            {preview.slice(0, 4).map((item, index) => (
+              <div key={item.dueDate} className="rounded-xl bg-white/60 p-2.5">
+                {installmentCount > 1 && (
+                  <p className="text-xs font-bold uppercase tracking-wide text-[--brand-600]">
+                    {index + 1}/{installmentCount}
+                  </p>
+                )}
                 <p className="mt-0.5 text-xs font-black text-[--brand-700]">
-                  {formatCurrency(installmentAmounts[index])}
+                  {formatCurrency(item.amount)}
                 </p>
-                <p className="mt-0.5 text-xs text-[--brand-600]">Pagamento em {formatDate(date)}</p>
+                <p className="mt-0.5 text-xs text-[--brand-600]">
+                  Pagamento em {formatDate(item.dueDate)}
+                </p>
               </div>
             ))}
           </div>
@@ -342,12 +317,6 @@ export default function MoneyCreditTransactionAction({
             </p>
           )}
         </div>
-      )}
-
-      {selectedCard && selectedCategory && (
-        <p className="text-xs text-[--text-tertiary]">
-          {selectedCard.name} · {selectedCategory.name} · compra em {formatDate(draft.purchaseDate)}
-        </p>
       )}
 
       <div className="flex flex-col-reverse gap-2 border-t border-[--border-subtle] pt-4 sm:flex-row sm:justify-end">
