@@ -395,7 +395,7 @@ export default function Dashboard() {
   return (
     <div
       data-tour="dashboard"
-      className="dashboard-premium dashboard-v58 mx-auto min-w-0 max-w-[1680px] space-y-5 pb-24 sm:space-y-6 lg:pb-6"
+      className="dashboard-premium dashboard-v58 mx-auto min-w-0 max-w-[1680px] space-y-4 pb-24 lg:pb-6"
     >
       <motion.div {...fade}>
         <PageHeader
@@ -600,7 +600,7 @@ export default function Dashboard() {
                   </p>
                   <Link
                     to="/savings"
-                    className="text-xs font-bold text-[--text-brand] hover:underline"
+                    className="inline-flex items-center text-xs font-bold text-[--text-brand] hover:underline"
                   >
                     Abrir reservas
                   </Link>
@@ -655,8 +655,8 @@ export default function Dashboard() {
       )}
 
       {/* Análise principal: evolução e composição */}
-      <div className="dashboard-chart-grid grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-3">
-        <motion.div className="xl:col-span-2" {...fade} transition={{ delay: 0.15 }}>
+      <div className="dashboard-chart-grid dashboard-executive-grid min-w-0">
+        <motion.div {...fade} transition={{ delay: 0.15 }}>
           <Card className="dashboard-finance-chart dashboard-module--evolution h-full overflow-hidden">
             <div className="dashboard-finance-chart__header mb-4 flex flex-col gap-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -914,7 +914,11 @@ export default function Dashboard() {
       </div>
 
       {/* Planejamento sem competir com o gráfico: orçamentos e metas lado a lado */}
-      <div className="dashboard-support-grid grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+      <div
+        className={`dashboard-support-grid grid min-w-0 grid-cols-1 gap-4 ${
+          budgetAlerts.length > 0 ? 'lg:grid-cols-2' : ''
+        }`}
+      >
         {budgetAlerts.length > 0 && (
           <motion.div {...fade} transition={{ delay: 0.3 }}>
             <Card>
@@ -969,7 +973,10 @@ export default function Dashboard() {
                 <Target size={14} className="text-[--brand-500]" />
                 <h3 className="text-sm font-bold text-[--text-primary]">Metas</h3>
               </div>
-              <Link to="/goals" className="text-xs text-[--text-brand] hover:underline">
+              <Link
+                to="/goals"
+                className="inline-flex items-center text-xs text-[--text-brand] hover:underline"
+              >
                 Ver todas
               </Link>
             </div>

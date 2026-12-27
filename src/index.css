@@ -597,10 +597,9 @@ body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    margin-inline: -0.25rem;
     padding: 0.35rem 0.4rem;
     border: 1px solid color-mix(in srgb, var(--border-default) 78%, transparent);
-    border-radius: 18px;
+    border-radius: 1rem;
     background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
     box-shadow: 0 12px 28px rgb(23 25 24 / 8%);
     backdrop-filter: blur(18px);
@@ -878,10 +877,6 @@ body {
   .category-card__actions {
     width: auto;
     margin: 0;
-  }
-
-  .dashboard-premium__toolbar {
-    margin-inline: -0.35rem;
   }
 
   .dashboard-month-nav > button,
@@ -2230,7 +2225,7 @@ body {
 
 .dashboard-period-hero__story {
   margin-top: 0.65rem;
-  color: rgba(242, 241, 236, 0.5);
+  color: rgba(242, 241, 236, 0.85);
   font-size: 0.75rem;
   line-height: 1.55;
 }
@@ -2253,7 +2248,7 @@ body {
 
 .dashboard-period-metric__label {
   gap: 0.38rem;
-  color: rgba(242, 241, 236, 0.5);
+  color: rgba(242, 241, 236, 0.85);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -2268,7 +2263,6 @@ body {
 }
 
 .dashboard-attention-card {
-  border-radius: 1.6rem;
   padding: clamp(1rem, 1.8vw, 1.3rem);
   background:
     radial-gradient(circle at 100% 0%, rgba(196, 157, 107, 0.075), transparent 34%),
@@ -2400,18 +2394,6 @@ body {
 @media (min-width: 1280px) {
   .dashboard-executive-grid {
     grid-template-columns: minmax(0, 1.78fr) minmax(19rem, 0.82fr);
-    gap: 1.1rem;
-  }
-
-  .dashboard-period-hero {
-    min-height: 18rem;
-  }
-}
-
-@media (max-width: 639px) {
-  .dashboard-period-hero {
-    margin-inline: -0.25rem;
-    border-radius: 1.55rem;
   }
 }
 
@@ -2529,6 +2511,9 @@ button.category-composition-item[aria-pressed='true'] {
   flex: 1 1 auto;
 }
 .category-composition-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
   color: var(--text-primary);
   font-size: 0.75rem;
   font-weight: 800;
@@ -2622,29 +2607,8 @@ button.category-composition-item[aria-pressed='true'] {
 .dashboard-v58 .dashboard-executive-grid {
   align-items: stretch;
 }
-
-.dashboard-v58 .dashboard-period-hero {
-  border-top: 3px solid var(--brand-500);
-}
-.dashboard-v58 .dashboard-attention-card {
-  border-top: 3px solid var(--warning-icon);
-}
 .dashboard-v58 .payment-control-card {
   height: 100%;
-  border-top: 3px solid #6383a1;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, #6383a1 8%, var(--bg-surface)),
-    var(--bg-surface) 56%
-  );
-}
-.dashboard-v58 .dashboard-savings-card {
-  border-top: 3px solid var(--success-icon);
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--success-icon) 12%, var(--bg-surface)),
-    var(--bg-surface) 58%
-  );
 }
 .dashboard-v58 .dashboard-savings-card > div > div:first-child > div:first-child > div:first-child {
   background: var(--success-bg);
@@ -2652,38 +2616,13 @@ button.category-composition-item[aria-pressed='true'] {
 }
 .dashboard-v58 .dashboard-health-card {
   padding-block: clamp(0.85rem, 1.4vw, 1.1rem);
-  border-top: 3px solid var(--border-strong);
   box-shadow: none;
-}
-.dashboard-v58 .dashboard-health-card {
-  border-top-color: #639186;
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, #639186 7%, var(--bg-surface)),
-    var(--bg-surface) 65%
-  );
 }
 .dashboard-v58 .dashboard-health-copy p:last-child {
   line-height: 1.25;
 }
 .dashboard-v58 .dashboard-health-score > button {
   margin-top: 0.4rem;
-}
-.dashboard-v58 .dashboard-finance-chart {
-  border-top: 3px solid #537ca0;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, #537ca0 5%, var(--bg-surface)),
-    var(--bg-surface) 43%
-  );
-}
-.dashboard-v58 .dashboard-spending-composition {
-  border-top: 3px solid #b47750;
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, #b47750 6%, var(--bg-surface)),
-    var(--bg-surface) 50%
-  );
 }
 .dashboard-category-leader {
   display: flex;
@@ -2748,11 +2687,7 @@ button.category-composition-item[aria-pressed='true'] {
 .dashboard-v58 .dashboard-support-grid > div > div:last-child {
   min-width: 0;
 }
-.dashboard-v58 .dashboard-support-grid .aurora-card {
-  border-top: 3px solid #8d76a2;
-}
 .dashboard-v58 .dashboard-transactions-card {
-  border-top: 3px solid #8a9187;
   min-width: 0;
 }
 .dashboard-v58 .dashboard-transactions-scroll {
@@ -2787,23 +2722,16 @@ button.category-composition-item[aria-pressed='true'] {
   min-height: 5.15rem;
   padding: 0.75rem 0.65rem;
   border: 1px solid var(--border-subtle);
-  border-top: 3px solid var(--border-strong);
   border-radius: 0.85rem;
   background: var(--bg-surface);
 }
-.dashboard-v58 .payment-control-column--committed {
-  border-top-color: #6383a1;
-}
 .dashboard-v58 .payment-control-column--paid {
-  border-top-color: var(--success-icon);
   background: color-mix(in srgb, var(--success-icon) 6%, var(--bg-surface));
 }
 .dashboard-v58 .payment-control-column--pending {
-  border-top-color: var(--warning-icon);
   background: color-mix(in srgb, var(--warning-icon) 6%, var(--bg-surface));
 }
 .dashboard-v58 .payment-control-column--late {
-  border-top-color: var(--danger-icon);
   background: color-mix(in srgb, var(--danger-icon) 6%, var(--bg-surface));
 }
 
@@ -3111,4 +3039,21 @@ button.category-composition-item[aria-pressed='true'] {
   .transaction-page-intro__create {
     transition: none;
   }
+}
+
+/* Início: mesma borda, mesmo canto e mesmo vão em todos os cartões. */
+.dashboard-premium .aurora-card,
+.dashboard-premium .dashboard-premium__toolbar,
+.dashboard-premium .dashboard-period-hero {
+  border-radius: 1rem;
+}
+.dashboard-period-hero button[aria-label='Mais informações'] {
+  color: rgba(255, 255, 255, 0.85);
+}
+.dashboard-period-hero {
+  display: flex;
+  flex-direction: column;
+}
+.dashboard-period-hero__main {
+  margin-block: auto;
 }

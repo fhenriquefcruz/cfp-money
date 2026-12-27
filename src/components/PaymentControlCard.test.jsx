@@ -70,7 +70,7 @@ describe('PaymentControlCard', () => {
     expect(screen.getByText('Atrasado')).toBeInTheDocument()
 
     expect(screen.getByText(/próximos 7 dias/i)).toBeInTheDocument()
-    expect(screen.getByText(/a revisar/i)).toBeInTheDocument()
+    expect(screen.getByText(/para confirmar/i)).toBeInTheDocument()
   })
 
   it('mostra a comparação com o mês anterior', () => {
