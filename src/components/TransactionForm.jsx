@@ -1031,7 +1031,7 @@ export default function TransactionForm({
         {/* Data + Pagamento */}
         <div className="transaction-date-payment-grid grid grid-cols-1 gap-3 min-[430px]:grid-cols-2">
           <Input
-            label="Data"
+            label={showCreditFields ? 'Data da compra' : 'Data'}
             type="date"
             value={form.date}
             onChange={update('date')}
