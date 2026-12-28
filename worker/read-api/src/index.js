@@ -4,13 +4,17 @@ import {
   accountSettlementState,
   registeredAccountSummary,
 } from '../../../src/domain/accountTransactions.js'
+import { categoryCompositionFromTransactions } from '../../../src/domain/categoryComposition.js'
 import {
   moneyToCents,
   summarizeTransactions,
   transactionsForMonth,
 } from '../../../src/domain/finance.js'
+import { buildPaymentControlOverview } from '../../../src/domain/paymentControl.js'
+import { searchWords, transactionMatchesSearch } from '../../../src/domain/textSearch.js'
 import { getTransactionLedgerDate } from '../../../src/domain/transactionDates.js'
 import { hashKey, listCollection } from '../../email-notifications/src/firestore.js'
+import { handleMcp } from './mcp.js'
 
 const REQUIRED = [
   'FIREBASE_PROJECT_ID',
@@ -82,6 +86,15 @@ function readLimit(params) {
   return Number(text)
 }
 
+// O servidor roda em UTC; "hoje" e "este mês" são os do Brasil.
+function brazilNow(now = new Date()) {
+  const [year, month, day] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' })
+    .format(now)
+    .split('-')
+    .map(Number)
+  return new Date(year, month - 1, day, 12)
+}
+
 const inMonth = (transactions, month) =>
   transactionsForMonth(transactions, Number(month.slice(0, 4)), Number(month.slice(5)) - 1)
 
@@ -100,14 +113,70 @@ const ROUTES = {
     }
   },
 
+  '/v1/categories': async (env, params, list) => {
+    const month = readMonth(params)
+    const [transactions, categories] = await Promise.all([
+      readAll(env, 'transactions', list),
+      readAll(env, 'categories', list),
+    ])
+    return {
+      month,
+      currency: 'BRL',
+      categories: categoryCompositionFromTransactions(inMonth(transactions, month), categories).map(
+        (item) => ({
+          name: item.categoryName,
+          totalCents: moneyToCents(item.total),
+          sharePercent: Math.round(item.sharePercent * 10) / 10,
+          count: item.count,
+        }),
+      ),
+    }
+  },
+
+  // Os mesmos números de "Contas do mês" no Início.
+  '/v1/payments': async (env, params, list) => {
+    const month = readMonth(params)
+    const [transactions, creditCards, invoiceEvents] = await Promise.all([
+      readAll(env, 'transactions', list),
+      readAll(env, 'creditCards', list),
+      readAll(env, 'invoiceEvents', list),
+    ])
+    const [year, number] = month.split('-').map(Number)
+    const lastDay = new Date(year, number, 0).getDate()
+    const summary = buildPaymentControlOverview({
+      transactions,
+      creditCards,
+      invoiceEvents,
+      bounds: { start: `${month}-01`, end: `${month}-${lastDay}` },
+      now: brazilNow(),
+    })
+    return {
+      month,
+      currency: 'BRL',
+      totalCents: moneyToCents(summary.committedAmount),
+      paidCents: moneyToCents(summary.paidAmount),
+      toPayCents: moneyToCents(summary.toPayAmount),
+      overdueCents: moneyToCents(summary.overdueAmount),
+      dueNext7DaysCents: moneyToCents(summary.dueNext7DaysAmount),
+      toConfirmCents: moneyToCents(summary.unknownAmount),
+      count: summary.totalCount,
+      paidCount: summary.paidCount,
+      toConfirmCount: summary.unknownCount,
+    }
+  },
+
   '/v1/transactions': async (env, params, list) => {
     const month = readMonth(params)
     const limit = readLimit(params)
-    const matching = inMonth(await readAll(env, 'transactions', list), month).sort(
-      (a, b) =>
-        getTransactionLedgerDate(b).localeCompare(getTransactionLedgerDate(a)) ||
-        a.id.localeCompare(b.id),
-    )
+    const words = searchWords((params.get('search') || '').slice(0, 100))
+    const matching = inMonth(await readAll(env, 'transactions', list), month)
+      // A busca ignora as observações, que esta API não devolve.
+      .filter(({ notes: _notes, ...item }) => transactionMatchesSearch(item, words))
+      .sort(
+        (a, b) =>
+          getTransactionLedgerDate(b).localeCompare(getTransactionLedgerDate(a)) ||
+          a.id.localeCompare(b.id),
+      )
     return {
       month,
       currency: 'BRL',
@@ -145,9 +214,27 @@ const ROUTES = {
   },
 }
 
+async function query(path, params, env, list) {
+  const route = Object.hasOwn(ROUTES, path) && ROUTES[path]
+  if (!route) return { status: 404, body: { error: 'not-found' } }
+
+  try {
+    return { status: 200, body: await route(env, params, list) }
+  } catch (error) {
+    if (error instanceof ApiError) return { status: error.status, body: { error: error.code } }
+    // A mensagem original pode trazer caminho com UID ou dados: não vai para o log.
+    console.error('[Meu Real] API de leitura: falha na consulta.', error?.name)
+    return { status: 502, body: { error: 'upstream-error' } }
+  }
+}
+
 export async function handleRequest(request, env, list = listCollection) {
   const url = new URL(request.url)
-  if (request.method !== 'GET') return json({ error: 'method-not-allowed' }, 405, { allow: 'GET' })
+  const isMcp = url.pathname === '/mcp'
+  const method = isMcp ? 'POST' : 'GET'
+  if (request.method !== method) {
+    return json({ error: 'method-not-allowed' }, 405, { allow: method })
+  }
 
   const ready = isReady(env)
   if (url.pathname === '/health') return json({ ok: ready }, ready ? 200 : 503)
@@ -158,17 +245,15 @@ export async function handleRequest(request, env, list = listCollection) {
     return json({ error: 'unauthorized' }, 401, { 'www-authenticate': 'Bearer' })
   }
 
-  const route = Object.hasOwn(ROUTES, url.pathname) && ROUTES[url.pathname]
-  if (!route) return json({ error: 'not-found' }, 404)
-
-  try {
-    return json(await route(env, url.searchParams, list))
-  } catch (error) {
-    if (error instanceof ApiError) return json({ error: error.code }, error.status)
-    // A mensagem original pode trazer caminho com UID ou dados: não vai para o log.
-    console.error('[Meu Real] API de leitura: falha na consulta.', error?.name)
-    return json({ error: 'upstream-error' }, 502)
+  if (isMcp) {
+    return handleMcp(request, {
+      today: brazilNow(),
+      read: (path, params) => query(path, params, env, list),
+    })
   }
+
+  const { status, body } = await query(url.pathname, url.searchParams, env, list)
+  return json(body, status)
 }
 
 export default { fetch: (request, env) => handleRequest(request, env) }
