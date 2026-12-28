@@ -265,7 +265,7 @@ test('corpo inválido e falha do banco não vazam detalhes', async () => {
     },
   })
   expect((await draft({}, { store })).body.error).toBe('upstream-error')
-  expect(log.mock.calls).toEqual([['[Meu Real] API de cadastro: falha.', '(403)']])
+  expect(log.mock.calls).toEqual([['[Meu Real] API de cadastro: falha.', {}]])
   log.mockRestore()
 })
 

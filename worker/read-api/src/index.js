@@ -33,7 +33,7 @@ import {
   similarEntries,
 } from './entries.js'
 import { handleMcp } from './mcp.js'
-import { createStore } from './store.js'
+import { StepError, createStore } from './store.js'
 
 const REQUIRED = [
   'FIREBASE_PROJECT_ID',
@@ -408,9 +408,13 @@ async function write(name, request, env, store) {
       return json({ error: code, message, ...(options ? { options } : {}) }, 422)
     }
     if (error instanceof ApiError) return json({ error: error.code }, error.status)
-    // Só o código da resposta: a mensagem do banco pode trazer dados da conta.
-    console.error('[Meu Real] API de cadastro: falha.', /\(\d{3}\)/.exec(error?.message)?.[0])
-    return json({ error: 'upstream-error', message: 'Não foi possível salvar agora.' }, 502)
+    // Só a etapa e o código: a mensagem do banco pode trazer dados da conta.
+    const place = error instanceof StepError ? { step: error.step, status: error.status } : {}
+    console.error('[Meu Real] API de cadastro: falha.', place)
+    return json(
+      { error: 'upstream-error', message: 'Não foi possível concluir agora.', ...place },
+      502,
+    )
   }
 }
 

@@ -4,54 +4,100 @@
 import { encodeFields, runQuery } from '../../email-notifications/src/firestore.js'
 import { signJwt } from '../../email-notifications/src/googleAuth.js'
 
-const AUDIENCE =
-  'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
 const SIGN_IN = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken'
+const SIGN_IN_AUDIENCE =
+  'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit'
+const APP_CHECK = 'https://firebaseappcheck.googleapis.com/v1/projects'
+const APP_CHECK_AUDIENCE =
+  'https://firebaseappcheck.googleapis.com/google.firebase.appcheck.v1.TokenExchangeService'
+const SESSION_MS = 50 * 60_000
 const DOCUMENTS = 'databases/(default)/documents'
 
 const equals = (field, value) => ({
   fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value },
 })
 
-async function assistantToken(env) {
-  const now = Math.floor(Date.now() / 1000)
-  const token = await signJwt(env, {
-    iss: env.GOOGLE_CLIENT_EMAIL,
-    sub: env.GOOGLE_CLIENT_EMAIL,
-    aud: AUDIENCE,
-    iat: now,
-    exp: now + 300,
-    uid: env.PILOT_UID,
-    claims: { muse: true, admin: false },
-  })
-  const response = await fetch(`${SIGN_IN}?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ token, returnSecureToken: true }),
-  })
-  // Sem o corpo: a resposta do Google pode repetir dados da conta.
-  if (!response.ok) throw new Error(`Sessão do assistente recusada (${response.status})`)
-  return (await response.json()).idToken
+// Guarda só a etapa e o código: a resposta do Google pode repetir dados da conta.
+export class StepError extends Error {
+  constructor(step, status) {
+    super(`${step} (${status})`)
+    this.step = step
+    this.status = status
+  }
 }
 
-export function createStore(env, { token = assistantToken } = {}) {
+async function exchange(env, step, url, body, headers = {}) {
+  const response = await fetch(`${url}?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new StepError(step, response.status)
+  return response.json()
+}
+
+const signed = (env, claims) => {
+  const now = Math.floor(Date.now() / 1000)
+  const account = env.GOOGLE_CLIENT_EMAIL
+  return signJwt(env, { iss: account, sub: account, iat: now, exp: now + 300, ...claims })
+}
+
+// O App Check do projeto recusa quem não prova de onde vem. O servidor prova pela conta de serviço,
+// como faz o Admin SDK; a proteção continua ligada para todo o resto.
+async function openSession(env) {
+  const { token: appCheck } = await exchange(
+    env,
+    'app-check',
+    `${APP_CHECK}/${env.FIREBASE_PROJECT_ID}/apps/${env.FIREBASE_APP_ID}:exchangeCustomToken`,
+    { customToken: await signed(env, { aud: APP_CHECK_AUDIENCE, app_id: env.FIREBASE_APP_ID }) },
+  )
+  const headers = { 'x-firebase-appcheck': appCheck }
+  const { idToken } = await exchange(
+    env,
+    'sign-in',
+    SIGN_IN,
+    {
+      token: await signed(env, {
+        aud: SIGN_IN_AUDIENCE,
+        uid: env.PILOT_UID,
+        claims: { muse: true, admin: false },
+      }),
+      returnSecureToken: true,
+    },
+    headers,
+  )
+  return { ...headers, authorization: `Bearer ${idToken}` }
+}
+
+let cached = null
+
+function sessionHeaders(env) {
+  if (!cached || cached.expiresAt < Date.now()) {
+    const headers = openSession(env)
+    cached = { headers, expiresAt: Date.now() + SESSION_MS }
+    // Falha não fica guardada: a próxima chamada tenta de novo.
+    headers.catch(() => {
+      cached = null
+    })
+  }
+  return cached.headers
+}
+
+export function createStore(env, { session = sessionHeaders } = {}) {
   const user = `users/${encodeURIComponent(env.PILOT_UID)}`
   const root = `${env.FIRESTORE_URL || 'https://firestore.googleapis.com'}/v1/`
   const database = `projects/${env.FIREBASE_PROJECT_ID}/${DOCUMENTS}`
   const path = (id) => `${database}/users/${env.PILOT_UID}/transactions/${id}`
-  let session
-  const send = async (target, options = {}) => {
-    session ??= token(env)
-    return fetch(root + target, {
+  const send = async (target, options = {}) =>
+    fetch(root + target, {
       ...options,
-      headers: { authorization: `Bearer ${await session}`, 'content-type': 'application/json' },
+      headers: { ...(await session(env)), 'content-type': 'application/json' },
     })
-  }
   const exists = async (id) => {
     const response = await send(path(id))
     if (response.status === 404) return false
     if (response.ok) return true
-    throw new Error(`Leitura do assistente recusada (${response.status})`)
+    throw new StepError('database-read', response.status)
   }
 
   return {
@@ -119,7 +165,7 @@ export function createStore(env, { token = assistantToken } = {}) {
       })
       if (response.ok) return true
       if (await exists(id)) return false
-      throw new Error(`Gravação recusada (${response.status})`)
+      throw new StepError('database-write', response.status)
     },
   }
 }
