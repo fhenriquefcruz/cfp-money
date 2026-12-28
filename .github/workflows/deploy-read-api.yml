@@ -71,7 +71,12 @@ jobs:
           status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
           test "$(status "$URL/v1/accounts")" = 401
           printf 'header = "Authorization: Bearer %s"\n' "$READ_API_KEY" > "$RUNNER_TEMP/curl.conf"
-          code="$(status --config "$RUNNER_TEMP/curl.conf" "$URL/v1/summary?month=$(date +%Y-%m)")"
+          # Endereço novo: por alguns segundos, parte dos servidores ainda responde 404.
+          for _ in 1 2 3 4 5 6; do
+            code="$(status --config "$RUNNER_TEMP/curl.conf" "$URL/v1/summary?month=$(date +%Y-%m)")"
+            [ "$code" = 404 ] || break
+            sleep 5
+          done
           rm -f "$RUNNER_TEMP/curl.conf"
           echo "Consulta com a chave: $code"
           test "$code" = 200

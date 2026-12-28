@@ -1,4 +1,5 @@
 let tokenCache = null
+let pendingToken = null
 
 function base64Url(input) {
   const bytes = input instanceof Uint8Array ? input : new TextEncoder().encode(input)
@@ -47,6 +48,7 @@ async function signJwt(unsigned, privateKey) {
   return base64Url(new Uint8Array(signature))
 }
 
+// Consultas simultâneas esperam a mesma autenticação, em vez de assinar uma cada.
 export async function getGoogleAccessToken(env) {
   const now = Math.floor(Date.now() / 1000)
 
@@ -54,6 +56,13 @@ export async function getGoogleAccessToken(env) {
     return tokenCache.value
   }
 
+  pendingToken ??= requestToken(env, now).finally(() => {
+    pendingToken = null
+  })
+  return pendingToken
+}
+
+async function requestToken(env, now) {
   const tokenUri = env.GOOGLE_TOKEN_URI || 'https://oauth2.googleapis.com/token'
   const header = base64Url(
     JSON.stringify({

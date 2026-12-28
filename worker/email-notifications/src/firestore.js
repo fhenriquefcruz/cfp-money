@@ -1,31 +1,31 @@
 import { getGoogleAccessToken } from './googleAuth.js'
 
+// Cada valor do Firestore vem como { tipo: valor }. A leitura é direta porque roda uma vez por
+// campo de cada lançamento, e o plano grátis limita o processamento por chamada.
 function decodeValue(value = {}) {
-  if ('nullValue' in value) return null
-  if ('stringValue' in value) return value.stringValue
-  if ('booleanValue' in value) {
-    return value.booleanValue
-  }
-  if ('integerValue' in value) {
-    return Number(value.integerValue)
-  }
-  if ('doubleValue' in value) {
-    return Number(value.doubleValue)
-  }
-  if ('timestampValue' in value) {
-    return value.timestampValue
-  }
-  if ('arrayValue' in value) {
-    return (value.arrayValue.values || []).map(decodeValue)
-  }
-  if ('mapValue' in value) {
-    return decodeFields(value.mapValue.fields || {})
+  for (const type in value) {
+    switch (type) {
+      case 'stringValue':
+      case 'booleanValue':
+      case 'timestampValue':
+        return value[type]
+      case 'integerValue':
+      case 'doubleValue':
+        return Number(value[type])
+      case 'arrayValue':
+        return (value.arrayValue.values || []).map(decodeValue)
+      case 'mapValue':
+        return decodeFields(value.mapValue.fields)
+      default:
+        return null
+    }
   }
   return null
 }
 
-function decodeFields(fields = {}) {
-  return Object.fromEntries(Object.entries(fields).map(([key, value]) => [key, decodeValue(value)]))
+function decodeFields(fields = {}, target = {}) {
+  for (const key in fields) target[key] = decodeValue(fields[key])
+  return target
 }
 
 function encodeValue(value) {
@@ -67,13 +67,12 @@ function documentId(name) {
 }
 
 export function decodeDocument(document) {
-  return {
+  return decodeFields(document.fields, {
     id: documentId(document.name),
     name: document.name,
     createTime: document.createTime,
     updateTime: document.updateTime,
-    ...decodeFields(document.fields || {}),
-  }
+  })
 }
 
 function base(env) {
@@ -115,6 +114,7 @@ export async function listCollection(env, path, { limit = 2000 } = {}) {
     const separator = path.includes('?') ? '&' : '?'
     const query = new URLSearchParams({
       pageSize: String(Math.min(1000, limit - items.length)),
+      prettyPrint: 'false',
     })
     if (pageToken) {
       query.set('pageToken', pageToken)
