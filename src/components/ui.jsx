@@ -18,11 +18,11 @@ export const Button = ({
   ...props
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:opacity-50 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:opacity-50 disabled:cursor-not-allowed'
   const variants = {
-    primary: 'bg-[--brand-600] text-[--on-primary] hover:bg-[--brand-700] shadow-sm',
+    primary: 'glass-action bg-[--brand-600] text-[--on-primary] hover:bg-[--brand-700]',
     secondary:
-      'bg-[--bg-surface] border border-[--border-default] text-[--text-primary] hover:bg-[--bg-hover]',
+      'bg-[--aurora-surface-elevated] border border-[--border-strong] text-[--text-primary] hover:bg-[--bg-hover]',
     ghost: 'text-[--text-secondary] hover:bg-[--bg-hover] hover:text-[--text-primary]',
     danger:
       'bg-[--danger-bg] text-[--danger-text] border border-[--danger-border] hover:bg-[--danger-bg] hover:opacity-80',
@@ -205,9 +205,16 @@ export const Modal = ({
       )
 
     const handleKeyDown = (event) => {
+      const dialog = dialogRef.current
+      // O elemento com foco pode ter saído da tela; a janela de cima continua fechando com Esc.
+      const lostFocus = document.activeElement === document.body
+      if (event.key === 'Escape' && closeOnEscape && lostFocus) {
+        if ([...document.querySelectorAll('[role="dialog"]')].at(-1) === dialog)
+          onCloseRef.current()
+        return
+      }
       if (event.key !== 'Tab') return
 
-      const dialog = dialogRef.current
       const focusableElements = getFocusableElements()
 
       if (!dialog || focusableElements.length === 0) {
@@ -298,7 +305,7 @@ export const Modal = ({
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         className={clsx(
-          'flex w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-0.5rem)] flex-col overflow-hidden rounded-t-[28px] bg-[--bg-surface] shadow-2xl sm:max-h-[90vh] sm:rounded-2xl',
+          'flex w-full max-h-[calc(100dvh-env(safe-area-inset-top,0px)-0.5rem)] flex-col overflow-hidden rounded-t-[28px] glass-sheet sm:max-h-[90vh] sm:rounded-[28px]',
           sizes[size],
         )}
       >
@@ -332,7 +339,7 @@ export const Modal = ({
 const CARD_VARIANTS = {
   default: '',
   elevated: 'aurora-card--elevated',
-  glass: 'aurora-card--glass',
+  glass: '',
   hero: 'aurora-card--hero',
 }
 
@@ -346,7 +353,7 @@ export const Card = ({
 }) => (
   <div
     className={clsx(
-      'aurora-card rounded-2xl',
+      'aurora-card rounded-3xl',
       CARD_VARIANTS[variant] || CARD_VARIANTS.default,
       interactive && 'aurora-card--interactive',
       padding && 'p-4',

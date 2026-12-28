@@ -15,7 +15,7 @@ function createStorage() {
   }
 }
 
-test('isola as visões salvas pelo uid do usuário', () => {
+test('isola os filtros salvos pelo uid do usuário', () => {
   expect(buildSavedTransactionViewsStorageKey('abc')).toBe('meu-real:transaction-views:abc')
   expect(buildSavedTransactionViewsStorageKey('')).toBe('')
 })
@@ -47,14 +47,14 @@ test('normaliza, grava e restaura filtros sem persistir busca textual', () => {
   expect(restored.filters.search).toBeUndefined()
 })
 
-test('limita a quantidade de visões salvas para manter a interface enxuta', () => {
+test('limita a quantidade de filtros salvos para manter a interface enxuta', () => {
   const existing = Array.from({ length: MAX_SAVED_TRANSACTION_VIEWS }, (_, index) => ({
     id: `view-${index}`,
     name: `Visão ${index}`,
     filters: {},
   }))
 
-  expect(() => createSavedTransactionView('Outra', {}, existing)).toThrow(/até 6 visões/i)
+  expect(() => createSavedTransactionView('Outra', {}, existing)).toThrow(/até 6 filtros/i)
 })
 
 test('remove uma visão sem afetar as demais', () => {

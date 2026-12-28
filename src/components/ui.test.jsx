@@ -38,4 +38,18 @@ describe('Modal', () => {
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByRole('textbox', { name: 'Descrição' })).toHaveValue('Rascunho')
   })
+
+  test('fecha com Esc mesmo quando o elemento com foco sai da tela', () => {
+    const onClose = vi.fn()
+    render(
+      <Modal isOpen onClose={onClose} title="Nova transação">
+        <p>Conteúdo</p>
+      </Modal>,
+    )
+
+    document.activeElement.blur()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
 })

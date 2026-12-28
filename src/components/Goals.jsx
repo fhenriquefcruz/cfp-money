@@ -82,15 +82,15 @@ function GoalCard({ goal, transactions, onEdit, onDelete, onContribute }) {
                   </>
                 )}
                 {plan.completed && (
-                  <span className="font-medium text-[--success-icon]">✓ Concluída</span>
+                  <span className="font-medium text-[--success-text]">✓ Concluída</span>
                 )}
                 {plan.overdue && (
-                  <span className="flex items-center gap-1 font-medium text-[--danger-icon]">
+                  <span className="flex items-center gap-1 font-medium text-[--danger-text]">
                     <span aria-hidden="true">!</span> Prazo vencido
                   </span>
                 )}
                 {isUrgent && (
-                  <span className="flex items-center gap-1 font-medium text-[--warning-icon]">
+                  <span className="flex items-center gap-1 font-medium text-[--warning-text]">
                     <span aria-hidden="true">!</span> Prazo próximo
                   </span>
                 )}

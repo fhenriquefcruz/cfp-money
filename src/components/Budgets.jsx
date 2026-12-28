@@ -261,7 +261,7 @@ export default function Budgets() {
         <>
           <div className="operational-summary-grid grid grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              ['Orçado', formatCurrency(overview.totalBudgeted), 'text-[--brand-500]'],
+              ['Orçado', formatCurrency(overview.totalBudgeted), 'text-[--text-brand]'],
               ['Gasto orçado', formatCurrency(overview.totalSpent), 'text-[--text-primary]'],
               [
                 'Sem orçamento definido',

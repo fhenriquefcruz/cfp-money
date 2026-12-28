@@ -115,7 +115,13 @@ for (const [name, route, selector] of ROUTES) {
       await expectDashboardPremiumVisualization(page)
 
       const chartGrid = page.locator('.dashboard-chart-grid:has(.dashboard-finance-chart)')
-      await chartGrid.scrollIntoViewIfNeeded()
+      if (testInfo.project.name.includes('mobile')) {
+        // O bloco é mais alto que o celular: sem isso, a metade de baixo sai vazia e a barra o cobre.
+        const { height } = await chartGrid.boundingBox()
+        await page.setViewportSize({ width: 390, height: Math.ceil(height) + 200 })
+        await page.waitForTimeout(400)
+      }
+      await chartGrid.evaluate((element) => element.scrollIntoView({ block: 'start' }))
       await expect(chartGrid).toHaveScreenshot('dashboard-charts.png', {
         animations: 'disabled',
         caret: 'hide',
@@ -152,6 +158,10 @@ test('apresentação e entrada mantêm baseline visual', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Entrar', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Continue com clareza.' })).toBeVisible()
+  // No celular, camada própria: o texto não depende da suavização LCD da máquina que roda o teste.
+  await page.addStyleTag({
+    content: '@media (max-width: 1023px) { main { will-change: transform } }',
+  })
   await page.waitForTimeout(700)
   await expect(page).toHaveScreenshot('login.png', { fullPage: true })
 })

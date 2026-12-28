@@ -44,6 +44,7 @@ import MonthAttentionCard from './MonthAttentionCard'
 import PaymentControlCard from './PaymentControlCard'
 import FinancialHealthScore from './FinancialHealthScore'
 import { formatCurrency, formatRelativeDate } from '../utils'
+import { lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import {
   buildCategoryBreakdown,
@@ -141,10 +142,10 @@ const TxItem = ({ tx, categories }) => {
           tx.isSavings
             ? tx.savingsMovement === 'withdrawal'
               ? 'text-[--danger-text]'
-              : 'text-[--brand-500]'
+              : 'text-[--text-brand]'
             : isIncome
-              ? 'text-[--success-icon]'
-              : 'text-[--danger-icon]'
+              ? 'text-[--success-text]'
+              : 'text-[--danger-text]'
         }`}
       >
         {tx.isSavings ? (tx.savingsMovement === 'withdrawal' ? '−' : '+') : isIncome ? '+' : '−'}
@@ -741,35 +742,29 @@ export default function Dashboard() {
                   {trendView === 'flow' ? (
                     <>
                       <Area
-                        type="monotone"
+                        {...lineSeries()}
                         dataKey="income"
                         name="Receitas"
                         stroke="var(--success-icon)"
                         strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 4, strokeWidth: 2 }}
                         fill="url(#dashboardIncomeGradient)"
                       />
                       <Area
-                        type="monotone"
+                        {...lineSeries()}
                         dataKey="expenses"
                         name="Despesas"
                         stroke="var(--danger-icon)"
                         strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 4, strokeWidth: 2 }}
                         fill="url(#dashboardExpenseGradient)"
                       />
                     </>
                   ) : (
                     <Area
-                      type="monotone"
+                      {...lineSeries()}
                       dataKey="balance"
                       name="Resultado"
                       stroke="var(--brand-500)"
                       strokeWidth={2.75}
-                      dot={false}
-                      activeDot={{ r: 4, strokeWidth: 2 }}
                       fill="url(#dashboardResultGradient)"
                     />
                   )}
@@ -938,7 +933,7 @@ export default function Dashboard() {
               <div className="text-center py-4">
                 <p className="text-xs text-[--text-tertiary] mb-2">Nenhuma meta</p>
                 <Link to="/goals">
-                  <Button variant="ghost" size="xs" icon={<Plus />}>
+                  <Button variant="ghost" size="sm" icon={<Plus />}>
                     Criar meta
                   </Button>
                 </Link>

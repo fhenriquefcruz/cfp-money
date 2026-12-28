@@ -1,12 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { expectNoHorizontalOverflow, prepareE2EPage } from './support'
+import { expectNoHorizontalOverflow, prepareE2EPage, newTransactionButton } from './support'
 
 async function openTransactionForm(page) {
   await prepareE2EPage(page, '/transactions')
-  const mobileOpener = page.getByRole('button', { name: 'Adicionar nova transação' })
-  const opener = (await mobileOpener.isVisible())
-    ? mobileOpener
-    : page.getByRole('button', { name: 'Nova transação', exact: true })
+  const opener = await newTransactionButton(page)
   await opener.click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
   await expect(dialog).toBeVisible()

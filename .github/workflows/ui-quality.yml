@@ -51,6 +51,7 @@ jobs:
 
       - name: Visual regression
         id: visual
+        if: ${{ !cancelled() }}
         continue-on-error: true
         run: npm run test:visual
 
@@ -78,5 +79,5 @@ jobs:
           retention-days: 14
 
       - name: Enforce visual result
-        if: steps.visual.outcome == 'failure'
+        if: ${{ !cancelled() && steps.visual.outcome == 'failure' }}
         run: exit 1

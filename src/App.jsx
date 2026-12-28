@@ -1,6 +1,13 @@
 // src/App.jsx
-import React, { lazy, Suspense } from 'react'
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import React, { lazy, Suspense, useEffect, useRef } from 'react'
+import {
+  HashRouter,
+  Routes,
+  Route,
+  Navigate,
+  useLocation,
+  useNavigationType,
+} from 'react-router-dom'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import {
   BudgetsProvider,
@@ -52,6 +59,15 @@ const LoadingScreen = () => (
 
 const AppRoutes = () => {
   const { user, loading, isAdmin } = useAuth()
+  const mainRef = useRef(null)
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+
+  // Cada tela abre no topo; só o "voltar" mantém a posição.
+  useEffect(() => {
+    if (navigationType !== 'POP') mainRef.current?.scrollTo?.({ top: 0, behavior: 'instant' })
+  }, [pathname, navigationType])
+
   if (loading) return <LoadingScreen />
   if (!user) {
     return (
@@ -74,7 +90,10 @@ const AppRoutes = () => {
             <GoalsProvider userId={user.uid}>
               <div className="aurora-app-shell flex h-dvh min-h-0 overflow-hidden bg-[--bg-app]">
                 <Sidebar />
-                <main className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8">
+                <main
+                  ref={mainRef}
+                  className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8"
+                >
                   <Suspense fallback={<LoadingScreen />}>
                     <Routes>
                       <Route path="/" element={<Navigate to="/dashboard" />} />

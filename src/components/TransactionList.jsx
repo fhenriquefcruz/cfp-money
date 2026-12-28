@@ -17,7 +17,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CalendarDays,
   TrendingUp,
   TrendingDown,
   ArrowUpDown,
@@ -39,10 +38,17 @@ import TransactionForm from './TransactionForm'
 import TransactionAttachmentManager from './TransactionAttachmentManager'
 import TransactionSeriesModal from './TransactionSeriesModal'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
+import TransactionBulkPayments from './TransactionBulkPayments'
 import TransactionSavedViews from './TransactionSavedViews'
-import CategoryCompositionVisual from './CategoryCompositionVisual'
+import {
+  TransactionMobileAction,
+  TransactionPageHeader,
+  TransactionViewSwitcher,
+} from './TransactionPageHeader'
+import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import CategoryIcon from './CategoryIcon'
+import { dateGroupMeta } from '../domain/dateGroups'
 import {
   categoryAccentStyle,
   categoryCompositionFromTransactions,
@@ -143,81 +149,6 @@ function getCurrentMonthRange() {
     from: format(startOfMonth(new Date()), 'yyyy-MM-dd'),
     to: format(endOfMonth(new Date()), 'yyyy-MM-dd'),
   }
-}
-
-function TransactionViewSwitcher({ invoiceView, onChange }) {
-  return (
-    <div
-      aria-label="Visualização de transações"
-      className="flex gap-2 rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-1"
-    >
-      {[
-        ['transactions', 'Lançamentos'],
-        ['cards', 'Faturas'],
-      ].map(([view, label]) => (
-        <button
-          key={view}
-          type="button"
-          onClick={() => onChange(view)}
-          aria-pressed={invoiceView === (view === 'cards')}
-          className="min-h-10 flex-1 rounded-xl px-3 text-sm font-bold text-[--text-secondary] transition-colors hover:bg-[--bg-hover] aria-pressed:bg-[--bg-surface] aria-pressed:text-[--text-primary] aria-pressed:shadow-sm"
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function TransactionPageIntro({ invoiceView, count, onNew }) {
-  return (
-    <header className="transaction-page-intro">
-      <div className="transaction-page-intro__main">
-        <p className="transaction-page-intro__eyebrow">Seu dinheiro no tempo certo</p>
-        <h1>Transações</h1>
-        <p className="transaction-page-intro__description">
-          {invoiceView
-            ? 'Veja quanto cada cartão reúne neste mês e acompanhe o que falta pagar.'
-            : `${count} ${count === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}. Acompanhe entradas, saídas e parcelas no mês em que vencem.`}
-        </p>
-        <div className="transaction-page-intro__path" aria-label="Etapas da compra no cartão">
-          <span>Compra</span>
-          <span aria-hidden="true">→</span>
-          <span>Parcela mensal</span>
-          <span aria-hidden="true">→</span>
-          <span>Fatura</span>
-        </div>
-      </div>
-      <div className="transaction-page-intro__aside">
-        <p className="transaction-page-intro__aside-label">Como ler esta visão</p>
-        <strong>{invoiceView ? 'O que pagar por cartão' : 'O mês de cada gasto'}</strong>
-        <p>
-          {invoiceView
-            ? 'A fatura soma só as parcelas do período. Pagamentos reduzem o pendente; parcelas futuras aparecem à parte.'
-            : 'Compras no cartão entram no mês em que você paga. Os outros lançamentos seguem a própria data.'}
-        </p>
-      </div>
-      <div className="transaction-page-intro__action">
-        <button type="button" onClick={onNew} className="transaction-page-intro__create">
-          <Plus size={17} />
-          Nova transação
-        </button>
-      </div>
-    </header>
-  )
-}
-
-function TransactionMobileAction({ onNew }) {
-  return (
-    <button
-      type="button"
-      onClick={onNew}
-      className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[--brand-600] text-[--on-primary] shadow-lg transition-all hover:bg-[--brand-700] active:scale-95 lg:hidden"
-      aria-label="Adicionar nova transação"
-    >
-      <Plus size={24} />
-    </button>
-  )
 }
 
 // Agrupa transações por data
@@ -656,6 +587,7 @@ export default function TransactionList() {
   const [bulkPaymentUpdating, setBulkPaymentUpdating] = useState(false)
   // Guarda a ação não confirmada: tentar de novo reusa as mesmas chaves.
   const pendingPaymentRef = useRef({})
+  const toolsRef = useRef(null)
   const PER_PAGE = 30
 
   const paymentStatusIndex = useMemo(
@@ -1073,10 +1005,10 @@ export default function TransactionList() {
         savedViews,
       )
       persistSavedViews([...savedViews, view])
-      showNotification('Visão salva para reutilizar depois.')
+      showNotification('Filtro salvo.')
       return true
     } catch (error) {
-      showNotification(error.message || 'Não foi possível salvar a visão.', 'warning')
+      showNotification(error.message || 'Não foi possível salvar o filtro.', 'warning')
       return false
     }
   }
@@ -1111,28 +1043,6 @@ export default function TransactionList() {
     persistSavedViews(nextViews)
   }
 
-  const dateGroupMeta = (dateStr) => {
-    const date = new Date(dateStr + 'T00:00:00')
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    const yesterday = new Date(today)
-    yesterday.setDate(today.getDate() - 1)
-
-    const relative =
-      date.toDateString() === today.toDateString()
-        ? 'Hoje'
-        : date.toDateString() === yesterday.toDateString()
-          ? 'Ontem'
-          : format(date, 'EEEE', { locale: ptBR })
-
-    return {
-      relative: relative.charAt(0).toUpperCase() + relative.slice(1),
-      day: format(date, 'dd'),
-      month: format(date, 'MMM', { locale: ptBR }).replace('.', ''),
-      full: format(date, "d 'de' MMMM 'de' yyyy", { locale: ptBR }),
-    }
-  }
-
   const changeView = (view) => {
     const next = new URLSearchParams(searchParams)
     if (view === 'cards') {
@@ -1152,7 +1062,7 @@ export default function TransactionList() {
         data-tour="transactions"
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
-        <TransactionPageIntro invoiceView count={filtered.length} onNew={handleNew} />
+        <TransactionPageHeader invoiceView onNew={handleNew} />
         <TransactionViewSwitcher invoiceView onChange={changeView} />
         <React.Suspense
           fallback={
@@ -1185,42 +1095,42 @@ export default function TransactionList() {
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <TransactionPageIntro invoiceView={false} count={filtered.length} onNew={handleNew} />
-      {/* Ações completas no desktop; no celular, o botão flutuante abre a transação. */}
-      <div className="hidden items-center justify-end gap-2 sm:flex">
-        <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Upload size={14} />}
-            onClick={() => setImportModal(true)}
-          >
-            Importar
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Download size={14} />}
-            onClick={() => exportToCSV(filtered)}
-          >
-            CSV
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<FileText size={14} />}
-            onClick={() => exportToPDF(filtered, summary)}
-          >
-            PDF
-          </Button>
-        </div>
-      </div>
+      <TransactionPageHeader invoiceView={false} onNew={handleNew}>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Upload size={14} />}
+          onClick={() => setImportModal(true)}
+        >
+          Importar
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Download size={14} />}
+          onClick={() => exportToCSV(filtered)}
+        >
+          CSV
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<FileText size={14} />}
+          onClick={() => exportToPDF(filtered, summary)}
+        >
+          PDF
+        </Button>
+      </TransactionPageHeader>
 
       <TransactionViewSwitcher invoiceView={false} onChange={changeView} />
 
-      <div className="rounded-3xl border border-[--border-default] bg-[--bg-surface] p-3 sm:p-4">
+      <div className="aurora-card rounded-3xl p-3 sm:p-4">
         {visibleMonthKey ? (
-          <div className="flex items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="Mês exibido"
+            className="flex items-center justify-between gap-3"
+          >
             <button
               type="button"
               onClick={() => navigateMonth(-1)}
@@ -1231,16 +1141,11 @@ export default function TransactionList() {
             </button>
 
             <div className="min-w-0 flex-1 text-center">
-              <div className="flex items-center justify-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-[--text-tertiary]">
-                <CalendarDays size={13} />
-                Mês em foco
-              </div>
-              <p className="mt-1 text-base font-black text-[--text-primary] min-[360px]:text-lg sm:text-xl">
+              <p className="text-base font-black text-[--text-primary] min-[360px]:text-lg sm:text-xl">
                 {monthTitle(visibleMonthKey)}
               </p>
               <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                {summary.count} {summary.count === 1 ? 'lançamento' : 'lançamentos'} nos totais
-                deste recorte
+                {summary.count} {summary.count === 1 ? 'lançamento' : 'lançamentos'}
               </p>
               {visibleMonthKey !== currentMonthKey && (
                 <button
@@ -1299,104 +1204,13 @@ export default function TransactionList() {
             Importadas: {lastImportIds.length}{' '}
             {lastImportIds.length === 1 ? 'transação' : 'transações'}.
           </p>
-          <Button variant="ghost" size="xs" onClick={handleUndoImport}>
+          <Button variant="ghost" size="sm" onClick={handleUndoImport}>
             Desfazer importação
           </Button>
         </div>
       )}
 
-      {/* Cards de resumo */}
-      <div className="operational-summary-grid grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[
-          {
-            label: 'Receitas',
-            value: summary.income,
-            color: 'var(--success-icon)',
-            icon: <TrendingUp size={13} />,
-          },
-          {
-            label: 'Despesas',
-            value: summary.expenses,
-            color: 'var(--danger-icon)',
-            icon: <TrendingDown size={13} />,
-          },
-          {
-            label: 'Resultado',
-            value: summary.balance,
-            color: summary.balance >= 0 ? 'var(--brand-600)' : 'var(--danger-icon)',
-            icon: <ArrowLeftRight size={13} />,
-          },
-          {
-            label: 'Poupado no período',
-            value: summary.savings,
-            color: 'var(--brand-600)',
-            icon: <PiggyBank size={13} />,
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="operational-summary-card flex min-w-0 items-center gap-2 rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3"
-          >
-            <div
-              className="w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: s.color + '18', color: s.color }}
-            >
-              {s.icon}
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs text-[--text-tertiary] leading-none mb-0.5">{s.label}</p>
-              <p
-                className="break-words text-xs font-black tabular-nums [overflow-wrap:anywhere] min-[390px]:text-sm"
-                style={{ color: s.color }}
-              >
-                {formatCurrency(s.value)}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {expenseComposition.length > 0 && (
-        <section
-          aria-label="Composição dos gastos filtrados"
-          className="category-composition-panel rounded-3xl border border-[--border-default] bg-[--bg-surface] p-4 sm:p-5"
-        >
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase tracking-wider text-[--text-brand]">
-                Leitura do período
-              </p>
-              <h2 className="mt-1 text-base font-black text-[--text-primary]">
-                Onde estão os gastos
-              </h2>
-              <p className="mt-1 text-xs text-[--text-tertiary]">
-                Atualizado pelos filtros selecionados. Selecione uma categoria para ver seus
-                lançamentos.
-              </p>
-            </div>
-            {catFilter !== 'all' && (
-              <button
-                type="button"
-                onClick={() => {
-                  setCatFilter('all')
-                  setPage(1)
-                }}
-                className="min-h-9 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
-              >
-                Todas as categorias
-              </button>
-            )}
-          </div>
-          <CategoryCompositionVisual
-            items={expenseComposition}
-            selectedCategoryId={catFilter}
-            onSelect={(categoryId) => {
-              setCatFilter(categoryId)
-              setPage(1)
-            }}
-          />
-        </section>
-      )}
+      <TransactionSummary summary={summary} />
 
       {categoryReviewQueue.length > 0 && (
         <CategoryReviewNotice
@@ -1410,7 +1224,7 @@ export default function TransactionList() {
       )}
 
       {/* Busca + filtros */}
-      <div className="transaction-tools space-y-2">
+      <div ref={toolsRef} tabIndex={-1} className="transaction-tools space-y-2 outline-none">
         <div className="flex gap-2">
           <div className="flex-1 relative">
             <Search
@@ -1469,13 +1283,20 @@ export default function TransactionList() {
           </button>
         </div>
 
-        <TransactionSavedViews
-          views={savedViews}
-          canSave={savableFilterCount > 0}
-          onApply={applySavedView}
-          onSave={saveCurrentView}
-          onDelete={deleteSavedView}
-        />
+        <p role="status" className="px-1 text-xs text-[--text-tertiary] empty:hidden">
+          {activeFilters > 0 &&
+            `${filtered.length} ${filtered.length === 1 ? 'lançamento encontrado' : 'lançamentos encontrados'}`}
+        </p>
+
+        {(savedViews.length > 0 || savableFilterCount > 0) && (
+          <TransactionSavedViews
+            views={savedViews}
+            canSave={savableFilterCount > 0}
+            onApply={applySavedView}
+            onSave={saveCurrentView}
+            onDelete={deleteSavedView}
+          />
+        )}
 
         {activeFilterChips.length > 0 && (
           <div className="transaction-active-filters">
@@ -1700,101 +1521,8 @@ export default function TransactionList() {
         </AnimatePresence>
       </div>
 
-      {(bulkPaymentCandidates.length > 0 || lastPaymentOperation) && (
-        <div className="rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs font-bold text-[--text-primary]">Ações de pagamento em massa</p>
-              <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                Selecione despesas manuais. Compras vinculadas a cartões continuam sendo controladas
-                pela fatura.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {bulkPaymentCandidates.length > 0 && (
-                <button
-                  type="button"
-                  disabled={bulkPaymentUpdating}
-                  onClick={selectVisiblePayments}
-                  className="min-h-10 rounded-xl border border-[--border-default] px-3 text-xs font-semibold text-[--text-secondary] hover:border-[--brand-500] disabled:opacity-50"
-                >
-                  {bulkPaymentCandidates.length > PAYMENT_BATCH_LIMIT
-                    ? `Selecionar ${PAYMENT_BATCH_LIMIT} de ${bulkPaymentCandidates.length}`
-                    : `Selecionar visíveis (${bulkPaymentCandidates.length})`}
-                </button>
-              )}
-
-              {lastPaymentOperation && (
-                <button
-                  type="button"
-                  disabled={bulkPaymentUpdating}
-                  onClick={handleUndoPaymentOperation}
-                  className="min-h-10 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 text-xs font-bold text-[--warning-text] disabled:opacity-50"
-                >
-                  Desfazer última ação
-                </button>
-              )}
-            </div>
-          </div>
-
-          {paymentStatusFilter === PAYMENT_STATUS.UNKNOWN && bulkPaymentCandidates.length > 0 && (
-            <p className="mt-2 rounded-xl bg-[--warning-bg] px-3 py-2 text-xs text-[--warning-text]">
-              Revisão de legado: nada é convertido automaticamente. Selecione somente os itens que
-              você confirmou.
-            </p>
-          )}
-
-          {selectedPaymentTransactions.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[--border-subtle] pt-3">
-              <span className="text-xs font-bold text-[--text-primary]">
-                {selectedPaymentTransactions.length}{' '}
-                {selectedPaymentTransactions.length === 1 ? 'selecionada' : 'selecionadas'}
-              </span>
-
-              <button
-                type="button"
-                disabled={bulkPaymentUpdating}
-                onClick={() => handleBulkPaymentStatus(PAYMENT_STATUS.PAID)}
-                className="min-h-10 rounded-xl border border-[--success-border] bg-[--success-bg] px-3 text-xs font-bold text-[--success-text] disabled:opacity-50"
-              >
-                Marcar como pagas
-              </button>
-
-              <button
-                type="button"
-                disabled={bulkPaymentUpdating}
-                onClick={() => handleBulkPaymentStatus(PAYMENT_STATUS.PENDING)}
-                className="min-h-10 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 text-xs font-bold text-[--warning-text] disabled:opacity-50"
-              >
-                Marcar como pendentes
-              </button>
-
-              <button
-                type="button"
-                disabled={bulkPaymentUpdating}
-                onClick={() => setSelectedPaymentIds(new Set())}
-                className="min-h-10 px-2 text-xs text-[--text-tertiary] hover:text-[--text-primary]"
-              >
-                Limpar seleção
-              </button>
-            </div>
-          )}
-
-          <p className="mt-2 text-xs text-[--text-tertiary]">
-            Ações em massa ficam registradas no histórico da transação. A última ação pode ser
-            desfeita nesta tela.
-          </p>
-        </div>
-      )}
-
-      <p className="px-1 text-xs text-[--text-tertiary]">
-        Parcelas são exibidas pelo mês do vencimento; demais movimentos, pela data da transação. O
-        mesmo período é usado nos indicadores e orçamentos.
-      </p>
-
       {/* Lista agrupada por data */}
-      <div className="transaction-list-surface overflow-hidden rounded-2xl border border-[--border-default] bg-[--bg-surface]">
+      <div className="aurora-card aurora-card--elevated transaction-list-surface overflow-hidden rounded-3xl">
         {filtered.length === 0 ? (
           <div className="p-8">
             <EmptyState
@@ -1835,8 +1563,7 @@ export default function TransactionList() {
                                 {meta.relative}
                               </p>
                               <p className="truncate text-xs text-[--text-tertiary]">
-                                {meta.full} · {txs.length}{' '}
-                                {txs.length === 1 ? 'movimento' : 'movimentos'}
+                                {txs.length} {txs.length === 1 ? 'movimento' : 'movimentos'}
                               </p>
                             </div>
                           </div>
@@ -1899,8 +1626,33 @@ export default function TransactionList() {
         )}
       </div>
 
+      <TransactionBulkPayments
+        candidateCount={bulkPaymentCandidates.length}
+        selectedCount={selectedPaymentTransactions.length}
+        reviewingLegacy={paymentStatusFilter === PAYMENT_STATUS.UNKNOWN}
+        canUndo={Boolean(lastPaymentOperation)}
+        disabled={bulkPaymentUpdating}
+        onSelect={selectVisiblePayments}
+        onMark={handleBulkPaymentStatus}
+        onUndo={handleUndoPaymentOperation}
+        onClear={() => setSelectedPaymentIds(new Set())}
+      />
+
+      {expenseComposition.length > 0 && (
+        <SpendingByCategory
+          items={expenseComposition}
+          selectedCategoryId={catFilter}
+          onSelect={(categoryId) => {
+            setCatFilter(categoryId)
+            setPage(1)
+            toolsRef.current?.scrollIntoView({ block: 'start' })
+            toolsRef.current?.focus({ preventScroll: true })
+          }}
+        />
+      )}
+
       {/* FAB mobile */}
-      <TransactionMobileAction onNew={handleNew} />
+      {selectedPaymentTransactions.length === 0 && <TransactionMobileAction onNew={handleNew} />}
 
       <TransactionForm isOpen={modalOpen} onClose={handleClose} transaction={editingTx} />
 

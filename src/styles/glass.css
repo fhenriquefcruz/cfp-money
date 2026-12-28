@@ -1,0 +1,205 @@
+/* Comandos (barra, menu) são vidro com desfoque. Cartões são translúcidos sem desfoque: deixam passar
+   a luz do fundo sem pesar no celular. Campos e janelas continuam sólidos, para leitura. */
+.aurora-app-shell {
+  position: relative;
+  isolation: isolate;
+  background: var(--ambient), var(--bg-app);
+}
+
+.aurora-app-shell > * {
+  position: relative;
+  z-index: 1;
+}
+
+.aurora-app-shell :where(button, a):focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 3px;
+}
+
+.aurora-main {
+  position: relative;
+  scroll-behavior: smooth;
+}
+
+/* O conteúdo se dissolve atrás da barra flutuante, sem sobrar meia linha de texto abaixo dela. */
+@media (max-width: 1023px) {
+  .aurora-main {
+    --fade: linear-gradient(
+      #000 calc(100% - 76px - env(safe-area-inset-bottom, 0px)),
+      transparent calc(100% - 16px - env(safe-area-inset-bottom, 0px))
+    );
+
+    -webkit-mask-image: var(--fade);
+    mask-image: var(--fade);
+  }
+}
+
+.aurora-card {
+  position: relative;
+  border: 1px solid var(--aurora-border);
+  background: var(--aurora-surface);
+  box-shadow: var(--aurora-shadow);
+}
+
+/* Reflexo de lente: a luz corre pela borda, mais forte em dois cantos. */
+.aurora-card::before,
+.glass-bar::before {
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  background: conic-gradient(
+    from 300deg,
+    var(--rim-light),
+    transparent 22%,
+    transparent 38%,
+    var(--rim-light) 52%,
+    transparent 70%,
+    transparent 88%,
+    var(--rim-light)
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.aurora-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.aurora-card--elevated {
+  background: var(--aurora-surface-elevated);
+}
+
+.aurora-card--hero {
+  --rim-light: rgb(255 255 255 / 42%);
+
+  border-color: rgb(255 255 255 / 16%);
+  color: white;
+  background: var(--hero);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 45%),
+    0 24px 50px -24px rgb(23 70 209 / 70%);
+}
+
+.glass-bar {
+  border: 1px solid var(--aurora-border);
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(2);
+  backdrop-filter: blur(14px) saturate(2);
+  box-shadow: var(--glass-rim), var(--glass-lift);
+}
+
+.glass-sheet {
+  background: var(--bg-surface);
+  box-shadow: var(--glass-rim), var(--glass-lift);
+}
+
+.glass-action {
+  background-image: linear-gradient(rgb(255 255 255 / 13%), transparent);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 45%),
+    0 8px 18px -10px var(--brand-600);
+}
+
+.aurora-sidebar a[aria-current='page'],
+.aurora-bottom-nav [aria-current] {
+  color: var(--text-brand);
+  background: var(--aurora-surface-elevated);
+  box-shadow: var(--glass-rim);
+}
+
+.aurora-brand-mark {
+  border: 1px solid rgb(146 195 255 / 36%);
+  color: white;
+  background: linear-gradient(135deg, #0d387b, #1969d4 70%, #64a6f1);
+}
+
+.aurora-mobile-drawer {
+  background: var(--bg-sidebar);
+}
+
+.transactions-premium {
+  container-type: normal;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .aurora-card--interactive {
+    transition: transform 180ms var(--ease-out);
+  }
+
+  .aurora-card--interactive:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (forced-colors: active) {
+  .aurora-sidebar [aria-current],
+  .aurora-bottom-nav [aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root[data-theme] {
+    --glass: var(--bg-surface);
+    --aurora-surface: var(--bg-surface);
+    --aurora-surface-elevated: var(--bg-surface);
+    --aurora-border: var(--border-strong);
+  }
+
+  .glass-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.login-future-shell {
+  background:
+    radial-gradient(circle at 85% 12%, rgba(83, 155, 248, 0.15), transparent 32%),
+    radial-gradient(circle at 5% 89%, rgba(82, 148, 235, 0.06), transparent 35%), var(--bg-app);
+}
+
+.login-hero-surface {
+  background:
+    radial-gradient(circle at 18% 10%, rgba(112, 179, 255, 0.16), transparent 29%),
+    radial-gradient(circle at 84% 76%, rgba(49, 132, 232, 0.14), transparent 36%),
+    linear-gradient(145deg, #071a37, #0c2c5b 60%, #103b78);
+}
+
+.login-gradient-text {
+  background: linear-gradient(93deg, #ffffff 3%, #bcd9ff 55%, #78b9ff 96%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.login-intelligence-panel {
+  background: linear-gradient(145deg, rgba(8, 36, 79, 0.95), rgba(16, 63, 125, 0.84));
+  box-shadow:
+    0 28px 78px rgba(3, 19, 44, 0.3),
+    inset 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.login-primary-action {
+  border-color: rgba(182, 215, 255, 0.35);
+  color: white !important;
+  background: linear-gradient(105deg, #1354b8, #1b70df 55%, #3489ef) !important;
+  box-shadow:
+    0 14px 32px rgba(30, 108, 217, 0.22),
+    inset 0 1px rgba(255, 255, 255, 0.2) !important;
+}
+
+.login-orb-bronze {
+  background: rgba(69, 147, 255, 0.35);
+}
+.login-orb-olive {
+  background: rgba(47, 119, 210, 0.25);
+}
+.login-orb-graphite {
+  background: rgba(20, 72, 148, 0.24);
+}

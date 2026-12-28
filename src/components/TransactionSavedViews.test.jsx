@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import TransactionSavedViews from './TransactionSavedViews'
 
-test('salva uma nova visão com nome informado pelo usuário', () => {
+test('salva uma novo filtro com nome informado pelo usuário', () => {
   const onSave = vi.fn(() => true)
 
   render(
@@ -16,8 +16,8 @@ test('salva uma nova visão com nome informado pelo usuário', () => {
     />,
   )
 
-  fireEvent.click(screen.getByRole('button', { name: /Salvar visão/i }))
-  fireEvent.change(screen.getByLabelText('Nome da visão'), {
+  fireEvent.click(screen.getByRole('button', { name: /Salvar este filtro/i }))
+  fireEvent.change(screen.getByLabelText('Nome do filtro'), {
     target: { value: 'Despesas pendentes' },
   })
   fireEvent.click(screen.getByRole('button', { name: /^Salvar$/i }))
@@ -25,7 +25,7 @@ test('salva uma nova visão com nome informado pelo usuário', () => {
   expect(onSave).toHaveBeenCalledWith('Despesas pendentes')
 })
 
-test('aplica e exclui uma visão existente', () => {
+test('aplica e exclui um filtro existente', () => {
   const onApply = vi.fn()
   const onDelete = vi.fn()
   const view = { id: 'v1', name: 'Cartão pendente', filters: {} }
@@ -43,6 +43,6 @@ test('aplica e exclui uma visão existente', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Cartão pendente' }))
   expect(onApply).toHaveBeenCalledWith(view)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Excluir visão Cartão pendente' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Excluir filtro Cartão pendente' }))
   expect(onDelete).toHaveBeenCalledWith('v1')
 })

@@ -788,10 +788,10 @@ it('permite vínculo opcional e confirmação individual, sem oferecer conta arq
   expect(account).toHaveValue('')
   expect(screen.queryByRole('option', { name: 'Conta arquivada' })).not.toBeInTheDocument()
   fireEvent.change(account, { target: { value: 'demo' } })
-  fireEvent.change(screen.getByLabelText('Confirmação de realização'), {
+  fireEvent.change(screen.getByLabelText('Já foi recebido?'), {
     target: { value: 'confirmed' },
   })
-  expect(screen.getByLabelText('Confirmação de realização')).toHaveValue('confirmed')
+  expect(screen.getByLabelText('Já foi recebido?')).toHaveValue('confirmed')
   fireEvent.change(account, { target: { value: '' } })
   expect(account).toHaveValue('')
 })
@@ -811,12 +811,12 @@ it('salva confirmação de receita legada somente após escolha explícita', asy
       }}
     />,
   )
-  expect(screen.getByLabelText('Confirmação de realização')).toHaveValue('unchanged')
+  expect(screen.getByLabelText('Já foi recebido?')).toHaveValue('unchanged')
   expect(screen.getByRole('option', { name: /Não confirmado/ })).toBeInTheDocument()
   fireEvent.change(screen.getByLabelText('Conta vinculada (opcional)'), {
     target: { value: 'demo' },
   })
-  fireEvent.change(screen.getByLabelText('Confirmação de realização'), {
+  fireEvent.change(screen.getByLabelText('Já foi recebido?'), {
     target: { value: 'confirmed' },
   })
   fireEvent.click(screen.getByRole('button', { name: 'Salvar alterações' }))
@@ -824,4 +824,14 @@ it('salva confirmação de receita legada somente após escolha explícita', asy
     'legacy-demo',
     expect.objectContaining({ accountId: 'demo', paymentStatus: 'paid', isPaid: true }),
   )
+})
+
+it('trocar despesa no cartão por receita deixa de tratar o lançamento como cartão', () => {
+  render(<TransactionForm isOpen onClose={vi.fn()} initialType="expense" />)
+  const payment = screen.getByLabelText('Pagamento')
+  fireEvent.change(payment, { target: { value: 'credit_card' } })
+  expect(screen.queryByLabelText('Conta vinculada (opcional)')).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Receita' }))
+  expect(screen.getByLabelText('Pagamento')).toHaveValue('pix')
+  expect(screen.getByLabelText('Conta vinculada (opcional)')).toBeInTheDocument()
 })
