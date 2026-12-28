@@ -240,6 +240,11 @@ export async function handleRequest(request, env, list = listCollection) {
   if (url.pathname === '/health') return json({ ok: ready }, ready ? 200 : 503)
   if (!ready) return json({ error: 'service-unavailable' }, 503)
 
+  const address = request.headers.get('cf-connecting-ip') || 'sem-endereco'
+  if (env.LIMITER && !(await env.LIMITER.limit({ key: address })).success) {
+    return json({ error: 'too-many-requests' }, 429, { 'retry-after': '60' })
+  }
+
   // Sem chave válida, a resposta é a mesma para qualquer endereço.
   if (!(await authorized(request, env))) {
     return json({ error: 'unauthorized' }, 401, { 'www-authenticate': 'Bearer' })
