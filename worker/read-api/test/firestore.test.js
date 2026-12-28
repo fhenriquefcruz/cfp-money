@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from 'node:crypto'
 import { afterEach, expect, test, vi } from 'vitest'
-import { decodeDocument, listCollection } from '../src/firestore.js'
+import { decodeDocument, listCollection } from '../../email-notifications/src/firestore.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
