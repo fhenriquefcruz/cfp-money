@@ -9,7 +9,6 @@ import {
   Download,
   Upload,
   X,
-  FileText,
   ArrowLeftRight,
   ChevronDown,
   ChevronLeft,
@@ -29,6 +28,7 @@ import TransactionForm from './TransactionForm'
 import TransactionRow from './TransactionRow'
 import TransactionAttachmentManager from './TransactionAttachmentManager'
 import TransactionSeriesModal from './TransactionSeriesModal'
+import StatementPdfButton from './StatementPdfButton'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
 import TransactionBulkPayments from './TransactionBulkPayments'
 import TransactionSavedViews from './TransactionSavedViews'
@@ -41,13 +41,7 @@ import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import { dateGroupMeta } from '../domain/dateGroups'
 import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
-import {
-  formatCurrency,
-  getPaymentLabel,
-  exportToCSV,
-  exportToPDF,
-  PAYMENT_METHODS,
-} from '../utils'
+import { formatCurrency, getPaymentLabel, exportToCSV, PAYMENT_METHODS } from '../utils'
 import { addMonths, endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { defaultDateRangeEnd, summarizeTransactions } from '../domain/finance'
@@ -732,14 +726,12 @@ export default function TransactionList() {
         >
           CSV
         </Button>
-        <Button
+        <StatementPdfButton
+          transactions={filtered}
+          range={dateRange}
+          activeFilters={activeFilters - Number(Boolean(hasExpandedDateFilter))}
           variant="ghost"
-          size="sm"
-          icon={<FileText size={14} />}
-          onClick={() => exportToPDF(filtered, summary)}
-        >
-          PDF
-        </Button>
+        />
       </TransactionPageHeader>
 
       <TransactionViewSwitcher invoiceView={false} onChange={changeView} />

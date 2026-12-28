@@ -162,8 +162,8 @@ if (initialFiles.some((file) => /charts-/i.test(file))) {
   failures.push('O chunk de gráficos continua referenciado no HTML inicial.')
 }
 
-if (initialFiles.some((file) => /jspdf|autotable|html2canvas|purify/i.test(file))) {
-  failures.push('Bibliotecas de exportação PDF entraram no carregamento inicial.')
+if (initialFiles.some((file) => /statementPdf/i.test(file))) {
+  failures.push('A exportação PDF entrou no carregamento inicial.')
 }
 
 const report = {

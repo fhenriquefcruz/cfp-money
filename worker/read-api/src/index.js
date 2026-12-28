@@ -11,6 +11,12 @@ import {
   transactionsForMonth,
 } from '../../../src/domain/finance.js'
 import { buildPaymentControlOverview } from '../../../src/domain/paymentControl.js'
+import {
+  buildStatementPdf,
+  monthRange,
+  nextMonth,
+  statementFileName,
+} from '../../../src/domain/statementPdf.js'
 import { searchWords, transactionMatchesSearch } from '../../../src/domain/textSearch.js'
 import { getTransactionLedgerDate } from '../../../src/domain/transactionDates.js'
 import { hashKey, listCollection } from '../../email-notifications/src/firestore.js'
@@ -26,12 +32,20 @@ const REQUIRED = [
 const MAX_RECORDS = 5000
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 200
+const MAX_REPORT_MONTHS = 12
 
 class ApiError extends Error {
   constructor(status, code) {
     super(code)
     this.status = status
     this.code = code
+  }
+}
+
+class FileBody {
+  constructor(bytes, name) {
+    this.bytes = bytes
+    this.name = name
   }
 }
 
@@ -72,10 +86,28 @@ async function readAll(env, name, list) {
   return items
 }
 
+const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/
+
 function readMonth(params) {
   const month = params.get('month') || ''
-  if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month)) throw new ApiError(400, 'invalid-month')
+  if (!MONTH.test(month)) throw new ApiError(400, 'invalid-month')
   return month
+}
+
+// Relatório de um mês ou, com `until`, de até 12 meses seguidos.
+function readMonths(params) {
+  const first = readMonth(params)
+  const last = params.get('until') || first
+  if (!MONTH.test(last)) throw new ApiError(400, 'invalid-month')
+  const months = []
+  for (let month = first; month <= last && months.length <= MAX_REPORT_MONTHS;) {
+    months.push(month)
+    month = nextMonth(month)
+  }
+  if (months.length === 0 || months.length > MAX_REPORT_MONTHS) {
+    throw new ApiError(400, 'invalid-period')
+  }
+  return months
 }
 
 function readLimit(params) {
@@ -98,7 +130,49 @@ function brazilNow(now = new Date()) {
 const inMonth = (transactions, month) =>
   transactionsForMonth(transactions, Number(month.slice(0, 4)), Number(month.slice(5)) - 1)
 
+const byMostRecent = (a, b) =>
+  getTransactionLedgerDate(b).localeCompare(getTransactionLedgerDate(a)) || a.id.localeCompare(b.id)
+
+const KINDS = { income: 'Receitas', expense: 'Despesas', savings: 'Reservas' }
+
 const ROUTES = {
+  // O mesmo relatório do botão PDF do app.
+  '/v1/report.pdf': async (env, params, list) => {
+    const months = readMonths(params)
+    const type = params.get('type') || ''
+    if (type && !Object.hasOwn(KINDS, type)) throw new ApiError(400, 'invalid-type')
+    const search = (params.get('search') || '').slice(0, 100).trim()
+    const [transactions, categories, creditCards, invoiceEvents] = await Promise.all([
+      readAll(env, 'transactions', list),
+      readAll(env, 'categories', list),
+      readAll(env, 'creditCards', list),
+      readAll(env, 'invoiceEvents', list),
+    ])
+    const words = searchWords(search)
+    const selected = months
+      .flatMap((month) => inMonth(transactions, month))
+      .filter((item) => !type || (item.isSavings ? 'savings' : item.type) === type)
+      .filter(({ notes: _notes, ...item }) => transactionMatchesSearch(item, words))
+      .sort(byMostRecent)
+    const range = monthRange(months[0], months.at(-1))
+    return new FileBody(
+      buildStatementPdf({
+        transactions: selected,
+        allTransactions: transactions,
+        categories,
+        creditCards,
+        invoiceEvents,
+        range,
+        title: (params.get('title') || '').slice(0, 80).trim(),
+        filters: [KINDS[type], search && `Busca: ${search}`].filter(Boolean).join(' · '),
+        now: brazilNow(),
+        generatedAt: new Date(),
+        timeZone: 'America/Sao_Paulo',
+      }),
+      statementFileName(range),
+    )
+  },
+
   '/v1/summary': async (env, params, list) => {
     const month = readMonth(params)
     const summary = summarizeTransactions(inMonth(await readAll(env, 'transactions', list), month))
@@ -172,11 +246,7 @@ const ROUTES = {
     const matching = inMonth(await readAll(env, 'transactions', list), month)
       // A busca ignora as observações, que esta API não devolve.
       .filter(({ notes: _notes, ...item }) => transactionMatchesSearch(item, words))
-      .sort(
-        (a, b) =>
-          getTransactionLedgerDate(b).localeCompare(getTransactionLedgerDate(a)) ||
-          a.id.localeCompare(b.id),
-      )
+      .sort(byMostRecent)
     return {
       month,
       currency: 'BRL',
@@ -258,6 +328,16 @@ export async function handleRequest(request, env, list = listCollection) {
   }
 
   const { status, body } = await query(url.pathname, url.searchParams, env, list)
+  if (body instanceof FileBody) {
+    return new Response(body.bytes, {
+      headers: {
+        'content-type': 'application/pdf',
+        'content-disposition': `attachment; filename="${body.name}"`,
+        'cache-control': 'no-store',
+        'x-content-type-options': 'nosniff',
+      },
+    })
+  }
   return json(body, status)
 }
 

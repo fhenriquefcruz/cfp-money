@@ -26,12 +26,6 @@ const requireToken = (name, content, token) => {
   }
 }
 
-const rejectToken = (name, content, token) => {
-  if (content.includes(token)) {
-    throw new Error(`${name}: padrão incompatível encontrado: ${token}`)
-  }
-}
-
 const maxArbitraryZIndex = (name, content) => {
   const values = [...content.matchAll(/\bz-\[(\d+)\]/g)].map((match) => Number(match[1]))
 
@@ -99,6 +93,5 @@ requireToken('mobileViewport', files.mobileViewport, 'revealFocusedControl')
 requireToken('mobileViewport', files.mobileViewport, 'scrollRegion.scrollTop = nextScrollTop')
 requireToken('mobileViewport', files.mobileViewport, 'ResizeObserver')
 requireToken('mobileViewport', files.mobileViewport, 'requestAnimationFrame')
-rejectToken('transactions', files.transactions, 'exportToPDF(filtered, categories, summary)')
 
 console.log('Interface responsiva validada com sucesso.')

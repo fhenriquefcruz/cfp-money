@@ -27,6 +27,21 @@ Cabeçalho: `Authorization: Bearer <chave>`. Valores em centavos.
 | `/v1/accounts`                            | Contas ativas e saldo registrado                                              |
 | `/health`                                 | Se a configuração está completa (não exige chave)                             |
 
+### Relatório em PDF
+
+`/v1/report.pdf?month=2026-12` devolve o arquivo que o botão **PDF** do app gera para o mesmo mês,
+com o mesmo código (`src/domain/statementPdf.js`). Opções:
+
+| Opção    | Efeito                                     |
+| -------- | ------------------------------------------ |
+| `until`  | Último mês do período; no máximo 12 meses  |
+| `type`   | `income`, `expense` ou `savings`           |
+| `search` | Só os lançamentos que combinam com a busca |
+| `title`  | Título do relatório, até 80 caracteres     |
+
+Com `type` ou `search`, o quadro "Contas do período" não aparece, porque ele considera o mês
+inteiro. O relatório não traz observações, anexos nem auditoria.
+
 `payment` pode ser `confirmed`, `pending`, `partial`, `cancelled` ou `unknown`. Compras
 antigas em fatura aparecem como `unknown`: o pagamento delas fica na fatura.
 

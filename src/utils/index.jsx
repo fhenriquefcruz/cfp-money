@@ -63,6 +63,15 @@ export const PAYMENT_METHODS = [
 export const getPaymentLabel = (id) => PAYMENT_METHODS.find((m) => m.id === id)?.label || id
 
 // ── CSV EXPORT ──
+export const downloadFile = (content, name, type) => {
+  const anchor = document.createElement('a')
+  anchor.href = URL.createObjectURL(new Blob([content], { type }))
+  anchor.download = name
+  anchor.click()
+  // O Safari ainda lê o endereço depois do clique.
+  setTimeout(() => URL.revokeObjectURL(anchor.href), 60_000)
+}
+
 export const exportToCSV = (transactions) => {
   const headers = [
     'Data',
@@ -114,218 +123,11 @@ export const exportToCSV = (transactions) => {
     .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(';'))
     .join('\n')
 
-  const anchor = document.createElement('a')
-  anchor.href = URL.createObjectURL(
-    new Blob(['\uFEFF' + csv], {
-      type: 'text/csv;charset=utf-8;',
-    }),
+  downloadFile(
+    '\ufeff' + csv,
+    `meu-real-${format(new Date(), 'yyyy-MM-dd')}.csv`,
+    'text/csv;charset=utf-8;',
   )
-  anchor.download = `meu-real-${format(new Date(), 'yyyy-MM-dd')}.csv`
-  anchor.click()
-}
-
-// ── PDF EXPORT ──
-export const resolveExportSummary = (summaryOrCategories = {}, legacySummary) => {
-  if (legacySummary && typeof legacySummary === 'object' && !Array.isArray(legacySummary)) {
-    return legacySummary
-  }
-
-  if (
-    summaryOrCategories &&
-    typeof summaryOrCategories === 'object' &&
-    !Array.isArray(summaryOrCategories)
-  ) {
-    return summaryOrCategories
-  }
-
-  return {}
-}
-
-export const buildPdfTransactionRows = (transactions = []) =>
-  transactions.map((t) => [
-    formatDate(getTransactionLedgerDate(t)),
-    t.isSavings ? 'Poupança' : t.type === 'income' ? 'Receita' : 'Despesa',
-    t.isInstallment && t.installmentNum && t.installmentOf
-      ? `${t.description || 'Parcela'} (${t.installmentNum}/${t.installmentOf})`
-      : t.description || (t.isSavings ? 'Depósito em Poupança' : '-'),
-    t.categoryName || '-',
-    formatCurrency(t.amount),
-    getPaymentLabel(t.paymentMethod) || '-',
-    t.accountId || '-',
-  ])
-
-export const exportToPDF = async (transactions, summaryOrCategories = {}, legacySummary) => {
-  const summary = resolveExportSummary(summaryOrCategories, legacySummary)
-  const { jsPDF } = await import('jspdf')
-  const { default: autoTable } = await import('jspdf-autotable')
-
-  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const today = format(new Date(), "dd/MM/yyyy 'às' HH:mm")
-  const W = 210 // largura A4
-
-  // ── Cabeçalho ──
-  // Fundo gradiente simulado
-  doc.setFillColor(67, 56, 202) // indigo-700
-  doc.rect(0, 0, W, 40, 'F')
-  doc.setFillColor(99, 102, 241) // indigo-500
-  doc.rect(100, 0, W, 40, 'F')
-
-  // Logo / nome
-  doc.setTextColor(255, 255, 255)
-  doc.setFontSize(24)
-  doc.setFont('helvetica', 'bold')
-  doc.text('Meu Real', 14, 18)
-
-  doc.setFontSize(9)
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(200, 200, 255)
-  doc.text('Controle Financeiro Pessoal', 14, 25)
-  doc.text(`Gerado em ${today}`, 14, 31)
-
-  // Período no canto direito
-  doc.setTextColor(255, 255, 255)
-  doc.setFontSize(9)
-  doc.text('EXTRATO FINANCEIRO', W - 14, 18, { align: 'right' })
-
-  // ── Cards de resumo ──
-  const cards = [
-    { label: 'Receitas', value: summary.income || 0, r: 16, g: 185, b: 129 }, // green
-    { label: 'Despesas', value: summary.expenses || 0, r: 239, g: 68, b: 68 }, // red
-    {
-      label: 'Resultado',
-      value: summary.balance || 0,
-      r: (summary.balance || 0) >= 0 ? 79 : 239,
-      g: (summary.balance || 0) >= 0 ? 70 : 68,
-      b: (summary.balance || 0) >= 0 ? 229 : 68,
-    },
-    { label: 'Poupança', value: summary.savings || 0, r: 79, g: 70, b: 229 }, // indigo
-  ]
-
-  const cw = (W - 28 - 9) / 4 // largura de cada card
-  cards.forEach((card, i) => {
-    const x = 14 + i * (cw + 3)
-    // Sombra leve
-    doc.setFillColor(230, 230, 240)
-    doc.roundedRect(x + 0.5, 45.5, cw, 22, 3, 3, 'F')
-    // Card
-    doc.setFillColor(255, 255, 255)
-    doc.roundedRect(x, 45, cw, 22, 3, 3, 'F')
-    // Barra colorida no topo do card
-    doc.setFillColor(card.r, card.g, card.b)
-    doc.roundedRect(x, 45, cw, 4, 1.5, 1.5, 'F')
-    doc.rect(x, 47, cw, 2, 'F') // corrige canto inferior da barra
-    // Texto
-    doc.setTextColor(120, 120, 140)
-    doc.setFontSize(7)
-    doc.setFont('helvetica', 'normal')
-    doc.text(card.label.toUpperCase(), x + 3, 54)
-    doc.setTextColor(card.r, card.g, card.b)
-    doc.setFontSize(10)
-    doc.setFont('helvetica', 'bold')
-    doc.text(formatCurrency(card.value), x + 3, 62)
-  })
-
-  // ── Taxa de poupança ──
-  const savingRate =
-    (summary.income || 0) > 0 ? ((summary.savings || 0) / (summary.income || 0)) * 100 : 0
-  const rateColor =
-    savingRate >= 20 ? [16, 185, 129] : savingRate >= 10 ? [245, 158, 11] : [239, 68, 68]
-  doc.setFontSize(8)
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(80, 80, 100)
-  doc.text(`Taxa de poupança: `, 14, 76)
-  doc.setTextColor(...rateColor)
-  doc.setFont('helvetica', 'bold')
-  doc.text(
-    `${savingRate.toFixed(1)}% ${savingRate >= 20 ? '✓ Ótimo' : savingRate >= 10 ? '! Razoável' : '⚠ Atenção'}`,
-    50,
-    76,
-  )
-
-  // ── Tabela de transações ──
-  // Nenhum corte silencioso: tabela e totais consideram os mesmos lançamentos.
-  const rows = buildPdfTransactionRows(transactions)
-
-  doc.setFontSize(7)
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(80, 80, 100)
-  doc.text('Cartão de crédito: mês da fatura. Demais lançamentos: data do movimento.', 14, 81)
-
-  autoTable(doc, {
-    startY: 87,
-    head: [['Data', 'Tipo', 'Descrição', 'Categoria', 'Valor', 'Pagamento', 'Conta ID']],
-    body: rows,
-    theme: 'grid',
-    headStyles: {
-      fillColor: [67, 56, 202],
-      textColor: [255, 255, 255],
-      fontSize: 8,
-      fontStyle: 'bold',
-      halign: 'center',
-      cellPadding: 3,
-    },
-    bodyStyles: {
-      fontSize: 8,
-      cellPadding: 2.5,
-      textColor: [40, 40, 60],
-    },
-    alternateRowStyles: { fillColor: [247, 248, 255] },
-    columnStyles: {
-      0: { cellWidth: 22, halign: 'center' },
-      1: { cellWidth: 22, halign: 'center' },
-      2: { cellWidth: 39 },
-      3: { cellWidth: 25 },
-      4: { cellWidth: 28, halign: 'right', fontStyle: 'bold' },
-      6: { cellWidth: 36 },
-      5: { cellWidth: 26, halign: 'center' },
-    },
-    didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 1) {
-        const v = data.cell.raw
-        data.cell.styles.textColor =
-          v === 'Receita' ? [16, 185, 129] : v === 'Poupança' ? [79, 70, 229] : [239, 68, 68]
-        data.cell.styles.fontStyle = 'bold'
-      }
-      if (data.section === 'body' && data.column.index === 4) {
-        const tx = transactions[data.row.index]
-        if (tx) {
-          data.cell.styles.textColor = tx.isSavings
-            ? [79, 70, 229]
-            : tx.type === 'income'
-              ? [16, 185, 129]
-              : [239, 68, 68]
-        }
-      }
-    },
-    // Rodapé com totais
-    foot: [
-      ['', '', '', 'TOTAIS', formatCurrency((summary.income || 0) - (summary.expenses || 0)), ''],
-    ],
-    footStyles: {
-      fillColor: [240, 240, 255],
-      textColor: [67, 56, 202],
-      fontStyle: 'bold',
-      fontSize: 8,
-    },
-    margin: { left: 14, right: 14 },
-  })
-
-  // ── Rodapé de página ──
-  const pageCount = doc.internal.getNumberOfPages()
-  for (let i = 1; i <= pageCount; i++) {
-    doc.setPage(i)
-    doc.setFontSize(7)
-    doc.setTextColor(160, 160, 180)
-    doc.setFont('helvetica', 'normal')
-    doc.text('Meu Real — Controle Financeiro Pessoal', 14, 292)
-    doc.text(`Página ${i} de ${pageCount}`, W - 14, 292, { align: 'right' })
-    // Linha separadora
-    doc.setDrawColor(220, 220, 235)
-    doc.setLineWidth(0.3)
-    doc.line(14, 288, W - 14, 288)
-  }
-
-  doc.save(`meu-real-extrato-${format(new Date(), 'yyyy-MM-dd')}.pdf`)
 }
 
 // ── IMPORT CSV ──
