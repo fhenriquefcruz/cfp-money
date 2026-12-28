@@ -3,8 +3,9 @@
   "name": "meu-real-read-api",
   "main": "src/index.js",
   "compatibility_date": "2026-07-01",
-  // Desligada até a ativação: sem endereço público mesmo que alguém publique.
-  "workers_dev": false,
+  // Só vai ao ar pelo workflow "Deploy read API", que exige confirmação e os segredos do titular.
+  "account_id": "985715fac917490c0a3102d4e261bfc7",
+  "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
   "ratelimits": [

@@ -1,7 +1,7 @@
 # API de leitura (piloto)
 
-**Situação: com dados reais, código pronto e não publicado.** Nenhum workflow publica essa
-versão, e a configuração dela não cria endereço público. Só o ambiente de teste é publicável.
+**Situação:** o ambiente de teste está no ar e já foi consultado pelo Muse (28/12/2026). A versão
+com dados reais está pronta e **não publicada**: depende da decisão do titular e dos segredos dele.
 
 Serve para o próprio titular consultar seus dados por fora do app. É a base da futura
 integração com o WhatsApp (Julius).
@@ -32,6 +32,13 @@ antigas em fatura aparecem como `unknown`: o pagamento delas fica na fatura.
 
 Os cálculos vêm de `src/domain`, os mesmos das telas. Acima de 5.000 registros por coleção,
 a API responde `too-many-records` em vez de devolver um total incompleto.
+
+### Erro 403
+
+A API não devolve 403 em `/v1/*`; chave errada recebe 401. Um 403 vem da proteção do
+[`workers.dev`](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), que
+barra o `User-Agent` padrão de bibliotecas, como `Python-urllib`, antes de a chamada chegar aqui.
+O cliente precisa se identificar, por exemplo com `User-Agent: MeuRealConnector/1.0`.
 
 ## Assistentes de IA (MCP)
 
@@ -64,13 +71,22 @@ Google. Publica-se pelo workflow **Deploy read API demo**; para retirar, exclua 
 
 ## Para ativar (exige decisão do titular)
 
-1. Criar uma conta de serviço do Google **exclusiva** desta API, com o papel
-   `Cloud Datastore Viewer` (somente leitura). Não reutilizar a do Worker de e-mails.
-2. Gerar uma chave aleatória de ao menos 32 caracteres e guardar só o SHA-256 em
-   `API_KEY_SHA256`.
-3. Cadastrar os segredos na Cloudflare e definir o endereço público.
+1. No Google Cloud, projeto `cfp-money`, criar uma conta de serviço **exclusiva** desta API, só com
+   o papel `Cloud Datastore Viewer` (`roles/datastore.viewer`), e baixar a chave em JSON. Não
+   reutilizar a do Worker de e-mails; a publicação recusa.
+2. No GitHub, em **Settings > Secrets and variables > Actions**, cadastrar:
+   - `READ_API_GOOGLE_CREDENTIALS`: o conteúdo inteiro do arquivo JSON;
+   - `READ_API_PILOT_UID`: o UID da própria conta (Firebase > Authentication);
+   - `READ_API_KEY`: uma senha aleatória de 32 a 200 letras, números, `-` ou `_`. A Cloudflare
+     recebe só o SHA-256 dela.
+3. Rodar o workflow **Deploy read API** e escrever `PUBLICAR`.
+4. Informar a mesma chave na página segura do assistente e apagar o arquivo JSON do computador.
+
+O papel `Cloud Datastore Viewer` lê o banco inteiro do projeto; é o código da API que restringe a
+consulta a `PILOT_UID`. Por isso a credencial nunca sai do GitHub e da Cloudflare.
 
 O limite de 60 requisições por minuto, por endereço de origem, já está na configuração.
 
-Para desligar, troque `API_KEY_SHA256` ou remova o Worker. OAuth fica para quando houver
+Para cortar o acesso, troque `READ_API_KEY` e publique de novo, ou exclua o Worker
+`meu-real-read-api` na Cloudflare. OAuth fica para quando houver
 mais de um usuário.

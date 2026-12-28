@@ -1,0 +1,77 @@
+name: Deploy read API
+
+# Dados reais do titular. Só roda à mão, com confirmação escrita e os três segredos cadastrados.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Escreva PUBLICAR para expor seus dados a quem tiver a chave'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy and check read API
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'PUBLICAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            worker/email-notifications/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix worker/email-notifications
+
+      - name: Test
+        run: npx vitest run worker/read-api
+
+      - name: Prepare secrets
+        env:
+          READ_API_GOOGLE_CREDENTIALS: ${{ secrets.READ_API_GOOGLE_CREDENTIALS }}
+          READ_API_PILOT_UID: ${{ secrets.READ_API_PILOT_UID }}
+          READ_API_KEY: ${{ secrets.READ_API_KEY }}
+          GOOGLE_CLIENT_EMAIL: ${{ secrets.GOOGLE_CLIENT_EMAIL }}
+        run: node scripts/read-api-secrets.mjs "$RUNNER_TEMP/read-api-secrets.json"
+
+      - name: Deploy
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          npx --prefix worker/email-notifications wrangler deploy \
+            --config worker/read-api/wrangler.jsonc \
+            --secrets-file "$RUNNER_TEMP/read-api-secrets.json" | tee deploy.log
+          url="$(grep -oE 'https://meu-real-read-api\.[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)"
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Clean temporary secrets file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/read-api-secrets.json"
+
+      # O registro deste repositório é público: aqui só aparecem códigos de resposta.
+      - name: Check
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          READ_API_KEY: ${{ secrets.READ_API_KEY }}
+        run: |
+          curl --fail --silent --retry 10 --retry-all-errors --retry-delay 5 "$URL/health"
+          status() { curl --silent --output /dev/null --write-out '%{http_code}' "$@"; }
+          test "$(status "$URL/v1/accounts")" = 401
+          printf 'header = "Authorization: Bearer %s"\n' "$READ_API_KEY" > "$RUNNER_TEMP/curl.conf"
+          code="$(status --config "$RUNNER_TEMP/curl.conf" "$URL/v1/summary?month=$(date +%Y-%m)")"
+          rm -f "$RUNNER_TEMP/curl.conf"
+          echo "Consulta com a chave: $code"
+          test "$code" = 200
