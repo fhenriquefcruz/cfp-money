@@ -7,11 +7,21 @@ import {
   useNotifications,
   useTransactions,
 } from '../contexts/AppContext'
+import { getTransactionLedgerDate } from '../domain/transactionDates'
 import { downloadFile } from '../utils'
 import { Button } from './ui'
 
+const byNewest = (left, right) =>
+  getTransactionLedgerDate(right).localeCompare(getTransactionLedgerDate(left))
+
 // Baixa o mesmo relatório que a API de leitura entrega aos assistentes.
-export default function StatementPdfButton({ transactions, range, activeFilters = 0, ...props }) {
+export default function StatementPdfButton({
+  transactions,
+  range,
+  activeFilters = 0,
+  newestFirst = false,
+  ...props
+}) {
   const { transactions: allTransactions } = useTransactions()
   const { categories } = useCategories()
   const { creditCards } = useCreditCards()
@@ -24,7 +34,7 @@ export default function StatementPdfButton({ transactions, range, activeFilters 
     try {
       const { buildStatementPdf, statementFileName } = await import('../domain/statementPdf')
       const bytes = buildStatementPdf({
-        transactions,
+        transactions: newestFirst ? [...transactions].sort(byNewest) : transactions,
         allTransactions,
         categories,
         creditCards,
