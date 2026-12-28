@@ -129,8 +129,7 @@ test('aceita os formatos previstos', async () => {
     purchaseDate: '2026-12-28',
     originalPurchaseDate: '2026-12-28',
   }
-  const purchase = valid(card)
-  for (const field of ['paymentStatus', 'isPaid', 'paidAt']) delete purchase[field]
+  const purchase = valid({ ...pending, ...card })
   const cases = [valid({ type: 'income' }), valid({ ...pending, dueDate: '2027-01-05' }), purchase]
   for (const [index, data] of cases.entries()) {
     await assertSucceeds(setDoc(entry(assistant(), `muse-${String(index).repeat(32)}`), data))
@@ -149,6 +148,7 @@ test('recusa lançamento fora do previsto', async () => {
     without('origin'),
     without('createdAt'),
     without('categoryId'),
+    without('paymentStatus'),
     valid({ origin: 'web' }),
     valid({ type: 'transfer' }),
     valid({ isSavings: true }),
@@ -167,6 +167,20 @@ test('recusa lançamento fora do previsto', async () => {
     valid({ accountId: 'conta' }),
     valid({ settlementRevision: 1 }),
     valid({ isInstallment: true }),
+    valid({ description: '   ' }),
+    valid({ date: '2026-99-99' }),
+    valid({ dueDate: 5 }),
+    valid({ purchaseDate: 5 }),
+    valid({ cardId: { a: 1 } }),
+    valid({ categoryColor: ['x'] }),
+    valid({ categoryIcon: 'x'.repeat(41) }),
+    valid({ cardName: 'x'.repeat(121) }),
+    valid({ isPaid: false }),
+    valid({ paidAt: null }),
+    valid({ paymentStatus: 'pending' }),
+    valid({ paymentMethod: 'credit_card' }),
+    valid({ isCreditPurchase: true }),
+    valid({ type: 'income', paymentMethod: 'credit_card', isCreditPurchase: true }),
   ]
   for (const data of cases) await assertFails(setDoc(entry(assistant()), data))
   await assertFails(setDoc(entry(assistant(), 'antigo-2'), valid()))

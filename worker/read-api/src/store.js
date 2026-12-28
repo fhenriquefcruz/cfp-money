@@ -64,12 +64,19 @@ export function createStore(env, { token = assistantToken } = {}) {
       return lists.flat()
     },
     creditCards: () => runQuery(env, user, { from: [{ collectionId: 'creditCards' }] }),
-    onDate: (date) =>
-      runQuery(env, user, {
-        from: [{ collectionId: 'transactions' }],
-        where: equals('date', { stringValue: date }),
-        limit: 200,
-      }),
+    // No app, a conta a pagar pode guardar o dia do cadastro em `date` e o vencimento em `dueDate`.
+    async onDate(date) {
+      const lists = await Promise.all(
+        ['date', 'dueDate'].map((field) =>
+          runQuery(env, user, {
+            from: [{ collectionId: 'transactions' }],
+            where: equals(field, { stringValue: date }),
+            limit: 200,
+          }),
+        ),
+      )
+      return [...new Map(lists.flat().map((item) => [item.id, item])).values()]
+    },
     async createdSince(start) {
       const items = await runQuery(env, user, {
         select: { fields: [{ fieldPath: 'origin' }] },

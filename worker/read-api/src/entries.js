@@ -1,7 +1,10 @@
 // Cadastro pelo assistente: valida o pedido e monta o lançamento igual ao formulário do app.
 import { buildCardInstallments } from '../../../src/domain/cardInstallments.js'
 import { moneyToCents } from '../../../src/domain/finance.js'
-import { createPaymentStatusChange } from '../../../src/domain/paymentControl.js'
+import {
+  createPaymentStatusChange,
+  ensureTransactionPaymentDefaults,
+} from '../../../src/domain/paymentControl.js'
 import { formatTransactionIsoDate } from '../../../src/domain/transactionDates.js'
 import { normalizeSearchText } from '../../../src/domain/textSearch.js'
 
@@ -74,7 +77,7 @@ const byName = (items, name) =>
 
 export const categoriesOf = (categories, type) =>
   categories
-    .filter((item) => item.type === type && item.name)
+    .filter((item) => (item.type === type || item.type === 'both') && item.name)
     .sort((left, right) => left.name.localeCompare(right.name, 'pt-BR'))
 
 export function buildEntry(input, { categories, creditCards, today }) {
@@ -104,7 +107,10 @@ export function buildEntry(input, { categories, creditCards, today }) {
   if (!description) throw new EntryError('invalid-description', 'Diga o que é o lançamento.')
 
   const options = categoriesOf(categories, type)
-  const [category] = byName(options, readText(input, 'category', 120))
+  const [category, sameName] = byName(options, readText(input, 'category', 120))
+  if (sameName) {
+    throw new EntryError('ambiguous-category', 'Há mais de uma categoria com esse nome. Use o app.')
+  }
   if (!category) {
     throw new EntryError(
       'unknown-category',
@@ -166,14 +172,16 @@ export function buildEntry(input, { categories, creditCards, today }) {
     if (found.length > 1) {
       throw new EntryError('ambiguous-card', 'Há mais de um cartão com esse nome. Use o app.')
     }
-    return buildCardInstallments({
+    const [purchase] = buildCardInstallments({
       baseData,
       totalAmount: amount,
       purchaseDate,
       firstDueDate: paymentDate,
       // Cadastro do cartão é opcional: sem ele, vale só o nome informado.
       card: found[0] || { name },
-    })[0]
+    })
+    // O mesmo passo final do app: a compra nasce "a pagar".
+    return ensureTransactionPaymentDefaults(purchase)
   }
 
   if (paymentDate || input.card) {
@@ -198,11 +206,21 @@ export function buildEntry(input, { categories, creditCards, today }) {
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const reais = (amount) => currency.format(amount).replace(/\u00a0/g, ' ')
 
-// O texto que a pessoa precisa ler antes de confirmar.
+// O texto que a pessoa precisa ler antes de confirmar. O que ela digitou vai entre aspas, para um
+// nome como "Café · pago em 01/12" não se passar por outro campo.
+const quoted = (text) => `"${text.replace(/["“”]/g, "'")}"`
+
+function describePayment(entry) {
+  if (!entry.isCreditPurchase) return METHODS[entry.paymentMethod]
+  if (!entry.cardName) return 'Cartão de crédito'
+  if (!entry.cardId) return `Cartão de crédito ${quoted(entry.cardName)}, sem cadastro no app`
+  const digits = entry.cardLast4 ? ` final ${entry.cardLast4}` : ''
+  return `Cartão de crédito ${quoted(entry.cardName)}${digits}`
+}
+
 export function describeEntry(entry) {
   const income = entry.type === 'income'
   const day = formatTransactionIsoDate(entry.date)
-  const card = [entry.cardName, entry.cardLast4 && `final ${entry.cardLast4}`].filter(Boolean)
   const situation = entry.isCreditPurchase
     ? `comprado em ${formatTransactionIsoDate(entry.purchaseDate)}, a pagar em ${day}`
     : entry.isPaid
@@ -210,9 +228,9 @@ export function describeEntry(entry) {
       : `${income ? 'a receber' : 'a pagar'} em ${day}`
   return [
     `${income ? 'Receita' : 'Despesa'} de ${reais(entry.amount)}`,
-    entry.description,
-    entry.categoryName,
-    [METHODS[entry.paymentMethod], ...card].join(' '),
+    quoted(entry.description),
+    `Categoria: ${entry.categoryName}`,
+    describePayment(entry),
     situation,
   ].join(' · ')
 }

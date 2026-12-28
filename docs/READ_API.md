@@ -79,8 +79,9 @@ titular; trocar a chave corta o acesso na hora.
 
 ## Cadastro pelo assistente
 
-Opcional e desligado por padrão. Usa a chave `WRITE_API_KEY`, que não consulta dados; a chave de
-consulta não grava.
+Opcional e desligado por padrão. Usa a chave `WRITE_API_KEY`, que não abre as
+consultas; a chave de consulta não grava. A de cadastro só vê nomes de categorias e cartões e a
+descrição de lançamentos parecidos.
 
 | Rota                    | Efeito                                                                    |
 | ----------------------- | ------------------------------------------------------------------------- |
@@ -105,7 +106,10 @@ Garantias:
   sessão em tudo, menos em criar um lançamento válido com `origin: 'muse'`; ela não altera, não
   apaga, não lê o resto e não herda o papel de administrador;
 - o rascunho viaja assinado dentro do código, então não dá para trocar valor nem categoria depois;
-- são até 30 cadastros por dia.
+- são até 30 cadastros por dia. O limite contém repetição em sequência; confirmações simultâneas podem
+  passar um pouco dele.
+
+Se a pessoa apagar o lançamento no app, o mesmo código ainda pode recriá-lo até vencer.
 
 O que não se garante: a API não sabe se quem confirmou foi a pessoa ou o assistente. Por isso todo
 lançamento mostra "Criado pelo Muse" nos detalhes.

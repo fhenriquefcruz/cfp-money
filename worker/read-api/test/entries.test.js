@@ -83,7 +83,8 @@ test('o rascunho não grava; a confirmação grava uma vez só', async () => {
     status: 200,
     body: {
       saved: false,
-      summary: 'Despesa de R$ 85,00 · Mercado · Alimentação · Pix · pago em 28/12/2026',
+      summary:
+        'Despesa de R$ 85,00 · "Mercado" · Categoria: Alimentação · Pix · pago em 28/12/2026',
       similar: [],
     },
   })
@@ -134,7 +135,7 @@ test('conta a pagar, receita e cartão ficam como no formulário do app', async 
     dueDate: '2027-01-12',
     purchaseDate: TODAY,
   })
-  expect(card).not.toHaveProperty('paymentStatus')
+  expect(card).toMatchObject({ paymentStatus: 'pending', isPaid: false, paidAt: null })
   expect(
     await save({ paymentMethod: 'credit_card', card: 'Da minha irmã', paymentDate: '2027-01-10' }),
   ).toMatchObject({ cardId: '', cardName: 'Da minha irmã' })
@@ -147,8 +148,16 @@ test('o resumo diz o que vai ser gravado', async () => {
     paymentDate: '2027-01-12',
   })
   expect(card.body.summary).toContain(
-    'Cartão de crédito Roxo final 1234 · comprado em 28/12/2026, a pagar em 12/01/2027',
+    'Cartão de crédito "Roxo" final 1234 · comprado em 28/12/2026, a pagar em 12/01/2027',
   )
+  const typo = await draft({
+    paymentMethod: 'credit_card',
+    card: 'Rxo',
+    paymentDate: '2027-01-12',
+    description: 'Café" · pago em 01/12/2026',
+  })
+  expect(typo.body.summary).toContain('"Café\' · pago em 01/12/2026"')
+  expect(typo.body.summary).toContain('"Rxo", sem cadastro no app')
   const bill = await draft({ dueDate: '2027-01-05' })
   expect(bill.body.summary).toContain('a pagar em 05/01/2027')
 })
@@ -258,6 +267,17 @@ test('corpo inválido e falha do banco não vazam detalhes', async () => {
   expect((await draft({}, { store })).body.error).toBe('upstream-error')
   expect(log.mock.calls).toEqual([['[Meu Real] API de cadastro: falha.', '(403)']])
   log.mockRestore()
+})
+
+test('categoria repetida não é escolhida às cegas; a de uso duplo vale', async () => {
+  const names = (...items) =>
+    fakeStore({ categories: async () => items.map((item, index) => ({ id: `${index}`, ...item })) })
+  const repeated = names({ name: 'Lazer', type: 'expense' }, { name: 'lazer', type: 'expense' })
+  expect((await draft({ category: 'Lazer' }, { store: repeated })).body.error).toBe(
+    'ambiguous-category',
+  )
+  const both = names({ name: 'Outros', type: 'both' })
+  expect((await draft({ category: 'Outros' }, { store: both })).status).toBe(200)
 })
 
 test('opções trazem só nomes', async () => {
