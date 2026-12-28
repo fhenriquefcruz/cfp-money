@@ -15,7 +15,6 @@ import {
 } from 'recharts'
 import {
   Download,
-  FileText,
   TrendingUp,
   TrendingDown,
   PiggyBank,
@@ -28,7 +27,8 @@ import CategoryCompositionVisual from './CategoryCompositionVisual'
 import MoneyValue from './MoneyValue'
 import MonthPicker from './MonthPicker'
 import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
-import { formatCurrency, exportToCSV, exportToPDF } from '../utils'
+import { formatCurrency, exportToCSV } from '../utils'
+import StatementPdfButton from './StatementPdfButton'
 import { barSeries, lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import InfoTooltip from './InfoTooltip'
@@ -118,7 +118,6 @@ export default function Reports() {
     : format(new Date(), 'yyyy-MM')
   const [period, setPeriod] = useState(6)
   const [referenceMonth, setReferenceMonth] = useState(initialMonth)
-  const [exporting, setExporting] = useState(false)
   const requestedTab = searchParams.get('tab')
   const [tab, setTab] = useState(
     ['overview', 'categories', 'savings'].includes(requestedTab) ? requestedTab : 'overview',
@@ -204,17 +203,6 @@ export default function Reports() {
 
   const hasTx = reportTransactions.length > 0
 
-  const handleExportPDF = async () => {
-    setExporting(true)
-    try {
-      await exportToPDF(reportTransactions, periodTotals)
-    } catch (e) {
-      console.error(e)
-    } finally {
-      setExporting(false)
-    }
-  }
-
   const TABS = [
     { id: 'overview', label: 'Visão Geral' },
     { id: 'categories', label: 'Categorias' },
@@ -272,17 +260,13 @@ export default function Reports() {
             >
               CSV
             </Button>
-            <Button
+            <StatementPdfButton
+              transactions={reportTransactions}
+              range={{ from: periodStart, to: periodEnd }}
               variant="primary"
-              size="sm"
               className="w-full"
-              icon={<FileText size={14} />}
-              onClick={handleExportPDF}
-              loading={exporting}
               disabled={!hasTx}
-            >
-              {exporting ? 'Gerando...' : 'PDF'}
-            </Button>
+            />
           </div>
         </div>
       </div>
