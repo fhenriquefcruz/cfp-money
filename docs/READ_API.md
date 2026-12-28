@@ -8,7 +8,7 @@ integração com o WhatsApp (Julius).
 
 ## Limites do piloto
 
-- só leitura: qualquer método diferente de `GET` é recusado;
+- só leitura: nenhuma consulta cria, altera ou exclui; fora de `/mcp`, só `GET` é aceito;
 - uma única conta, definida em `PILOT_UID`;
 - uma chave, da qual o servidor guarda apenas o resumo SHA-256;
 - observações, anexos, auditoria e e-mail não são devolvidos;
@@ -18,18 +18,42 @@ integração com o WhatsApp (Julius).
 
 Cabeçalho: `Authorization: Bearer <chave>`. Valores em centavos.
 
-| Endereço                                  | Devolve                                                      |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| `/v1/summary?month=2026-12`               | Receitas, despesas, poupança e resultado do mês              |
-| `/v1/transactions?month=2026-12&limit=50` | Lançamentos do mês, do mais recente ao mais antigo (até 200) |
-| `/v1/accounts`                            | Contas ativas e saldo registrado                             |
-| `/health`                                 | Se a configuração está completa (não exige chave)            |
+| Endereço                                  | Devolve                                                                       |
+| ----------------------------------------- | ----------------------------------------------------------------------------- |
+| `/v1/summary?month=2026-12`               | Receitas, despesas, poupança e resultado do mês                               |
+| `/v1/transactions?month=2026-12&limit=50` | Lançamentos do mês, do mais recente ao mais antigo (até 200); aceita `search` |
+| `/v1/categories?month=2026-12`            | Gastos do mês por categoria                                                   |
+| `/v1/payments?month=2026-12`              | Contas do mês: pago, a pagar, em atraso e a confirmar                         |
+| `/v1/accounts`                            | Contas ativas e saldo registrado                                              |
+| `/health`                                 | Se a configuração está completa (não exige chave)                             |
 
 `payment` pode ser `confirmed`, `pending`, `partial`, `cancelled` ou `unknown`. Compras
 antigas em fatura aparecem como `unknown`: o pagamento delas fica na fatura.
 
 Os cálculos vêm de `src/domain`, os mesmos das telas. Acima de 5.000 registros por coleção,
 a API responde `too-many-records` em vez de devolver um total incompleto.
+
+## Assistentes de IA (MCP)
+
+`POST /mcp` expõe as mesmas consultas no Model Context Protocol, o padrão que assistentes como
+Muse e Claude usam para se conectar a outros serviços. Usa a mesma chave. Atende a versão
+`2026-07-28` do protocolo, sem sessão, e as anteriores a partir de `2025-03-26`.
+
+| Consulta               | Pergunta que responde                          |
+| ---------------------- | ---------------------------------------------- |
+| `resumo_do_mes`        | Quanto entrou, saiu e sobrou?                  |
+| `contas_a_pagar`       | O que falta pagar? Tem algo atrasado?          |
+| `gastos_por_categoria` | Para onde foi o dinheiro?                      |
+| `lancamentos`          | Quanto gastei no mercado? Quando paguei a luz? |
+| `saldo_das_contas`     | Qual o saldo registrado?                       |
+
+Sem mês informado, vale o mês atual no horário de Brasília. Os valores saem prontos em reais.
+Pedidos com cabeçalho `Origin` são recusados: o assistente chama do servidor dele, não de uma
+página da web.
+
+**Privacidade:** ao conectar um assistente, o conteúdo de cada resposta (valores, descrições,
+categorias) passa para a empresa que o opera e segue a política dela. Conectar é escolha do
+titular; trocar a chave corta o acesso na hora.
 
 ## Para ativar (exige decisão do titular)
 
