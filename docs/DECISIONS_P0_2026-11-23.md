@@ -11,3 +11,5 @@ Decisões confirmadas pelo proprietário do Meu Real nesta revisão.
 | R5 — acesso e plano        | Administrador com exceção de acesso; nome “Premium”                     | A exceção aparece identificada no Perfil e na linha da própria conta no Admin. O indicador de Premium ativo conta somente planos ativos.                                                 |
 
 Nenhum registro financeiro existente é reclassificado automaticamente por essas decisões.
+
+**28/12/2026:** R5 foi substituída por decisão do proprietário. O app é gratuito, sem plano nem prazo; o Money foi retirado.

@@ -14,7 +14,7 @@ const PAGE_SYNONYMS = {
   '/goals': 'objetivos',
   '/reports': 'gráficos análise exportar csv pdf',
   '/categories': 'classificação',
-  '/profile': 'configurações plano privacidade notificações',
+  '/profile': 'configurações privacidade notificações',
 }
 
 const KIND_ORDER = ['page', 'account', 'card', 'category', 'goal', 'transaction']

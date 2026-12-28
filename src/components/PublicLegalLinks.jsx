@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { LifeBuoy } from 'lucide-react'
-import { SUPPORT_POLICY } from '../content/commercial'
+import { SUPPORT_POLICY } from '../content/support'
 import LegalDocument from './LegalDocument'
 import { Modal } from './ui'
 

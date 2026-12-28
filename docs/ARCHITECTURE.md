@@ -10,7 +10,7 @@ Estado em 24/12/2026. A produção roda no **modo Spark**, sem Cloud Functions.
 3. **Cloud Firestore**: dados financeiros em `users/{uid}/...`. Sem backend, as
    regras (`firestore.rules`) são a barreira de segurança.
 4. **Worker Cloudflare** (`worker/email-notifications`): lê a fila de avisos a
-   cada 15 minutos e envia e-mails a quem é Premium e consentiu.
+   cada 15 minutos e envia e-mails a quem consentiu.
 5. **GitHub Actions**: lint, testes, regras no Emulator, acessibilidade, visual,
    performance, deploy e smoke de produção.
 

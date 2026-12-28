@@ -31,7 +31,6 @@ import { categoryCompositionFromTransactions } from '../domain/categoryCompositi
 import { formatCurrency, exportToCSV, exportToPDF } from '../utils'
 import { barSeries, lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
-import PremiumGate from './PremiumGate'
 import InfoTooltip from './InfoTooltip'
 import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -109,7 +108,7 @@ function SavingRateBadge({ rate, period }) {
   )
 }
 
-function ReportsContent() {
+export default function Reports() {
   const { transactions, getSummary } = useTransactions()
   const { categories } = useCategories()
   const [searchParams] = useSearchParams()
@@ -696,13 +695,5 @@ function ReportsContent() {
         </>
       )}
     </div>
-  )
-}
-
-export default function Reports() {
-  return (
-    <PremiumGate feature="Relatórios">
-      <ReportsContent />
-    </PremiumGate>
   )
 }

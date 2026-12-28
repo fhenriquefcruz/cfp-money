@@ -3,45 +3,10 @@ import assert from 'node:assert/strict'
 import {
   goalAlertCandidates,
   highestBudgetAlert,
-  isPremiumUser,
   isReportDue,
   reportRange,
   summarizeTransactions,
 } from '../src/domain.js'
-
-test('valida premium e trial ativo', () => {
-  const now = new Date('2026-07-27T12:00:00Z')
-  assert.equal(
-    isPremiumUser(
-      {
-        plan: 'premium',
-        premiumUntil: '2026-08-01T00:00:00Z',
-      },
-      now,
-    ),
-    true,
-  )
-  assert.equal(
-    isPremiumUser(
-      {
-        plan: 'trial',
-        trialStart: '2026-07-25T00:00:00Z',
-      },
-      now,
-    ),
-    true,
-  )
-  assert.equal(
-    isPremiumUser(
-      {
-        plan: 'trial',
-        trialStart: '2026-07-01T00:00:00Z',
-      },
-      now,
-    ),
-    false,
-  )
-})
 
 test('detecta relatório semanal no fuso', () => {
   const date = new Date('2026-07-27T12:00:00Z')

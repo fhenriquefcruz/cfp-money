@@ -72,8 +72,3 @@ export async function cancelAccountDeletion() {
   const result = await callable('cancelAccountDeletion')()
   return result.data
 }
-
-export async function getCommercialMetrics() {
-  const result = await callable('getCommercialMetrics')()
-  return result.data
-}

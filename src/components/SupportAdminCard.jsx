@@ -113,7 +113,7 @@ export default function SupportAdminCard() {
         </div>
 
         <div>
-          {!selected ? (
+          {requests.length === 0 ? null : !selected ? (
             <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed border-[--border-default] p-4 text-center text-xs text-[--text-tertiary]">
               Selecione uma solicitação para responder.
             </div>

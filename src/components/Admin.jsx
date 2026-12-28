@@ -5,54 +5,43 @@ import {
   Users,
   Lock,
   Unlock,
-  CheckCircle,
   Clock,
   AlertTriangle,
   ChevronDown,
-  X,
-  Star,
   Search,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Button, Card, Modal } from './ui'
-import { formatPlanExpiration, getPlanPresentation } from '../domain/plan'
 import { adminListUsers, adminSetUserAccess } from '../services/adminGateway'
 import { formatRelativeActivity, getUserActivityState } from '../domain/userActivity'
-import CommercialOverviewRouter from './CommercialOverviewRouter'
 import SupportAdminCard from './SupportAdminCard'
 import PageHeader from './PageHeader'
 
+const formatDay = (value) => {
+  const date = value?.toDate ? value.toDate() : new Date(value || NaN)
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('pt-BR')
+}
+
 function StatusBadge({ u, currentAdmin = false }) {
-  const info = getPlanPresentation(u, { isAdmin: currentAdmin })
+  const [label, tone] = currentAdmin
+    ? ['Administrador', 'active']
+    : u.blocked
+      ? ['Bloqueado', 'blocked']
+      : ['Ativo', 'active']
   return (
-    <span className="admin-status-badge admin-tone" data-tone={info.key}>
+    <span className="admin-status-badge admin-tone" data-tone={tone}>
       <span className="admin-status-dot" />
-      {info.label}
-      {info.sub && <span className="opacity-70 font-normal">· {info.sub}</span>}
+      {label}
     </span>
   )
 }
 
 function UserRow({ u, onAccess, currentAdmin = false }) {
   const [expanded, setExpanded] = useState(false)
-  const [confirmAccess, setConfirmAccess] = useState(false)
-  const [savingAccess, setSavingAccess] = useState(false)
-  const [months, setMonths] = useState(1)
-  const isPremiumActive = getPlanPresentation(u).key === 'premium'
+  const [confirming, setConfirming] = useState(false)
+  const name = u.displayName || u.email
   const activity = getUserActivityState(u)
   const testName = /^(test|teste)$/i.test(String(u.displayName || '').trim())
-  const currentExpiration = u.premiumUntil?.toDate
-    ? u.premiumUntil.toDate()
-    : u.premiumUntil
-      ? new Date(u.premiumUntil)
-      : null
-  const now = new Date()
-  const baseDate =
-    currentExpiration && !Number.isNaN(currentExpiration.getTime()) && currentExpiration > now
-      ? currentExpiration
-      : now
-  const projectedExpiration = new Date(baseDate.getTime() + months * 30 * 86_400_000)
-
   return (
     <>
       {/* Linha principal — grid fixo */}
@@ -72,6 +61,11 @@ function UserRow({ u, onAccess, currentAdmin = false }) {
               {testName && (
                 <span className="ml-2 text-xs font-semibold text-[--warning-text]">
                   Nome de teste
+                </span>
+              )}
+              {u.blocked && (
+                <span className="ml-2 text-xs font-semibold text-[--danger-text] md:hidden">
+                  Bloqueado
                 </span>
               )}
             </p>
@@ -94,63 +88,24 @@ function UserRow({ u, onAccess, currentAdmin = false }) {
         </div>
 
         {/* Coluna 4: ações agrupadas */}
-        <div className="admin-access-actions">
-          {/* Duração e liberação de acesso */}
-          <div className="admin-access-control">
-            <label htmlFor={`access-duration-${u.uid}`} className="text-xs text-[--text-secondary]">
-              Duração
-            </label>
-            <select
-              id={`access-duration-${u.uid}`}
-              value={months}
-              onChange={(e) => setMonths(Number(e.target.value))}
-              className="admin-access-select"
-              aria-label={`Meses de acesso para ${u.displayName || u.email}`}
-            >
-              {[1, 2, 3, 6].map((m) => (
-                <option key={m} value={m}>
-                  {m} {m === 1 ? 'mês' : 'meses'}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={() => setConfirmAccess(true)}
-              className="admin-activate-button"
-              aria-label={`Liberar acesso por ${months} ${months === 1 ? 'mês' : 'meses'} para ${u.displayName || u.email}`}
-            >
-              <CheckCircle size={14} /> Liberar acesso
-            </button>
-          </div>
-
-          {isPremiumActive && (
-            <button
-              onClick={() => onAccess(u.uid, 'remove')}
-              className="admin-icon-action"
-              data-action="remove"
-              title="Remover Premium"
-              aria-label={`Remover Premium de ${u.displayName || u.email}`}
-            >
-              <X size={13} />
-            </button>
-          )}
-
-          {u.blocked ? (
+        <div>
+          {currentAdmin ? null : u.blocked ? (
             <button
               onClick={() => onAccess(u.uid, 'unblock')}
               className="admin-icon-action"
               data-action="unblock"
               title="Desbloquear"
-              aria-label={`Desbloquear ${u.displayName || u.email}`}
+              aria-label={`Desbloquear ${name}`}
             >
               <Unlock size={13} />
             </button>
           ) : (
             <button
-              onClick={() => onAccess(u.uid, 'block')}
+              onClick={() => setConfirming(true)}
               className="admin-icon-action"
               data-action="block"
               title="Bloquear"
-              aria-label={`Bloquear ${u.displayName || u.email}`}
+              aria-label={`Bloquear ${name}`}
             >
               <Lock size={13} />
             </button>
@@ -159,45 +114,30 @@ function UserRow({ u, onAccess, currentAdmin = false }) {
       </div>
 
       <Modal
-        isOpen={confirmAccess}
-        onClose={() => {
-          if (!savingAccess) setConfirmAccess(false)
-        }}
-        title="Liberar acesso Premium"
-      >
-        <div className="space-y-4">
-          <p className="text-sm text-[--text-secondary]">
-            {u.displayName || u.email} terá acesso por {months} {months === 1 ? 'mês' : 'meses'}.
-          </p>
-          <p className="text-sm font-semibold text-[--text-primary]">
-            Data final prevista: {projectedExpiration.toLocaleDateString('pt-BR')}
-          </p>
-          <p className="text-xs text-[--text-secondary]">
-            Cada mês de acesso corresponde a 30 dias. Um acesso ainda ativo será prorrogado a partir
-            da data final atual.
-          </p>
+        isOpen={confirming}
+        onClose={() => setConfirming(false)}
+        title={`Bloquear ${name}?`}
+        footer={
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" disabled={savingAccess} onClick={() => setConfirmAccess(false)}>
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
               Cancelar
             </Button>
             <Button
-              variant="primary"
-              loading={savingAccess}
-              disabled={savingAccess}
-              onClick={async () => {
-                setSavingAccess(true)
-                try {
-                  const succeeded = await onAccess(u.uid, 'activate', months)
-                  if (succeeded) setConfirmAccess(false)
-                } finally {
-                  setSavingAccess(false)
-                }
+              variant="danger"
+              onClick={() => {
+                setConfirming(false)
+                onAccess(u.uid, 'block')
               }}
             >
-              Liberar acesso
+              Bloquear
             </Button>
           </div>
-        </div>
+        }
+      >
+        <p className="text-sm text-[--text-secondary]">
+          A pessoa só poderá abrir o Perfil. Os lançamentos continuam guardados, e você pode
+          desbloquear quando quiser.
+        </p>
       </Modal>
 
       {/* Expansão: badge mobile + detalhes */}
@@ -208,10 +148,7 @@ function UserRow({ u, onAccess, currentAdmin = false }) {
           </div>
           <div className="admin-user-details">
             {[
-              ['Plano', u.plan || 'trial'],
-              ['Cadastro', formatPlanExpiration({ premiumUntil: u.createdAt })],
-              ['Premium até', formatPlanExpiration(u)],
-              ['Status', u.blocked ? 'Bloqueado' : 'Ativo'],
+              ['Cadastro', formatDay(u.createdAt)],
               ['Último login', formatRelativeActivity(u.lastSignInAt)],
               ['Última atividade', formatRelativeActivity(activity.date)],
             ].map(([label, value]) => (
@@ -271,16 +208,10 @@ export default function Admin() {
     }
   }
 
-  const handleAccess = (uid, action, months) =>
+  const handleAccess = (uid, action) =>
     runAccessAction(
-      { targetUid: uid, action, ...(months ? { months } : {}) },
-      action === 'activate'
-        ? `✓ Premium ativado por ${months} mês(es)`
-        : {
-            remove: 'Premium removido.',
-            block: 'Usuário bloqueado.',
-            unblock: 'Usuário desbloqueado.',
-          }[action],
+      { targetUid: uid, action },
+      action === 'block' ? 'Usuário bloqueado.' : 'Usuário desbloqueado.',
     )
 
   if (!isAdmin)
@@ -325,21 +256,9 @@ export default function Admin() {
     .sort((a, b) => (state(b).date?.getTime() || 0) - (state(a).date?.getTime() || 0))
 
   const stats = [
-    ['Total', users.length, <Users size={15} />, 'free'],
-    [
-      'Premium ativo',
-      users.filter((u) => getPlanPresentation(u).key === 'premium').length,
-      <Star size={15} />,
-      'premium',
-    ],
-    [
-      'Premium expirado',
-      users.filter((u) => getPlanPresentation(u).key === 'premium_expired').length,
-      <Star size={15} />,
-      'blocked',
-    ],
+    ['Total', users.length, <Users size={15} />, 'neutral'],
     ['Bloqueados', users.filter((u) => u.blocked).length, <Lock size={15} />, 'blocked'],
-    ['Online agora', users.filter((u) => state(u).online).length, <Users size={15} />, 'premium'],
+    ['Online agora', users.filter((u) => state(u).online).length, <Users size={15} />, 'active'],
     [
       'Inativos 30+ dias',
       users.filter((u) => state(u).age >= month).length,
@@ -379,23 +298,7 @@ export default function Admin() {
         ))}
       </div>
 
-      <CommercialOverviewRouter />
-
       <SupportAdminCard />
-
-      {/* Instrução Pix */}
-      <Card>
-        <div className="flex items-start gap-3">
-          <AlertTriangle size={15} className="text-[--warning-icon] flex-shrink-0 mt-0.5" />
-          <div className="text-sm text-[--text-secondary] space-y-0.5">
-            <p className="font-semibold text-[--text-primary]">Fluxo Pix</p>
-            <p>1. Usuário paga R$ 19,90 e informa o e-mail na descrição.</p>
-            <p>
-              2. Escolha a duração e clique <strong>Liberar acesso</strong>.
-            </p>
-          </div>
-        </div>
-      </Card>
 
       {/* Tabela de usuários */}
       <Card className="admin-users-surface !p-0 overflow-hidden">

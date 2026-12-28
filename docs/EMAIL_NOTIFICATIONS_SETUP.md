@@ -59,7 +59,7 @@ Para o deploy automatizado, os seguintes secrets precisam existir no repositóri
 
 ## 4. Deploy automatizado
 
-Execute manualmente no GitHub Actions o workflow **Deploy Premium email worker**.
+Execute manualmente no GitHub Actions o workflow **Deploy email worker**.
 
 Ele:
 
@@ -113,7 +113,7 @@ VITE_EMAIL_NOTIFICATIONS_ENABLED=false
 Somente depois de:
 
 - `/health` pronto;
-- workflow **Deploy Premium email worker** aprovado;
+- workflow **Deploy email worker** aprovado;
 - teste operacional entregue na caixa da conta de teste;
 
 abra um PR separado para:

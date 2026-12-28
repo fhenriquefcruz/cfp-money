@@ -749,19 +749,9 @@ textarea {
   color: var(--text-tertiary);
 }
 
-.admin-tone[data-tone='premium'] {
+.admin-tone[data-tone='active'] {
   background: var(--success-bg);
   color: var(--success-text);
-}
-
-.admin-tone[data-tone='premium_expired'] {
-  background: var(--warning-bg);
-  color: var(--warning-text);
-}
-
-.admin-tone[data-tone='trial_active'] {
-  background: var(--brand-50);
-  color: var(--brand-700);
 }
 
 .admin-tone[data-tone='blocked'] {
@@ -791,8 +781,8 @@ textarea {
 
 .admin-user-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: stretch;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   gap: 0.75rem;
   border-bottom: 1px solid var(--border-subtle);
   padding: 0.75rem 1rem;
@@ -862,67 +852,10 @@ textarea {
   font-size: 0.75rem;
 }
 
-.admin-access-actions,
-.admin-access-control {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-}
-
-.admin-access-actions {
-  width: 100%;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.admin-access-control {
-  flex: 1 1 0%;
-  flex-wrap: wrap;
-  overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: 0.75rem;
-}
-
-.admin-access-control label {
-  flex: 1 0 100%;
-  padding: 0.25rem 0.5rem 0;
-  background: var(--bg-elevated);
-}
-
-.admin-access-select,
-.admin-activate-button,
 .admin-icon-action,
 .admin-filter-select,
 .admin-search-input {
   min-height: 2.75rem;
-}
-
-.admin-access-select {
-  border: 0;
-  min-width: 6rem;
-  padding-inline: 0.5rem;
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: 0.75rem;
-  outline: none;
-}
-
-.admin-activate-button {
-  display: inline-flex;
-  flex: 1 1 0%;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding-inline: 0.75rem;
-  background: var(--brand-600);
-  color: var(--on-primary);
-  font-size: 0.75rem;
-  font-weight: 600;
-  transition: background-color 150ms ease;
-}
-
-.admin-activate-button:hover {
-  background: var(--brand-700);
 }
 
 .admin-icon-action {
@@ -935,12 +868,6 @@ textarea {
   border-radius: 0.75rem;
   color: var(--text-tertiary);
   transition: 150ms ease;
-}
-
-.admin-icon-action[data-action='remove']:hover {
-  border-color: var(--warning-border);
-  background: var(--warning-bg);
-  color: var(--warning-text);
 }
 
 .admin-icon-action[data-action='unblock']:hover {
@@ -1104,25 +1031,10 @@ textarea {
     grid-template-columns: minmax(0, 2fr) minmax(0, 0.9fr) minmax(0, 1.15fr) auto;
   }
 
-  .admin-user-row {
-    align-items: center;
-  }
-
   .admin-desktop-cell,
   .admin-activity-cell,
   .admin-users-heading--desktop {
     display: block;
-  }
-
-  .admin-access-actions {
-    width: auto;
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-
-  .admin-access-control,
-  .admin-activate-button {
-    flex: none;
   }
 
   .admin-mobile-badges {
@@ -1134,7 +1046,7 @@ textarea {
   }
 
   .admin-summary-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .admin-users-toolbar {
@@ -1154,12 +1066,6 @@ textarea {
 
   .admin-search-input {
     width: 11rem;
-  }
-}
-
-@media (min-width: 1280px) {
-  .admin-summary-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 

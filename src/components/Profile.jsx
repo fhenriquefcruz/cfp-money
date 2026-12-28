@@ -1,22 +1,6 @@
 // src/components/Profile.jsx
 import React, { useState, useRef } from 'react'
-import {
-  User,
-  LogOut,
-  Camera,
-  Key,
-  Save,
-  Shield,
-  Star,
-  CheckCircle,
-  QrCode,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Gift,
-  AlertTriangle,
-  Lock,
-} from 'lucide-react'
+import { User, LogOut, Camera, Key, Save } from 'lucide-react'
 import {
   updateProfile,
   updatePassword,
@@ -24,8 +8,7 @@ import {
   EmailAuthProvider,
 } from 'firebase/auth'
 import { useAuth } from '../contexts/AuthContext'
-import { usePlan } from '../contexts/PlanContext'
-import { Card, Button, Input, Modal, Badge } from './ui'
+import { Card, Button, Input, Modal } from './ui'
 import { auth } from '../services/firebase'
 import PrivacyDataCardRouter from './PrivacyDataCardRouter'
 import EmailNotificationsCard from './EmailNotificationsCard'
@@ -33,14 +16,9 @@ import PwaInstallCard from './PwaInstallCard'
 import SupportCard from './SupportCard'
 import { emailNotificationsEnabled } from '../config/runtimeFeatures'
 import PageHeader from './PageHeader'
-import { COMMERCIAL_OFFER, PREMIUM_FEATURES } from '../content/commercial'
-
-const PIX_KEY = 'fhenriquefcruz@gmail.com' // sua chave Pix
-const PIX_AMOUNT = COMMERCIAL_OFFER.premiumPrice
 
 export default function Profile() {
   const { user, logout } = useAuth()
-  const { status, isLoading, isCurrentUserDocument } = usePlan()
   const fileInputRef = useRef(null)
 
   const [displayName, setDisplayName] = useState(user?.displayName || '')
@@ -49,10 +27,7 @@ export default function Profile() {
   const [saving, setSaving] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
-  const [showPixModal, setShowPixModal] = useState(false)
   const [showPassModal, setShowPassModal] = useState(false)
-  const [showPlanDetail, setShowPlanDetail] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [passForm, setPassForm] = useState({ current: '', new: '', confirm: '' })
   const [passError, setPassError] = useState('')
 
@@ -150,12 +125,6 @@ export default function Profile() {
     }
   }
 
-  const copyPixKey = () => {
-    navigator.clipboard.writeText(PIX_KEY).catch(() => {})
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   // Foto: preview novo → localStorage → photoURL do Firebase → inicial
   const avatarSrc =
     photoPreview ||
@@ -165,28 +134,9 @@ export default function Profile() {
     null
   const initials = (user?.displayName || user?.email || 'U')[0].toUpperCase()
 
-  const planLabel = isLoading
-    ? 'Carregando'
-    : status.isAdminBypass
-      ? 'Administrador · acesso Premium'
-      : status.isPremium
-        ? status.isTrial
-          ? 'Trial Premium'
-          : 'Premium Ativo'
-        : status.isExpired
-          ? 'Expirado'
-          : 'Gratuito'
-  const planVariant = isLoading
-    ? 'warning'
-    : status.isPremium
-      ? 'success'
-      : status.isExpired
-        ? 'danger'
-        : 'warning'
-
   return (
     <div className="operational-page profile-premium mx-auto w-full min-w-0 max-w-3xl space-y-5 pb-24 lg:pb-6">
-      <PageHeader title="Perfil" subtitle="Seu plano, dados e preferências." />
+      <PageHeader title="Perfil" subtitle="Seus dados e preferências." />
 
       {successMsg && (
         <div className="p-3 rounded-xl bg-[--success-bg] border border-[--success-border] text-[--success-text] text-sm font-medium">
@@ -198,116 +148,6 @@ export default function Profile() {
           {errorMsg}
         </div>
       )}
-
-      {/* ── Meu Plano ── */}
-      <Card>
-        <button
-          className="flex w-full flex-col items-stretch justify-between gap-3 min-[420px]:flex-row min-[420px]:items-center"
-          onClick={() => setShowPlanDetail((v) => !v)}
-        >
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="w-9 h-9 flex-shrink-0 rounded-xl bg-[--brand-100] flex items-center justify-center">
-              <Shield size={16} className="text-[--brand-600]" />
-            </div>
-            <div className="min-w-0 text-left">
-              <p className="text-sm font-bold text-[--text-primary]">Meu Plano</p>
-              <p className="text-xs text-[--text-tertiary]">
-                {isLoading
-                  ? 'Carregando informações do plano...'
-                  : !isCurrentUserDocument
-                    ? 'Documento do usuário não encontrado'
-                    : status.isAdminBypass
-                      ? 'Acesso administrativo'
-                      : status.isPremium
-                        ? `${status.daysLeft} dia${status.daysLeft !== 1 ? 's' : ''} restante${status.daysLeft !== 1 ? 's' : ''}`
-                        : status.isExpired
-                          ? 'Assinatura encerrada'
-                          : 'Sem assinatura ativa'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 self-start min-[420px]:self-auto">
-            <Badge variant={planVariant}>{planLabel}</Badge>
-            {showPlanDetail ? (
-              <ChevronUp size={14} className="text-[--text-tertiary]" />
-            ) : (
-              <ChevronDown size={14} className="text-[--text-tertiary]" />
-            )}
-          </div>
-        </button>
-
-        {showPlanDetail && !isLoading && (
-          <div className="mt-4 pt-4 border-t border-[--border-subtle] space-y-4">
-            {status.isAdminBypass && (
-              <div className="p-3 rounded-xl bg-[--brand-50] border border-[--brand-200]">
-                <p className="text-xs font-bold text-[--brand-700]">Acesso administrativo</p>
-                <p className="text-xs text-[--brand-600] mt-0.5">
-                  O acesso aos recursos não depende da validade de uma assinatura.
-                </p>
-              </div>
-            )}
-            {status.isPremium && !status.isTrial && !status.isAdminBypass && (
-              <div className="p-3 rounded-xl bg-[--success-bg] border border-[--success-border]">
-                <p className="text-xs font-bold text-[--success-text]">✓ Plano Premium ativo</p>
-                <p className="text-xs text-[--success-text] mt-0.5">
-                  Vence em {status.daysLeft} dias.
-                </p>
-              </div>
-            )}
-            {status.isTrial && status.isPremium && (
-              <div className="p-3 rounded-xl bg-[--brand-50] border border-[--brand-200]">
-                <p className="flex items-center gap-1 text-xs font-bold text-[--brand-700]">
-                  <Gift size={14} aria-hidden="true" /> Período de avaliação
-                </p>
-                <p className="text-xs text-[--brand-600] mt-0.5">
-                  {status.daysLeft} dia{status.daysLeft !== 1 ? 's' : ''} restante
-                  {status.daysLeft !== 1 ? 's' : ''} de experiência Premium gratuita.
-                </p>
-              </div>
-            )}
-            {!status.isPremium && (
-              <div className="p-3 rounded-xl bg-[--warning-bg] border border-[--warning-border]">
-                <p className="flex items-center gap-1 text-xs font-bold text-[--warning-text]">
-                  {status.isExpired ? (
-                    <AlertTriangle size={14} aria-hidden="true" />
-                  ) : (
-                    <Lock size={14} aria-hidden="true" />
-                  )}
-                  {status.isExpired ? 'Seu período expirou' : 'Plano Gratuito'}
-                </p>
-                <p className="text-xs text-[--warning-text] mt-0.5">
-                  Assine o Premium por {PIX_AMOUNT}/mês e libere todos os recursos.
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              {PREMIUM_FEATURES.map((f) => (
-                <div key={f} className="flex items-center gap-2">
-                  <CheckCircle
-                    size={13}
-                    className={
-                      status.isPremium ? 'text-[--success-text]' : 'text-[--text-tertiary]'
-                    }
-                  />
-                  <span className="text-xs text-[--text-secondary]">{f}</span>
-                </div>
-              ))}
-            </div>
-
-            {!status.isAdminBypass && (!status.isPremium || status.daysLeft <= 7) && (
-              <Button
-                variant="primary"
-                fullWidth
-                icon={<Star size={14} />}
-                onClick={() => setShowPixModal(true)}
-              >
-                {status.isPremium ? 'Renovar assinatura' : `Assinar Premium — ${PIX_AMOUNT}/mês`}
-              </Button>
-            )}
-          </div>
-        )}
-      </Card>
 
       {/* ── Informações pessoais ── */}
       <Card>
@@ -431,71 +271,6 @@ export default function Profile() {
           <Button variant="primary" fullWidth onClick={handleChangePassword} loading={saving}>
             Confirmar alteração
           </Button>
-        </div>
-      </Modal>
-
-      {/* ── Modal: Pix ── */}
-      <Modal
-        isOpen={showPixModal}
-        onClose={() => setShowPixModal(false)}
-        title="Assinar Premium via Pix"
-      >
-        <div className="space-y-4">
-          <div className="text-center p-5 rounded-2xl bg-gradient-to-br from-[--brand-700] to-[--brand-500]">
-            <p className="text-white/70 text-xs mb-1">Plano Premium · 30 dias</p>
-            <p className="text-4xl font-black text-white">{PIX_AMOUNT}</p>
-            <p className="text-white/55 text-xs mt-1">Renovação manual a cada mês</p>
-          </div>
-
-          <div className="space-y-2">
-            {PREMIUM_FEATURES.map((f) => (
-              <div key={f} className="flex items-center gap-2">
-                <CheckCircle size={13} className="text-[--success-icon]" />
-                <span className="text-xs text-[--text-secondary]">{f}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-4 rounded-xl bg-[--bg-subtle] border border-[--border-default] space-y-3">
-            <div className="flex items-center gap-2">
-              <QrCode size={16} className="text-[--brand-500]" />
-              <p className="text-sm font-bold text-[--text-primary]">Como pagar</p>
-            </div>
-            <div className="space-y-1.5 text-sm text-[--text-secondary]">
-              <p>1. Abra o app do seu banco e acesse o Pix.</p>
-              <p>
-                2. Transfira <strong className="text-[--text-primary]">{PIX_AMOUNT}</strong> para a
-                chave:
-              </p>
-            </div>
-
-            <div className="flex min-w-0 items-center gap-2 rounded-xl border border-[--border-default] bg-[--bg-elevated] p-2.5">
-              <code className="min-w-0 flex-1 break-all whitespace-normal font-mono text-sm text-[--brand-600]">
-                {PIX_KEY}
-              </code>
-              <button
-                onClick={copyPixKey}
-                className="flex items-center gap-1 text-xs font-semibold text-[--brand-600] hover:text-[--brand-700] flex-shrink-0 transition-colors"
-              >
-                <Copy size={12} />
-                {copied ? 'Copiado!' : 'Copiar'}
-              </button>
-            </div>
-
-            <div className="space-y-1 text-xs text-[--text-secondary]">
-              <p>3. No campo de mensagem/descrição do Pix, escreva seu e-mail:</p>
-              <code className="block break-all rounded-xl border border-[--border-default] bg-[--bg-elevated] px-3 py-2 font-mono text-xs text-[--text-primary]">
-                {user?.email}
-              </code>
-              <p className="pt-1">4. Após o pagamento, o acesso será liberado em até 24h.</p>
-            </div>
-          </div>
-
-          <p className="text-xs text-[--text-tertiary] text-center leading-relaxed">
-            O plano vigora por 30 dias a partir da confirmação.
-            <br />
-            Dúvidas? Entre em contato pelo mesmo e-mail do Pix.
-          </p>
         </div>
       </Modal>
     </div>

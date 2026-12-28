@@ -50,7 +50,7 @@ test('apresenta uma entrada clara e orientada ao produto', () => {
   expect(screen.getByText(/não movimenta dinheiro/i)).toBeInTheDocument()
 })
 
-test('troca imediatamente para criação de conta e mostra o Premium', async () => {
+test('troca imediatamente para criação de conta e avisa que é gratuito', async () => {
   renderLogin()
 
   fireEvent.click(screen.getByRole('button', { name: 'Criar conta', pressed: false }))
@@ -60,7 +60,7 @@ test('troca imediatamente para criação de conta e mostra o Premium', async () 
       name: 'Comece simples. Evolua com inteligência.',
     }),
   ).toBeInTheDocument()
-  expect(screen.getByText('Premium por 7 dias')).toBeInTheDocument()
+  expect(screen.getByText(/É gratuito/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Criar minha conta' })).toBeInTheDocument()
 })
 

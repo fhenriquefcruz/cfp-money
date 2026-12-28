@@ -1,4 +1,4 @@
-import { COMMERCIAL_OFFER, SUPPORT_POLICY } from './commercial'
+import { SUPPORT_POLICY } from './support'
 
 export { LEGAL_VERSIONS } from './legalVersions'
 
@@ -28,40 +28,28 @@ export const TERMS_SECTIONS = [
     ],
   },
   {
-    title: '3. Trial, plano Premium e pagamento',
+    title: '3. Uso gratuito',
     paragraphs: [
-      `Novas contas podem receber ${COMMERCIAL_OFFER.trialDays} dias de experiência Premium sem cadastro de cartão, conforme a oferta apresentada no momento do registro.`,
-      `O plano Premium custa ${COMMERCIAL_OFFER.premiumPrice} por ${COMMERCIAL_OFFER.premiumPeriodDays} dias, com pagamento por ${COMMERCIAL_OFFER.paymentMethod} e renovação ${COMMERCIAL_OFFER.renewal}.`,
-      'Não há cobrança recorrente automática na versão atual. A ativação ou renovação ocorre após a confirmação do pagamento e pode depender de processamento manual.',
-      'O escopo comercial vigente é o apresentado dentro da aplicação antes do pagamento. Funcionalidades futuras ou desativadas não integram a oferta contratada.',
+      'O uso do Meu Real é gratuito, com todas as funcionalidades. Não há cobrança nem cadastro de meio de pagamento.',
+      'Se algum recurso passar a ser pago, a mudança será informada antes e nada será cobrado sem a contratação expressa do usuário.',
     ],
   },
   {
-    title: '4. Arrependimento, cancelamento e reembolso',
-    paragraphs: [
-      'Quando aplicável à contratação eletrônica, o consumidor pode exercer o direito de arrependimento no prazo legal de 7 dias.',
-      `A solicitação pode ser registrada pelo canal de suporte dentro da aplicação ou pelo e-mail ${SUPPORT_POLICY.contactEmail}.`,
-      'Pedidos de arrependimento e reembolso são analisados conforme a legislação de defesa do consumidor e, quando devidos, os valores são restituídos pelo meio operacionalmente disponível, sem cobrança de taxa de cancelamento.',
-      'Como a renovação é manual, o usuário pode simplesmente não realizar novo pagamento para impedir uma nova vigência.',
-    ],
-  },
-  {
-    title: '5. Dados inseridos e responsabilidade do usuário',
+    title: '4. Dados inseridos e responsabilidade do usuário',
     paragraphs: [
       'O usuário é responsável pela exatidão dos lançamentos e pelas informações enviadas à plataforma.',
-      'Antes de salvar lançamentos ou decisões preparados com auxílio do Money, o usuário deve revisar os dados apresentados.',
       'O usuário não deve inserir dados de terceiros sem autorização ou informações desnecessárias para a finalidade de organização financeira.',
     ],
   },
   {
-    title: '6. Uso aceitável',
+    title: '5. Uso aceitável',
     paragraphs: [
       'É proibido tentar acessar dados de terceiros, contornar controles de segurança, explorar vulnerabilidades, automatizar abuso do serviço ou utilizar o Meu Real para finalidade ilícita.',
       'A conta poderá ser limitada ou bloqueada quando houver risco de segurança, fraude, abuso ou descumprimento destes Termos, sem prejuízo dos direitos legais do consumidor.',
     ],
   },
   {
-    title: '7. Disponibilidade, suporte e SLA',
+    title: '6. Disponibilidade, suporte e SLA',
     paragraphs: [
       'A versão atual opera sobre serviços de terceiros e poderá sofrer indisponibilidades para manutenção, atualização ou eventos fora do controle razoável do fornecedor.',
       'Não é oferecida garantia contratual de disponibilidade percentual contínua na versão atual.',
@@ -70,23 +58,23 @@ export const TERMS_SECTIONS = [
     ],
   },
   {
-    title: '8. Propriedade intelectual',
+    title: '7. Propriedade intelectual',
     paragraphs: [
       'A aplicação, a marca, o código, os elementos visuais e a documentação pertencem aos respectivos titulares e licenciadores.',
       'O uso da plataforma não transfere ao usuário direitos sobre o código-fonte ou sobre a propriedade intelectual do produto.',
     ],
   },
   {
-    title: '9. Encerramento da conta',
+    title: '8. Encerramento da conta',
     paragraphs: [
-      'O usuário pode solicitar o encerramento da conta pela área de privacidade. No modo gratuito atual, a solicitação pode depender de processamento manual e pode ser cancelada antes do processamento.',
+      'O usuário pode solicitar o encerramento da conta pela área de privacidade. A solicitação pode depender de processamento manual e pode ser cancelada antes do processamento.',
       'Dados poderão ser mantidos quando houver obrigação legal ou regulatória, exercício regular de direitos, prevenção a fraude ou outra hipótese legítima prevista em lei.',
     ],
   },
   {
-    title: '10. Contato e alterações',
+    title: '9. Contato e alterações',
     paragraphs: [
-      `Dúvidas, reclamações, pedidos de cancelamento e demais solicitações podem ser encaminhados para ${SUPPORT_POLICY.contactEmail}.`,
+      `Dúvidas, reclamações e demais solicitações podem ser encaminhados para ${SUPPORT_POLICY.contactEmail}.`,
       'Alterações relevantes destes Termos serão versionadas e poderão exigir nova aceitação dentro da aplicação.',
     ],
   },

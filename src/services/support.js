@@ -12,8 +12,6 @@ import { auth, db } from './firebase'
 export const SUPPORT_CATEGORIES = [
   { value: 'support', label: 'Dúvida sobre o Meu Real' },
   { value: 'technical', label: 'Problema técnico' },
-  { value: 'billing', label: 'Pagamento ou assinatura' },
-  { value: 'cancellation', label: 'Cancelamento ou arrependimento' },
   { value: 'privacy', label: 'Privacidade e dados pessoais' },
 ]
 

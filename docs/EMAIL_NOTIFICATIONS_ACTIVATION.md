@@ -1,4 +1,4 @@
-# Ativação controlada das notificações Premium
+# Ativação controlada das notificações por e-mail
 
 ## Estado
 
@@ -60,13 +60,13 @@ O script:
 4. solicita apenas o UID da conta de teste e o remetente validado;
 5. envia os valores ao GitHub CLI por stdin, sem colocá-los nos argumentos do processo;
 6. confirma a presença dos 7 secrets;
-7. dispara o workflow **Deploy Premium email worker**.
+7. dispara o workflow **Deploy email worker**.
 
 Use `-SkipDeploy` se quiser apenas cadastrar/verificar os secrets.
 
 ## Teste operacional protegido
 
-O gate protegido foi executado antes da liberação do frontend. Para manutenção ou novo deploy do Worker, execute o workflow **Deploy Premium email worker**; ele valida o serviço e roda o gate independentemente do estado da interface.
+O gate protegido foi executado antes da liberação do frontend. Para manutenção ou novo deploy do Worker, execute o workflow **Deploy email worker**; ele valida o serviço e roda o gate independentemente do estado da interface.
 
 Depois do deploy, o workflow:
 
@@ -79,7 +79,7 @@ Depois do deploy, o workflow:
 
 Esse fluxo evita depender do botão **Enviar teste** da interface antes da feature estar habilitada.
 
-Para rerodar apenas o gate, use o workflow **Premium email activation gate** ou o comando local:
+Para rerodar apenas o gate, use o workflow **Email activation gate** ou o comando local:
 
 ```bash
 EMAIL_NOTIFICATIONS_WORKER_URL=https://SEU-WORKER.workers.dev \
@@ -95,7 +95,7 @@ Gate protegido aprovado e entrega real do e-mail operacional confirmada em 29/09
 - [x] habilitar `VITE_EMAIL_NOTIFICATIONS_ENABLED=true` em produção;
 - [x] publicar o frontend;
 - [x] executar smoke de produção;
-- [ ] validar a interface no Perfil de uma conta Premium;
+- [ ] validar a interface no Perfil de uma conta;
 - [ ] salvar preferências com consentimento;
 - [ ] solicitar o primeiro relatório de teste pela interface somente após salvar as preferências com consentimento versionado;
 - [ ] acompanhar a primeira execução agendada e os logs do provedor.

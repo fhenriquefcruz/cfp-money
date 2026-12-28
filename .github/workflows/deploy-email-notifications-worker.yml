@@ -1,4 +1,4 @@
-name: Deploy Premium email worker
+name: Deploy email worker
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   deploy-worker:
-    name: Deploy and validate Premium email worker
+    name: Deploy and validate email worker
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

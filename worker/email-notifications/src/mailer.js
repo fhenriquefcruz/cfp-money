@@ -34,7 +34,7 @@ function layout({
 <tr><td align="center">
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e5e7eb">
 <tr><td style="padding:24px;background:#155eef;color:#ffffff">
-<div style="font-size:13px;font-weight:700;opacity:.8">MEU REAL · PREMIUM</div>
+<div style="font-size:13px;font-weight:700;opacity:.8">MEU REAL</div>
 <h1 style="margin:8px 0 0;font-size:24px;line-height:1.2">${escapeHtml(title)}</h1>
 </td></tr>
 <tr><td style="padding:24px">${content}</td></tr>
@@ -163,7 +163,7 @@ export async function sendEmail(env, { to, name, subject, html, tags = [] }) {
             name: env.SENDER_NAME || 'Meu Real',
           }
         : undefined,
-      tags: ['meu-real', 'premium', ...tags],
+      tags: ['meu-real', ...tags],
     }),
   })
 

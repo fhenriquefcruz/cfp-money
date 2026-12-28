@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { useCreditCards } from '../contexts/AppContext'
 import { Button, Card, Input, Modal } from './ui'
-import PremiumGate from './PremiumGate'
 import { normalizeCreditCard } from '../domain/creditCards'
 
 const EMPTY_CARD = {
@@ -138,7 +137,7 @@ function CardForm({ initialValue, onSave, onCancel, loading }) {
   )
 }
 
-function CreditCardsContent() {
+export default function CreditCardsSettingsCard() {
   const { creditCards, createCreditCard, editCreditCard, removeCreditCard, loading } =
     useCreditCards()
 
@@ -314,23 +313,5 @@ function CreditCardsContent() {
         </p>
       </Modal>
     </>
-  )
-}
-
-export default function CreditCardsSettingsCard() {
-  return (
-    <PremiumGate
-      variant="card"
-      feature="Cartões e calendário de faturas"
-      description="Cadastre fechamento e vencimento para calcular compras e parcelas com segurança."
-      benefits={[
-        'Data da compra preservada',
-        'Fatura calculada automaticamente',
-        'Parcelas distribuídas por mês',
-        'Histórico anterior mantido',
-      ]}
-    >
-      <CreditCardsContent />
-    </PremiumGate>
   )
 }

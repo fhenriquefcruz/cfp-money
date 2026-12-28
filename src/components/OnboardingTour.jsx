@@ -47,15 +47,14 @@ const STEPS = [
   {
     title: 'Relatórios',
     description:
-      'Análises detalhadas com gráficos de evolução, distribuição por categoria e exportação CSV. Disponível no plano Premium.',
+      'Análises detalhadas com gráficos de evolução, distribuição por categoria e exportação CSV.',
     highlight: '[data-tour="reports"]',
     route: '/reports',
     position: 'right',
   },
   {
     title: 'Tudo pronto!',
-    description:
-      'Você tem 7 dias de experiência Premium gratuita. Explore à vontade e registre sua primeira transação agora!',
+    description: 'Explore à vontade e registre sua primeira transação.',
     highlight: null,
     position: 'center',
   },
