@@ -6,7 +6,7 @@
 4. compra parcelada no cartão;
 5. fatura e pagamento;
 6. meta e orçamento;
-7. conversa com o Money;
+7. prioridades do mês no Início;
 8. exportação dos dados;
 9. painel administrativo e métricas;
 10. arquitetura, segurança e transferência.

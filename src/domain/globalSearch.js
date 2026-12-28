@@ -13,7 +13,6 @@ const PAGE_SYNONYMS = {
   '/budgets': 'limite de gastos',
   '/goals': 'objetivos',
   '/reports': 'gráficos análise exportar csv pdf',
-  '/money': 'assistente',
   '/categories': 'classificação',
   '/profile': 'configurações plano privacidade notificações',
 }

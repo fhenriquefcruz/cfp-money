@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   appendPaymentAudit,
   buildPaymentBulkOperation,
+  buildNearPayments,
   buildPaymentControlOverview,
   buildPaymentStatusIndex,
   buildPaymentUndoOperation,
@@ -872,5 +873,57 @@ describe('controle de pagamentos', () => {
       pendingAmount: 0,
       obligationCount: 1,
     })
+  })
+})
+
+describe('pagamentos próximos na virada do mês', () => {
+  const bill = (id, amount, dueDate) =>
+    expense({ id, amount, date: dueDate, dueDate, paymentStatus: 'pending' })
+
+  it('soma o que vence em 7 dias mesmo no mês seguinte', () => {
+    const near = buildNearPayments({
+      transactions: [bill('a', 80, '2026-12-30'), bill('b', 300, '2027-01-02')],
+      now: new Date(2026, 11, 29),
+    })
+    expect(near).toMatchObject({
+      dueNext7DaysCount: 2,
+      dueNext7DaysAmount: 380,
+      dueMonth: '2026-12',
+      overdueCount: 0,
+    })
+  })
+
+  it('avisa em janeiro do atraso de dezembro e aponta o mês', () => {
+    const near = buildNearPayments({
+      transactions: [bill('a', 300, '2026-12-20')],
+      now: new Date(2027, 0, 1),
+    })
+    expect(near).toMatchObject({ overdueCount: 1, overdueAmount: 300, overdueMonth: '2026-12' })
+  })
+
+  it('aponta o mês em que a conta aparece na lista, não o do vencimento', () => {
+    const near = buildNearPayments({
+      transactions: [{ ...bill('a', 300, '2027-01-05'), date: '2026-12-10' }],
+      now: new Date(2027, 0, 2),
+    })
+    expect(near).toMatchObject({ dueNext7DaysCount: 1, dueMonth: '2026-12' })
+  })
+
+  it('conta uma vez a fatura de cartão atrasada', () => {
+    const near = buildNearPayments({
+      transactions: [
+        expense({
+          id: 'compra',
+          date: '2026-07-20',
+          paymentMethod: 'credit_card',
+          cardId: card.id,
+          isCreditPurchase: true,
+          invoiceMonth: '2026-08',
+        }),
+      ],
+      creditCards: [card],
+      now: new Date(2026, 8, 2),
+    })
+    expect(near).toMatchObject({ overdueCount: 1, overdueAmount: 100, overdueMonth: '2026-08' })
   })
 })

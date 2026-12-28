@@ -420,12 +420,12 @@ export default function Budgets() {
       <Modal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={`Limite a partir de ${selectedLabel}`}
+        title={`Limite a partir de ${selectedLabel.toLowerCase()}`}
       >
         <div className="space-y-4">
           <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3 text-xs leading-relaxed text-[--brand-700]">
-            Este limite passa a valer em {selectedLabel} e continua nos meses seguintes até você
-            alterá-lo novamente. Meses anteriores não serão modificados.
+            Este limite passa a valer em {selectedLabel.toLowerCase()} e continua nos meses
+            seguintes até você alterá-lo novamente. Meses anteriores não serão modificados.
           </div>
           <div>
             <label

@@ -3,7 +3,6 @@ import { buildInstallmentTransactions } from './creditCards'
 import { summarizeTransactions, transactionsForMonth } from './finance'
 import { getBudgetSpent } from './budgetPeriods'
 import { getMonthlyFinancialData } from './monthlyFinance'
-import { buildMoneyAssistantResponse } from './moneyAssistant'
 import { summarizeTransactions as summarizeWorkerTransactions } from '../../worker/email-notifications/src/domain.js'
 
 test('Transações, Início, Orçamentos e Relatórios recebem a mesma parcela mensal', () => {
@@ -41,7 +40,7 @@ test('Transações, Início, Orçamentos e Relatórios recebem a mesma parcela m
   }
 })
 
-test('Money e Worker compartilham competência, cancelamentos, reservas e centavos', () => {
+test('Início, Relatórios e Worker compartilham competência, cancelamentos, reservas e centavos', () => {
   const rows = [
     ...buildInstallmentTransactions({
       baseData: { description: 'Bike', categoryId: 'transport', categoryName: 'Transporte' },
@@ -57,10 +56,10 @@ test('Money e Worker compartilham competência, cancelamentos, reservas e centav
     { type: 'income', isSavings: true, amount: 250, date: '2026-12-03' },
   ]
 
-  for (const [year, month, label] of [
-    [2026, 11, 'dezembro'],
-    [2027, 0, 'janeiro'],
-    [2027, 1, 'fevereiro'],
+  for (const [year, month] of [
+    [2026, 11],
+    [2027, 0],
+    [2027, 1],
   ]) {
     const period = new Date(year, month, 15)
     const range = {
@@ -70,12 +69,6 @@ test('Money e Worker compartilham competência, cancelamentos, reservas e centav
     const ledger = summarizeTransactions(transactionsForMonth(rows, year, month))
     const reports = getMonthlyFinancialData(rows, 1, period)[0]
     const worker = summarizeWorkerTransactions(rows, range)
-    const money = buildMoneyAssistantResponse({
-      message: `Relatório de ${label} de ${year}`,
-      transactions: rows,
-      now: period,
-      settings: { excludeSavings: true },
-    })
 
     expect(worker).toMatchObject({
       income: ledger.income,
@@ -90,7 +83,5 @@ test('Money e Worker compartilham competência, cancelamentos, reservas e centav
       savings: ledger.savings,
       balance: ledger.balance,
     })
-    expect(money.type).toBe('monthly_report')
-    expect(money.metrics.find((item) => item.label === 'Despesas')?.value).toBe(ledger.expenses)
   }
 })

@@ -233,7 +233,7 @@ export default function Savings() {
         )}
       </Card>
 
-      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-2">
         <SummarySection
           id="reservas-movimentos"
           icon={ArrowLeftRight}

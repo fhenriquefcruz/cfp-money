@@ -1,3 +1,4 @@
+import { getTransactionLedgerDate } from './transactionDates'
 import {
   buildCreditCardCenter,
   isStructuredCreditTransaction,
@@ -368,6 +369,10 @@ export function buildPaymentUndoOperation(operation = {}, now = new Date()) {
   }
 }
 
+// Mês em que o lançamento aparece na lista de Transações, que nem sempre é o do vencimento.
+const listMonth = (transaction) =>
+  transaction ? getTransactionLedgerDate(transaction).slice(0, 7) : ''
+
 export function buildPaymentControlOverview({
   transactions = [],
   creditCards = [],
@@ -610,6 +615,13 @@ export function buildPaymentControlOverview({
   }
 
   return {
+    overdueMonth:
+      listMonth(
+        manualTransactions.find(
+          (transaction) => getTransactionPaymentStatus(transaction, now) === PAYMENT_STATUS.OVERDUE,
+        ),
+      ) || (cardOverdueCount ? selectedMonth : ''),
+    dueMonth: listMonth(manualDueNext7Days[0]) || (cardDueNext7Days.length ? selectedMonth : ''),
     totalAmount: fromCents(totalCents),
     committedAmount: fromCents(totalCents),
 
@@ -656,4 +668,33 @@ export function buildPaymentControlOverview({
       dueNext7DaysCount: cardDueNext7Days.length,
     },
   }
+}
+
+// O que está atrasado ou vence em 7 dias, sem parar na virada do mês.
+export function buildNearPayments({ now = new Date(), ...data } = {}) {
+  const near = {
+    overdueCount: 0,
+    overdueAmount: 0,
+    dueNext7DaysCount: 0,
+    dueNext7DaysAmount: 0,
+    overdueMonth: '',
+    dueMonth: '',
+  }
+
+  for (const offset of [-1, 0, 1]) {
+    const start = todayIso(new Date(now.getFullYear(), now.getMonth() + offset, 1))
+    const end = todayIso(new Date(now.getFullYear(), now.getMonth() + offset + 1, 0))
+    const month = buildPaymentControlOverview({ ...data, bounds: { start, end }, now })
+
+    near.overdueCount += month.overdueCount
+    near.overdueAmount += toCents(month.overdueAmount)
+    near.dueNext7DaysCount += month.dueNext7DaysCount
+    near.dueNext7DaysAmount += toCents(month.dueNext7DaysAmount)
+    near.overdueMonth ||= month.overdueMonth
+    near.dueMonth ||= month.dueMonth
+  }
+
+  near.overdueAmount /= 100
+  near.dueNext7DaysAmount /= 100
+  return near
 }

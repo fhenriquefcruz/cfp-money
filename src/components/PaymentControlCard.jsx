@@ -32,6 +32,8 @@ export default function PaymentControlCard({ summary, month, loading = false }) 
   const unknownCount = summary.unknownCount ?? 0
   const comparison = comparisonLabel(summary.comparison)
 
+  const unconfirmed = `${toConfirm(unknownCount)}, ${formatCurrency(unknownAmount)}`
+
   // A linha fechada mostra o que mais precisa de atenção, nesta ordem.
   const [headline, tone] = loading
     ? ['—']
@@ -40,7 +42,7 @@ export default function PaymentControlCard({ summary, month, loading = false }) 
       : toPayAmount > 0
         ? [`${formatCurrency(toPayAmount)} a pagar`]
         : unknownCount > 0
-          ? [`${toConfirm(unknownCount)}, ${formatCurrency(unknownAmount)}`, 'warning']
+          ? [unconfirmed, 'warning']
           : summary.totalCount > 0
             ? ['Tudo pago']
             : ['Nenhuma conta neste mês']
@@ -61,6 +63,7 @@ export default function PaymentControlCard({ summary, month, loading = false }) 
       title="Contas do mês"
       summary={headline}
       tone={tone}
+      notice={unknownCount > 0 && headline !== unconfirmed ? unconfirmed : undefined}
       className="payment-control-card"
     >
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">

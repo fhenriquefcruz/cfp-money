@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage } from './support'
+import { newTransactionButton, prepareE2EPage } from './support'
 
 // Cartões desencaixados já voltaram mais de uma vez: a medida trava o alinhamento.
 for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
@@ -66,4 +66,27 @@ test('no celular o Início cabe em duas telas e abre o detalhe com um toque', as
 
   await page.getByRole('button', { name: /^Evolução dos meses/ }).click()
   await expect(page.locator('.dashboard-finance-chart .recharts-area-area')).toHaveCount(2)
+})
+
+test('limite estourado aparece em primeiro lugar nas prioridades do Início', async ({ page }) => {
+  await prepareE2EPage(page, '/transactions')
+  await (await newTransactionButton(page)).click()
+  const dialog = page.getByRole('dialog', { name: 'Nova transação' })
+  await dialog.locator('#transaction-amount').fill('200000')
+  await dialog.getByRole('textbox', { name: 'Descrição' }).fill('Festa')
+  await dialog.getByRole('button', { name: /Alimentação/ }).click()
+  await dialog.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.evaluate(() => (window.location.hash = '#/dashboard'))
+  const priorities = page.getByRole('button', { name: /^Suas prioridades agora/ })
+  await expect(priorities).toContainText(/Alimentação passou .* do limite/)
+  if ((await priorities.getAttribute('aria-expanded')) === 'false') await priorities.click()
+  await page.getByRole('link', { name: 'Revisar orçamento' }).click()
+  await expect(page.getByRole('heading', { name: 'Orçamento', level: 1 })).toBeVisible()
+})
+
+test('o endereço antigo do Money leva ao Início', async ({ page }) => {
+  await prepareE2EPage(page, '/money')
+  await expect(page).toHaveURL(/#\/dashboard$/)
 })

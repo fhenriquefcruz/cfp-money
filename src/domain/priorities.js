@@ -2,14 +2,16 @@ const LIMIT = 3
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const money = (value) => currency.format(number(value))
+const monthRoute = (month) => (month ? `/transactions?month=${month}` : '/transactions')
 
-export function buildMoneyPriorities({
+export function buildPriorities({
   paymentSummary = {},
   budgetAlerts = [],
   balance = 0,
   healthReport = {},
   spendingLeakReport = {},
   goals = [],
+  categoryReviewCount = 0,
 } = {}) {
   const priorities = []
   const alerts = Array.isArray(budgetAlerts) ? budgetAlerts : []
@@ -28,7 +30,7 @@ export function buildMoneyPriorities({
         paymentSummary.overdueAmount,
       )} em atraso.`,
       'Revisar pagamentos',
-      '/transactions',
+      monthRoute(paymentSummary.overdueMonth),
       'payment',
     )
   }
@@ -39,16 +41,15 @@ export function buildMoneyPriorities({
 
   if (overBudget) {
     const name = overBudget.cat?.name || 'Uma categoria'
-    const excess = Math.max(0, number(overBudget.spent) - number(overBudget.budget?.amount))
+    const limit = number(overBudget.budget?.amount)
+    const spent = number(overBudget.spent)
     add(
       `budget-over-${overBudget.budget?.categoryId || name}`,
       'budget',
       'critical',
       92,
-      `${name} ultrapassou o orçamento`,
-      excess
-        ? `${money(excess)} acima do limite definido para o período.`
-        : `${number(overBudget.pct).toFixed(0)}% do limite mensal utilizado.`,
+      `${name} passou ${money(spent - limit)} do limite`,
+      `Limite de ${money(limit)}, gasto de ${money(spent)}.`,
       'Revisar orçamento',
       '/budgets',
       'budget',
@@ -84,7 +85,7 @@ export function buildMoneyPriorities({
         paymentSummary.dueNext7DaysAmount,
       )}.`,
       'Ver vencimentos',
-      '/transactions',
+      monthRoute(paymentSummary.dueMonth),
       'payment',
     )
   }
@@ -100,15 +101,20 @@ export function buildMoneyPriorities({
       'budget',
       'warning',
       72,
-      `${name} está perto do limite`,
-      `${number(budgetAttention.pct).toFixed(0)}% do orçamento mensal já foi utilizado.`,
+      number(budgetAttention.pct) >= 100
+        ? `${name} chegou ao limite`
+        : `${name} está perto do limite`,
+      `${Math.floor(number(budgetAttention.pct))}% do limite do mês já foi usado.`,
       'Acompanhar orçamento',
       '/budgets',
       'budget',
     )
   }
 
-  const leak = spendingLeakReport?.findings?.[0]
+  // Com categoria por conferir, comparar categorias poderia apontar o gasto errado.
+  const leak = spendingLeakReport?.findings?.find(
+    (finding) => !categoryReviewCount || finding.type !== 'category_acceleration',
+  )
   if (spendingLeakReport?.status === 'attention' && leak) {
     add(
       `leak-${leak.id}`,
@@ -124,7 +130,7 @@ export function buildMoneyPriorities({
   }
 
   const health = healthReport?.nextAction
-  if (health && number(health.missingPoints) > 0) {
+  if (health && healthReport.score !== null && number(health.missingPoints) > 0) {
     const areas = { budgets: 'budget' }
     const missing = number(health.missingPoints)
     add(
@@ -165,5 +171,3 @@ export function buildMoneyPriorities({
     hasCritical: ordered.some((item) => item.level === 'critical'),
   }
 }
-
-export { LIMIT as MONEY_PRIORITY_LIMIT }

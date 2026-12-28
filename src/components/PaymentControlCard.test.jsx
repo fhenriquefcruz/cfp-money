@@ -116,6 +116,16 @@ describe('PaymentControlCard', () => {
     )
   })
 
+  it('com conta a pagar, o que falta confirmar continua na linha fechada', () => {
+    localStorage.setItem('meu-real-resumo-contas', 'fechado')
+    renderCard({ overdueAmount: 0 })
+    localStorage.clear()
+
+    const row = screen.getByRole('button', { name: /^Contas do mês/ })
+    expect(row).toHaveTextContent(/900,00 a pagar/)
+    expect(row).toHaveTextContent(/1 conta para confirmar/)
+  })
+
   it.each([
     [{}, /400,00 em atraso/],
     [{ overdueAmount: 0 }, /900,00 a pagar/],

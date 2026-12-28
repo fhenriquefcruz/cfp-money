@@ -17,20 +17,12 @@
     min-height: 2.75rem;
   }
 
-  .money-chat-input {
-    font-size: 16px !important;
-  }
-
   .dashboard-month-nav > button,
   .dashboard-quick-add__button,
   .category-card__actions button {
     width: 2.75rem !important;
     min-width: 2.75rem !important;
     height: 2.75rem !important;
-    min-height: 2.75rem !important;
-  }
-
-  .money-premium__hero > div > div:last-child > * {
     min-height: 2.75rem !important;
   }
 
