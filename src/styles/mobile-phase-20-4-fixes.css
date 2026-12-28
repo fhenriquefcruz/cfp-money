@@ -27,7 +27,6 @@
   }
 
   .dashboard-premium__toolbar,
-  .credit-cards-period-card,
   .categories-premium .operational-page__header {
     top: env(safe-area-inset-top, 0px) !important;
   }

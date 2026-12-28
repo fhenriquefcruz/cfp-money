@@ -1,183 +1,171 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  CalendarDays,
-  CircleDollarSign,
-  ChevronLeft,
-  ChevronRight,
-  CreditCard,
-  ReceiptText,
-  Settings2,
-} from 'lucide-react'
+import { CalendarDays, CreditCard, Settings2 } from 'lucide-react'
 import { useCreditCards, useInvoiceEvents, useTransactions } from '../contexts/AppContext'
 import { buildCreditCardCenter, monthKeyFromDate, shiftMonthKey } from '../domain/creditCardCenter'
 import { summarizeCardLinks } from '../domain/cardLinkageSummary'
 import { auditLoadedCardInvoices } from '../domain/cardInvoiceReadOnlyAudit'
 import { summarizeCardInstallments } from '../domain/cardInstallments'
+import { buildInvoiceBlocks } from '../domain/invoiceBlocks'
+import { localTodayIso } from '../domain/investmentDates'
 import { formatCurrency, formatDate } from '../utils'
-import { Card } from './ui'
+import { Button, Card } from './ui'
 import CardInstallmentsSection from './CardInstallmentsSection'
 import InvoiceLifecycleModal from './InvoiceLifecycleModal'
 import CreditCardsSettingsCard from './CreditCardsSettingsCard'
+import SummarySection from './SummarySection'
 import MonthPicker from './MonthPicker'
 import CategoryIcon from './CategoryIcon'
 
 const CardReconciliationModal = React.lazy(() => import('./CardReconciliationModal'))
 
+// Só os estados que mudam o que a pessoa faz; os demais ficam claros pelo valor e pela data.
 const STATUS = {
-  forming: ['Em formação', 'bg-[--brand-100] text-[--brand-700]'],
-  closed: ['Fechada', 'bg-[--warning-bg] text-[--warning-text]'],
-  due_today: ['Vence hoje', 'bg-[--danger-bg] text-[--danger-text]'],
-  partially_paid: ['Parcial', 'bg-[--brand-100] text-[--brand-700]'],
-  paid: ['Paga', 'bg-[--success-bg] text-[--success-text]'],
-  overdue: ['Vencida', 'bg-[--danger-bg] text-[--danger-text]'],
-  overdue_partial: ['Vencida parcial', 'bg-[--danger-bg] text-[--danger-text]'],
-  overpaid: ['Crédito', 'bg-[--success-bg] text-[--success-text]'],
-  past_due: ['Vencimento passado', 'bg-[--bg-hover] text-[--text-secondary]'],
-  future: ['Futura', 'bg-[--bg-hover] text-[--text-tertiary]'],
-  empty: ['Sem lançamentos', 'bg-[--bg-hover] text-[--text-tertiary]'],
+  forming: 'Em formação',
+  closed: 'Fechada',
+  due_today: 'Vence hoje',
+  partially_paid: 'Paga em parte',
+  overdue: 'Vencida',
+  overdue_partial: 'Vencida, paga em parte',
+  overpaid: 'Com crédito',
+  past_due: 'Vencimento passado',
+  future: 'Futura',
 }
 
-function SummaryCard({ icon: Icon, label, value, helper }) {
+const cardLabel = ({ name, last4 }) => `${name}${last4 ? ` •••• ${last4}` : ''}`
+
+function Fact({ label, children }) {
   return (
-    <Card className="credit-cards-summary-card shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-[--text-tertiary]">
-            {label}
-          </p>
-          <p className="mt-2 text-xl font-black tracking-tight text-[--text-primary]">{value}</p>
-          <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">{helper}</p>
-        </div>
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-100] text-[--brand-600]">
-          <Icon size={17} />
-        </div>
-      </div>
-    </Card>
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="text-[--text-tertiary]">{label}</dt>
+      <dd className="text-right font-bold tabular-nums text-[--text-primary]">{children}</dd>
+    </div>
   )
 }
 
-function InvoiceCard({ invoice, installments, selected, onSelect }) {
-  const [statusLabel, statusClass] = STATUS[invoice.status] || STATUS.empty
-  const { card, dates, lifecycle } = invoice
-  const cardLimit = Math.max(0, Number(card.limit) || 0)
-  const hasInstallments = installments.total > 0 || installments.futureCount > 0
+function LimitUsage({ invoice, installments }) {
+  const limit = Math.max(0, Number(invoice.card.limit) || 0)
+  if (!limit) return null
+
   const committed =
-    lifecycle.remainingAmount +
+    invoice.lifecycle.remainingAmount +
     invoice.futureCommitmentTotal +
     installments.remaining +
     installments.futureRemaining
-  const limitUsage = cardLimit ? Math.round((committed / cardLimit) * 100) : 0
-  const limitExceeded = committed > cardLimit
+  const usage = Math.round((committed / limit) * 100)
+  const exceeded = committed > limit
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={`credit-card-invoice-select w-full rounded-3xl border p-4 text-left transition-all ${
-        selected
-          ? 'border-[--brand-500] bg-[--brand-50] shadow-md'
-          : 'border-[--border-default] bg-[--bg-surface] hover:-translate-y-0.5 hover:border-[--brand-300] hover:shadow-sm'
-      }`}
-      aria-pressed={selected}
-    >
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-600] text-[--on-primary] shadow-sm">
-          <CreditCard size={18} />
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-sm font-black text-[--text-primary]">
-              {card.name}
-              {card.last4 ? ` •••• ${card.last4}` : ''}
-            </p>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-black uppercase tracking-wide ${statusClass}`}
-            >
-              {statusLabel}
-            </span>
-          </div>
-
-          <div className="invoice-card__dates mt-3 grid grid-cols-2 gap-2">
-            <div>
-              <span>Fecha</span>
-              <strong>{formatDate(dates.closingDate)}</strong>
-            </div>
-            <div>
-              <span>Vence</span>
-              <strong>{formatDate(dates.dueDate)}</strong>
-            </div>
-          </div>
-
-          <div className="invoice-card__amounts mt-3 grid grid-cols-2 gap-2">
-            <div>
-              <span>Total deste mês</span>
-              <strong>{formatCurrency(invoice.total)}</strong>
-            </div>
-            <div>
-              <span>Falta pagar</span>
-              <strong>{formatCurrency(lifecycle.remainingAmount)}</strong>
-            </div>
-          </div>
-          <p className="mt-2 text-xs leading-relaxed text-[--text-tertiary]">
-            {invoice.itemCount} {invoice.itemCount === 1 ? 'lançamento' : 'lançamentos'} nesta
-            fatura · {formatCurrency(lifecycle.paidAmount)} já pago · Histórico:{' '}
-            {formatCurrency(invoice.allTime)}
-          </p>
-
-          {installments.total > 0 && (
-            <p className="mt-2 text-xs text-[--text-tertiary]">
-              Parcelas com pagamento próprio neste mês: {formatCurrency(installments.total)}
-            </p>
-          )}
-
-          {invoice.futureCommitmentTotal > 0 && (
-            <p className="mt-2 text-xs text-[--text-tertiary]">
-              Parcelas e compras depois deste mês: {formatCurrency(invoice.futureCommitmentTotal)}
-            </p>
-          )}
-
-          {cardLimit > 0 && (
-            <div className="mt-3">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="font-bold text-[--text-tertiary]">
-                  Comprometido a partir {hasInstallments ? 'deste mês' : 'desta fatura'}
-                </span>
-                <strong
-                  className={limitExceeded ? 'text-[--danger-text]' : 'text-[--text-primary]'}
-                >
-                  {limitUsage}%
-                </strong>
-              </div>
-              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[--bg-hover]">
-                <div
-                  className={`h-full rounded-full ${
-                    limitExceeded ? 'bg-[--danger-icon]' : 'bg-[--brand-500]'
-                  }`}
-                  style={{ width: `${Math.min(100, limitUsage)}%` }}
-                />
-              </div>
-              <div className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs text-[--text-tertiary]">
-                <span>
-                  {formatCurrency(committed)} de {formatCurrency(cardLimit)}
-                </span>
-                <span>
-                  {limitExceeded
-                    ? `Excede em ${formatCurrency(committed - cardLimit)}`
-                    : `Margem estimada ${formatCurrency(cardLimit - committed)}`}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {card.historicalOnly && (
-            <p className="mt-2 text-xs leading-relaxed text-[--warning-text]">
-              Cartão removido; histórico preservado.
-            </p>
-          )}
-        </div>
+    <div className="text-xs">
+      <div className="flex justify-between gap-2">
+        <span className="text-[--text-tertiary]">Limite comprometido a partir deste mês</span>
+        <strong className={exceeded ? 'text-[--danger-text]' : 'text-[--text-primary]'}>
+          {usage}%
+        </strong>
       </div>
-    </button>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[--bg-hover]">
+        <div
+          className={`h-full rounded-full ${exceeded ? 'bg-[--danger-icon]' : 'bg-[--brand-500]'}`}
+          style={{ width: `${Math.min(100, usage)}%` }}
+        />
+      </div>
+      <p className="mt-1.5 text-[--text-tertiary]">
+        {formatCurrency(committed)} de {formatCurrency(limit)} ·{' '}
+        {exceeded
+          ? `excede em ${formatCurrency(committed - limit)}`
+          : `margem de ${formatCurrency(limit - committed)}`}
+      </p>
+    </div>
+  )
+}
+
+function InvoiceBlock({ block, today, startOpen, onManage }) {
+  const { invoice, installments, remaining, total, late, dueDate } = block
+  const name = invoice ? cardLabel(invoice.card) : 'Outros cartões'
+  const hasInvoice = Boolean(invoice && (invoice.itemCount > 0 || invoice.events.length > 0))
+  const status = hasInvoice ? STATUS[invoice.status] : ''
+  const canPay = Boolean(invoice && invoice.lifecycle.remainingAmount > 0)
+
+  let summary = total > 0 ? 'Tudo pago' : 'Nada para pagar'
+  if (remaining > 0) {
+    let when = `vence ${formatDate(dueDate)}`
+    if (late > 0) {
+      when =
+        late < remaining ? `${formatCurrency(late)} em atraso` : `venceu ${formatDate(dueDate)}`
+    } else if (dueDate < today) when = 'confira se já pagou'
+    summary = `${formatCurrency(remaining)} · ${when}`
+  }
+
+  return (
+    <SummarySection
+      id={`fatura-${block.id}`}
+      icon={CreditCard}
+      title={status ? `${name} · ${status}` : name}
+      summary={summary}
+      tone={late > 0 ? 'danger' : undefined}
+      startOpen={startOpen}
+      action={
+        canPay && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
+              Registrar pagamento<span className="sr-only"> de {name}</span>
+            </Button>
+            {installments.remaining > 0 && (
+              <p className="text-xs text-[--text-secondary]">
+                Fatura {formatCurrency(invoice.lifecycle.remainingAmount)} · compras com data
+                própria {formatCurrency(installments.remaining)}
+              </p>
+            )}
+          </div>
+        )
+      }
+    >
+      <div className="space-y-4">
+        {invoice && (
+          <dl className="space-y-1.5 text-xs">
+            {hasInvoice && (
+              <>
+                <Fact label="Total da fatura">{formatCurrency(invoice.total)}</Fact>
+                <Fact label="Já pago">{formatCurrency(invoice.lifecycle.paidAmount)}</Fact>
+                <Fact label="Fecha">{formatDate(invoice.dates.closingDate)}</Fact>
+                <Fact label="Vence">{formatDate(invoice.dates.dueDate)}</Fact>
+              </>
+            )}
+            {invoice.futureCommitmentTotal > 0 && (
+              <Fact label="Depois deste mês">{formatCurrency(invoice.futureCommitmentTotal)}</Fact>
+            )}
+            <Fact label="Histórico do cartão">{formatCurrency(invoice.allTime)}</Fact>
+          </dl>
+        )}
+
+        {invoice && <LimitUsage invoice={invoice} installments={installments} />}
+
+        {hasInvoice && (
+          <section aria-label={`Compras da fatura ${name}`}>
+            <h3 className="text-xs font-black text-[--text-primary]">
+              {invoice.itemCount} {invoice.itemCount === 1 ? 'lançamento' : 'lançamentos'} nesta
+              fatura
+            </h3>
+            {invoice.items.map((transaction, index) => (
+              <TransactionRow key={transaction.id || index} transaction={transaction} />
+            ))}
+          </section>
+        )}
+
+        {(installments.items.length > 0 || installments.futureCount > 0) && (
+          <CardInstallmentsSection summary={installments} cardName={name} isOther={!invoice} />
+        )}
+
+        {invoice?.card.historicalOnly && (
+          <p className="text-xs text-[--warning-text]">Cartão removido; histórico preservado.</p>
+        )}
+
+        {invoice && !canPay && (
+          <Button variant="secondary" size="sm" onClick={() => onManage(invoice.card.id)}>
+            Ver pagamentos<span className="sr-only"> de {name}</span>
+          </Button>
+        )}
+      </div>
+    </SummarySection>
   )
 }
 
@@ -186,7 +174,7 @@ function TransactionRow({ transaction }) {
     transaction.purchaseDate || transaction.originalPurchaseDate || transaction.date
 
   return (
-    <div className="credit-card-transaction flex min-w-0 flex-wrap items-center gap-3 border-b border-[--border-subtle] py-3 last:border-b-0 sm:flex-nowrap">
+    <div className="flex min-w-0 items-center gap-3 border-b border-[--border-subtle] py-3 last:border-b-0 last:pb-0">
       <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[--bg-hover] text-[--text-secondary]">
         <CategoryIcon icon={transaction.categoryIcon} name={transaction.categoryName} size={17} />
       </div>
@@ -207,14 +195,17 @@ function TransactionRow({ transaction }) {
         </p>
       </div>
 
-      <p className="max-w-full break-words text-right text-xs font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere] sm:flex-shrink-0">
+      <p className="max-w-[45%] shrink-0 text-right text-xs font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
         {formatCurrency(transaction.amount)}
       </p>
     </div>
   )
 }
 
-export default function CreditCardsDashboard({ initialMonth, initialCardId, manageCards }) {
+export default function CreditCardsDashboard({ params }) {
+  const initialMonth = params.get('month')
+  const initialCardId = params.get('card')
+  const manageCards = params.get('manage') === 'cards'
   const { transactions, loading: transactionsLoading } = useTransactions()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { invoiceEvents, loading: invoiceEventsLoading, createInvoiceEvent } = useInvoiceEvents()
@@ -222,9 +213,8 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
     /^\d{4}-\d{2}$/.test(initialMonth || '') ? initialMonth : monthKeyFromDate(),
   )
   const userSelectedMonthRef = useRef(Boolean(initialMonth))
-  const [selectedCardId, setSelectedCardId] = useState(initialCardId || 'all')
+  const requestedRef = useRef(null)
   const [managingCardId, setManagingCardId] = useState(null)
-  const [cardSettingsOpen, setCardSettingsOpen] = useState(Boolean(manageCards))
   const [reconciliationOpen, setReconciliationOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
 
@@ -239,44 +229,50 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
       }),
     [transactions, creditCards, invoiceEvents, selectedMonth],
   )
-
-  const linkageAudit = useMemo(
+  const linkage = useMemo(
     () => summarizeCardLinks({ transactions, creditCards }),
     [transactions, creditCards],
   )
-  const { unlinkedPurchases, unlinkedTotal } = linkageAudit
-  const diagnosticText = `${linkageAudit.saved} vínculos (${linkageAudit.historical} históricos) · ${linkageAudit.unlinked} sem cartão`
-  const hasReversible = transactions.some((item) => item.cardReconciliation?.version === 1)
-
-  const visibleInvoices =
-    selectedCardId === 'all'
-      ? center.invoices
-      : center.invoices.filter((invoice) => invoice.card.id === selectedCardId)
-
-  const visibleTransactions =
-    selectedCardId === 'all'
-      ? center.selectedTransactions
-      : center.selectedTransactions.filter((transaction) => transaction.cardId === selectedCardId)
-
   const installments = useMemo(
-    () => summarizeCardInstallments(transactions, selectedMonth, selectedCardId),
-    [transactions, selectedMonth, selectedCardId],
-  )
-  const monthInstallments = useMemo(
     () => summarizeCardInstallments(transactions, selectedMonth),
     [transactions, selectedMonth],
   )
-  const futureCount = center.futureCommitmentCount + monthInstallments.futureCount
-  const itemCount = center.selectedItemCount + monthInstallments.items.length
+  const today = localTodayIso()
+  const blocks = useMemo(
+    () =>
+      buildInvoiceBlocks({ invoices: center.invoices, transactions, month: selectedMonth, today }),
+    [center.invoices, transactions, selectedMonth, today],
+  )
+
+  const remaining = center.selectedRemainingTotal + installments.remaining
+  const total = center.selectedTotal + installments.total
+  const paid = center.selectedPaidTotal + installments.paid
+  const [next] = blocks
+  const lateBlocks = blocks.filter((block) => block.late > 0)
+  const lateTotal = lateBlocks.reduce((sum, block) => sum + block.late, 0)
+  const nextName = next?.invoice?.card.name || 'outros cartões'
+  const lateName = lateBlocks[0]?.invoice?.card.name || 'outros cartões'
+  let deadline = next?.dueDate && `Próximo vencimento: ${formatDate(next.dueDate)}, ${nextName}`
+  if (next?.dueDate < today)
+    deadline = `Confira se já pagou: ${formatDate(next.dueDate)}, ${nextName}`
+  if (lateBlocks.length === 1) {
+    deadline = `${formatCurrency(lateTotal)} em atraso, ${lateName}`
+  } else if (lateBlocks.length > 1) {
+    deadline = `${formatCurrency(lateTotal)} em atraso em ${lateBlocks.length} cartões`
+  }
+
+  const futureTotal = center.futureCommitmentTotal + installments.futureTotal
+  const futureCount = center.futureCommitmentCount + installments.futureCount
   const forecast = center.forecast.map((item) => ({
     ...item,
     total: item.total + installments.totalFor(item.month),
   }))
   const forecastMax = Math.max(1, ...forecast.map((item) => item.total))
 
-  const selectedInvoice = selectedCardId === 'all' ? null : visibleInvoices[0]
+  const unlinkedCount = linkage.unlinkedPurchases.length
+  const canReconcile =
+    unlinkedCount > 0 || transactions.some((item) => item.cardReconciliation?.version === 1)
   const managedInvoice = center.invoices.find((invoice) => invoice.card.id === managingCardId)
-
   const loadingData = transactionsLoading || creditCardsLoading || invoiceEventsLoading
   const auditResult = auditOpen && !loadingData ? auditLoadedCardInvoices(center.invoices) : null
 
@@ -307,351 +303,229 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
     selectedMonth,
   ])
 
+  // Quem chega por um atalho ("abrir fatura", "configurar cartões") cai direto no bloco pedido.
+  useEffect(() => {
+    if (!loadingData) requestedRef.current?.scrollIntoView({ block: 'center' })
+  }, [loadingData])
+
   const selectMonth = (month) => {
     userSelectedMonthRef.current = true
     setSelectedMonth(month)
-    setSelectedCardId('all')
     setAuditOpen(false)
   }
 
   return (
-    <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-5 pb-24 lg:pb-6">
-      <div className="credit-cards-toolbar flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black text-[--text-primary]">Faturas por cartão</h2>
-          <p className="mt-1 text-sm text-[--text-tertiary]">
-            Selecione um cartão para ver as compras e registrar o pagamento do mês.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setCardSettingsOpen((current) => !current)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 text-xs font-bold text-[--text-primary] hover:bg-[--bg-hover]"
-          aria-expanded={cardSettingsOpen}
-        >
-          <Settings2 size={14} />
-          {cardSettingsOpen ? 'Fechar cartões' : 'Configurar cartões'}
-        </button>
-      </div>
-
-      {cardSettingsOpen && (
-        <section aria-label="Gerenciamento de cartões">
-          <CreditCardsSettingsCard />
-        </section>
-      )}
-
-      <Card className="credit-cards-period-card shadow-sm">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-xs font-black uppercase tracking-wider text-[--brand-600]">
-              Período da fatura
-            </p>
-            <h2 className="mt-1 text-lg font-black text-[--text-primary]">
-              {center.selectedMonthLabel}
-            </h2>
+    <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-3 pb-24 lg:pb-6">
+      <Card>
+        <div className="credit-cards-period flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => selectMonth(shiftMonthKey(selectedMonth, -1))}
+            className="budget-month-nav-button shrink-0"
+            aria-label="Fatura do mês anterior"
+          >
+            ‹
+          </button>
+          <div className="min-w-28 flex-1 sm:max-w-48">
+            <MonthPicker
+              value={selectedMonth}
+              onChange={selectMonth}
+              label="Selecionar mês da fatura"
+            />
           </div>
-
-          <div className="credit-cards-period flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => selectMonth(shiftMonthKey(selectedMonth, -1))}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[--border-default] bg-[--bg-surface] text-[--text-secondary] hover:bg-[--bg-hover]"
-              aria-label="Fatura do mês anterior"
-            >
-              <ChevronLeft size={17} />
-            </button>
-
-            <div className="w-full min-w-0 sm:w-48">
-              <MonthPicker
-                value={selectedMonth}
-                onChange={selectMonth}
-                label="Selecionar mês da fatura"
-                className="bg-[--bg-surface]"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => selectMonth(shiftMonthKey(selectedMonth, 1))}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-[--border-default] bg-[--bg-surface] text-[--text-secondary] hover:bg-[--bg-hover]"
-              aria-label="Fatura do próximo mês"
-            >
-              <ChevronRight size={17} />
-            </button>
-
+          <button
+            type="button"
+            onClick={() => selectMonth(shiftMonthKey(selectedMonth, 1))}
+            className="budget-month-nav-button shrink-0"
+            aria-label="Fatura do próximo mês"
+          >
+            ›
+          </button>
+          {selectedMonth !== monthKeyFromDate() && (
             <button
               type="button"
               onClick={() => selectMonth(monthKeyFromDate())}
-              className="min-h-11 rounded-xl border border-[--brand-200] bg-[--brand-50] px-3 text-xs font-bold text-[--brand-700]"
+              className="min-h-11 shrink-0 rounded-xl px-2 text-xs font-bold text-[--text-brand] hover:bg-[--brand-50]"
             >
               Mês atual
             </button>
-          </div>
+          )}
         </div>
-      </Card>
 
-      {loadingData ? (
-        <div className="credit-cards-summary-grid operational-summary-grid grid grid-cols-2 gap-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className="h-28 animate-pulse rounded-2xl bg-[--bg-hover]" />
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="credit-cards-summary-grid operational-summary-grid grid grid-cols-2 gap-2 xl:grid-cols-4">
-            {[
-              [
-                ReceiptText,
-                'Falta pagar',
-                center.selectedRemainingTotal + monthInstallments.remaining,
-                'Faturas e compras com data própria',
-              ],
-              [
-                CircleDollarSign,
-                'Total no cartão',
-                center.selectedTotal + monthInstallments.total,
-                `${itemCount} ${itemCount === 1 ? 'compra' : 'compras'} neste mês`,
-              ],
-              [
-                CreditCard,
-                'Já pago',
-                center.selectedPaidTotal + monthInstallments.paid,
-                'Pagamentos menos estornos',
-              ],
-              [
-                CalendarDays,
-                'Próximos meses',
-                center.futureCommitmentTotal + monthInstallments.futureTotal,
-                `${futureCount} ${futureCount === 1 ? 'compra ou parcela' : 'compras e parcelas'} depois deste mês`,
-              ],
-            ].map(([icon, label, amount, helper]) => (
-              <SummaryCard
-                key={label}
-                icon={icon}
-                label={label}
-                value={formatCurrency(amount)}
-                helper={helper}
-              />
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {(linkageAudit.unlinked || linkageAudit.historical) > 0 && (
-              <p aria-label="Diagnóstico dos cartões" className="text-xs text-[--text-tertiary]">
-                {diagnosticText}
+        {loadingData ? (
+          <div className="mt-4 h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
+        ) : (
+          <div className="credit-cards-summary-grid mt-4">
+            <p className="text-xs font-semibold text-[--text-tertiary]">Falta pagar</p>
+            <p className="mt-0.5 text-2xl font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
+              {formatCurrency(remaining)}
+            </p>
+            {deadline && (
+              <p
+                className={`mt-1 text-xs font-semibold [overflow-wrap:anywhere] ${lateTotal > 0 ? 'text-[--danger-text]' : 'text-[--text-secondary]'}`}
+              >
+                {deadline}
               </p>
             )}
-            <button
-              type="button"
-              onClick={() => setAuditOpen(true)}
-              className="min-h-11 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary]"
-            >
-              Auditar valores
-            </button>
+            {(total > 0 || paid > 0) && (
+              <p className="mt-1 text-xs text-[--text-tertiary]">
+                Total {formatCurrency(total)} · Já pago {formatCurrency(paid)}
+              </p>
+            )}
+          </div>
+        )}
+      </Card>
+
+      {!loadingData && (
+        <>
+          {unlinkedCount > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[--warning-border] bg-[--warning-bg] px-4 py-2">
+              <p className="min-w-0 flex-1 basis-48 text-xs text-[--warning-text]">
+                <strong>
+                  {unlinkedCount} {unlinkedCount === 1 ? 'compra antiga' : 'compras antigas'} sem
+                  cartão
+                </strong>
+                , {formatCurrency(linkage.unlinkedTotal)}
+              </p>
+              <Button variant="secondary" size="sm" onClick={() => setReconciliationOpen(true)}>
+                Conciliar compras
+              </Button>
+            </div>
+          )}
+
+          <div className="credit-cards-premium__grid grid min-w-0 gap-3 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-full">
+            {blocks.length === 0 && (
+              <Card>
+                <p className="text-sm font-black text-[--text-primary]">
+                  Nenhuma compra no cartão em {center.selectedMonthLabel.toLowerCase()}
+                </p>
+                <p className="mt-1 text-xs text-[--text-tertiary]">
+                  Ao lançar uma despesa, escolha Cartão de crédito e o dia em que vai pagar.
+                </p>
+              </Card>
+            )}
+            {blocks.map((block) => {
+              const requested = !manageCards && block.id === initialCardId
+              return (
+                <div key={block.id} ref={requested ? requestedRef : undefined} className="min-w-0">
+                  <InvoiceBlock block={block} startOpen={requested} onManage={setManagingCardId} />
+                </div>
+              )
+            })}
           </div>
 
-          {auditOpen && !loadingData && (
-            <section
-              aria-label="Resultado da auditoria financeira"
-              className="rounded-xl border border-[--border-default] bg-[--bg-surface] p-3"
+          <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+            <SummarySection
+              id="faturas-proximos-meses"
+              icon={CalendarDays}
+              title="Próximos meses"
+              summary={
+                futureTotal > 0
+                  ? `${formatCurrency(futureTotal)} em ${futureCount} ${futureCount === 1 ? 'compra ou parcela' : 'compras e parcelas'}`
+                  : `Nada depois de ${center.selectedMonthLabel.toLowerCase()}`
+              }
+              startClosed
+              help="Toque em um mês para ver as faturas dele."
             >
-              <p role="status" className="text-xs font-bold text-[--text-primary]">
-                Conferência interna · {selectedMonth} ·{' '}
-                {auditResult.total
-                  ? `Conferidas: ${auditResult.checked} · Divergentes: ${auditResult.divergent} · Inconclusivas: ${auditResult.inconclusive}`
-                  : 'Nenhuma fatura com movimentação para conferir'}
-              </p>
-              <p className="mt-2 text-xs text-[--text-secondary]">
-                {linkageAudit.saved} vínculos salvos · Compras sem cartão salvo:{' '}
-                {linkageAudit.unlinked} · Sugestões: {center.reconciledPurchaseCount} · Históricos:{' '}
-                {linkageAudit.historical}
-              </p>
-              <p className="mt-2 text-xs text-[--text-tertiary]">
-                Cálculo sobre dados carregados nesta sessão, não é conciliação bancária. Nenhum
-                lançamento é corrigido automaticamente; confira seu extrato.
-              </p>
-              <button
-                type="button"
-                onClick={() => setAuditOpen(false)}
-                className="mt-2 min-h-11 rounded-lg border px-3 text-xs font-bold"
-              >
-                Concluir conferência
-              </button>
-            </section>
-          )}
-
-          {center.reconciledPurchaseCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[--info-border] bg-[--info-bg] p-3 text-xs text-[--info-text]">
-              <p>
-                {center.reconciledPurchaseCount} compra
-                {center.reconciledPurchaseCount === 1 ? '' : 's'} antiga
-                {center.reconciledPurchaseCount === 1 ? '' : 's'} com possível correspondência por
-                nome ou final do cartão. A associação ainda não está salva.
-              </p>
-              <button
-                type="button"
-                onClick={() => setReconciliationOpen(true)}
-                className="font-bold underline-offset-2 hover:underline"
-              >
-                Conferir
-              </button>
-            </div>
-          )}
-
-          {(unlinkedPurchases.length > 0 || hasReversible) && (
-            <div className="flex flex-col gap-3 rounded-2xl border border-[--warning-border] bg-[--warning-bg] p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-xs font-black text-[--text-primary]">Compras a conciliar</p>
-                <p className="mt-1 text-xs leading-relaxed text-[--text-secondary]">
-                  {unlinkedPurchases.length} compra(s) sem vínculo salvo,{' '}
-                  {formatCurrency(unlinkedTotal)} no histórico. Escolha o cartão de cada compra e
-                  confira a fatura antes de confirmar.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReconciliationOpen(true)}
-                className="min-h-11 rounded-xl bg-[--brand-600] px-4 text-xs font-bold text-[--on-primary]"
-              >
-                Conciliar compras
-              </button>
-            </div>
-          )}
-
-          {(installments.items.length > 0 || installments.futureCount > 0) && (
-            <CardInstallmentsSection
-              summary={installments}
-              monthLabel={center.selectedMonthLabel.toLowerCase()}
-            />
-          )}
-
-          <div
-            className={`credit-cards-premium__grid grid min-w-0 items-start gap-4 ${visibleTransactions.length > 2 ? 'xl:grid-cols-[minmax(0,0.88fr)_minmax(380px,1.12fr)]' : 'xl:grid-cols-1'}`}
-          >
-            <div className="space-y-4">
-              <Card className="shadow-sm">
-                <h2 className="text-sm font-black text-[--text-primary]">Próximos compromissos</h2>
-
-                <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 xl:grid-cols-3 2xl:grid-cols-6">
-                  {forecast.map((item) => {
-                    const height = Math.max(8, Math.round((item.total / forecastMax) * 62))
-
-                    return (
-                      <button
-                        key={item.month}
-                        type="button"
-                        onClick={() => {
-                          selectMonth(item.month)
-                        }}
-                        aria-pressed={item.month === selectedMonth}
-                        className="flex min-h-28 flex-col items-center justify-end rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-2 text-center hover:border-[--brand-300] aria-pressed:border-[--brand-500] aria-pressed:bg-[--brand-50]"
-                      >
-                        <span
-                          className="w-5 rounded-t-lg bg-gradient-to-t from-[--brand-600] to-[--brand-300]"
-                          style={{ height }}
-                        />
-                        <span className="mt-2 truncate text-xs font-bold text-[--text-secondary]">
-                          {item.label.split(' de ')[0]}
-                        </span>
-                        <span className="mt-0.5 text-xs font-black text-[--text-primary]">
-                          {formatCurrency(item.total, { compact: true })}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </Card>
-
-              <div className="space-y-3">
-                {visibleInvoices.length === 0 ? (
-                  <Card className="border-dashed text-center shadow-sm">
-                    <CreditCard size={28} className="mx-auto text-[--text-tertiary]" />
-                    <p className="mt-2 text-sm font-black text-[--text-primary]">
-                      Nenhum cartão cadastrado
-                    </p>
-                    <p className="mt-1 text-xs text-[--text-tertiary]">
-                      Cadastre fechamento e vencimento em Meus cartões.
-                    </p>
-                  </Card>
-                ) : (
-                  visibleInvoices.map((invoice) => (
-                    <InvoiceCard
-                      key={invoice.card.id}
-                      invoice={invoice}
-                      installments={summarizeCardInstallments(
-                        transactions,
-                        selectedMonth,
-                        invoice.card.id,
-                      )}
-                      selected={selectedCardId === invoice.card.id}
-                      onSelect={() =>
-                        setSelectedCardId((current) =>
-                          current === invoice.card.id ? 'all' : invoice.card.id,
-                        )
-                      }
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-3">
+                {forecast.map((item) => (
+                  <button
+                    key={item.month}
+                    type="button"
+                    onClick={() => selectMonth(item.month)}
+                    aria-pressed={item.month === selectedMonth}
+                    className="flex min-h-28 min-w-0 flex-col items-center justify-end rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-2 text-center hover:border-[--brand-300] aria-pressed:border-[--brand-500] aria-pressed:bg-[--brand-50]"
+                  >
+                    <span
+                      className="w-5 rounded-t-lg bg-gradient-to-t from-[--brand-600] to-[--brand-300]"
+                      style={{ height: Math.max(8, Math.round((item.total / forecastMax) * 62)) }}
                     />
-                  ))
-                )}
+                    <span className="mt-2 max-w-full truncate text-xs font-bold text-[--text-secondary]">
+                      {item.label.split(' de ')[0]}
+                    </span>
+                    <span className="mt-0.5 text-xs font-black text-[--text-primary]">
+                      {formatCurrency(item.total, { compact: true })}
+                    </span>
+                  </button>
+                ))}
               </div>
-            </div>
+            </SummarySection>
 
-            <Card className="overflow-hidden shadow-sm" padding={false}>
-              <div className="border-b border-[--border-subtle] bg-gradient-to-r from-[--brand-50] to-[--bg-surface] p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-black text-[--text-primary]">
-                      Lançamentos da fatura
-                    </h2>
-                    <p className="mt-1 text-xs text-[--text-tertiary]">
-                      {selectedCardId === 'all' ? 'Todos os cartões' : selectedInvoice?.card.name}
+            <div ref={manageCards ? requestedRef : undefined} className="min-w-0">
+              <SummarySection
+                id="faturas-cartoes"
+                icon={Settings2}
+                title="Cartões e conferência"
+                summary={
+                  creditCards.length > 0
+                    ? `${creditCards.length} ${creditCards.length === 1 ? 'cartão cadastrado' : 'cartões cadastrados'}`
+                    : 'Nenhum cartão cadastrado'
+                }
+                startClosed
+                startOpen={manageCards}
+              >
+                <section aria-label="Gerenciamento de cartões">
+                  <CreditCardsSettingsCard />
+                </section>
+
+                <div className="mt-4 border-t border-[--border-subtle] pt-4">
+                  {(linkage.unlinked > 0 || linkage.historical > 0) && (
+                    <p
+                      aria-label="Diagnóstico dos cartões"
+                      className="mb-2 text-xs text-[--text-tertiary]"
+                    >
+                      {linkage.saved} vínculos ({linkage.historical} históricos) ·{' '}
+                      {linkage.unlinked} sem cartão
                     </p>
-                  </div>
-
-                  {selectedInvoice && (
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setManagingCardId(selectedInvoice.card.id)}
-                        className="min-h-10 rounded-xl bg-[--brand-600] px-3 text-xs font-black text-[--on-primary]"
-                      >
-                        {selectedInvoice.lifecycle.remainingAmount > 0
-                          ? 'Registrar pagamento'
-                          : 'Ver pagamentos'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCardId('all')}
-                        className="min-h-10 rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 text-xs font-bold text-[--text-secondary]"
-                      >
-                        Mostrar todos
-                      </button>
-                    </div>
                   )}
-                </div>
-              </div>
-
-              <div className="max-h-[620px] overflow-y-auto p-4">
-                {visibleTransactions.length === 0 ? (
-                  <div className="py-12 text-center">
-                    <ReceiptText size={30} className="mx-auto text-[--text-tertiary]" />
-                    <p className="mt-3 text-sm font-black text-[--text-primary]">
-                      {installments.items.length > 0
-                        ? 'As compras deste mês estão em Parcelas'
-                        : 'Nenhuma compra nesta fatura'}
-                    </p>
-                    <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-                      Navegue entre faturas ou revise compras sem cartão nas Transações.
-                    </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => setAuditOpen(true)}>
+                      Auditar valores
+                    </Button>
+                    {canReconcile && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => setReconciliationOpen(true)}
+                      >
+                        Rever conciliação
+                      </Button>
+                    )}
                   </div>
-                ) : (
-                  visibleTransactions.map((transaction, index) => (
-                    <TransactionRow
-                      key={transaction.id || `${transaction.cardId}-${transaction.date}-${index}`}
-                      transaction={transaction}
-                    />
-                  ))
+                </div>
+
+                {auditResult && (
+                  <section
+                    aria-label="Resultado da auditoria financeira"
+                    className="mt-3 rounded-xl border border-[--border-default] p-3"
+                  >
+                    <p role="status" className="text-xs font-bold text-[--text-primary]">
+                      Conferência interna · {selectedMonth} ·{' '}
+                      {auditResult.total
+                        ? `Conferidas: ${auditResult.checked} · Divergentes: ${auditResult.divergent} · Inconclusivas: ${auditResult.inconclusive}`
+                        : 'Nenhuma fatura com movimentação para conferir'}
+                    </p>
+                    <p className="mt-2 text-xs text-[--text-secondary]">
+                      {linkage.saved} vínculos salvos · Compras sem cartão salvo: {linkage.unlinked}{' '}
+                      · Sugestões: {center.reconciledPurchaseCount} · Históricos:{' '}
+                      {linkage.historical}
+                    </p>
+                    <p className="mt-2 text-xs text-[--text-tertiary]">
+                      Cálculo sobre dados carregados nesta sessão, não é conciliação bancária.
+                      Nenhum lançamento é corrigido automaticamente; confira seu extrato.
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="mt-2"
+                      onClick={() => setAuditOpen(false)}
+                    >
+                      Concluir conferência
+                    </Button>
+                  </section>
                 )}
-              </div>
-            </Card>
+              </SummarySection>
+            </div>
           </div>
         </>
       )}

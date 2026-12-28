@@ -4,6 +4,7 @@ import {
   expectNoHorizontalOverflow,
   prepareE2EPage,
   newTransactionButton,
+  openSection,
 } from './support'
 
 const month = (offset) => {
@@ -36,6 +37,7 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
     },
     month(1).slice(0, 7),
   )
+  await openSection(page, /^Nubank/)
   const section = page.getByRole('region', { name: 'Parcelas do cartão' })
   await expect(section).toContainText('R$ 150,00 no mês')
   await expect(section).toContainText('R$ 175,50 em 1 parcela')
@@ -51,6 +53,8 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   const edit = page.getByRole('button', { name: 'Editar transação Bike nova' })
+  // Espera a lista trocar de mês, senão o toque cai na parcela anterior.
+  await expect(page.getByText('2/2', { exact: true })).toBeVisible()
   await openTransaction(page, 'Bike nova')
   await edit.first().click()
   const series = page.getByRole('dialog', { name: 'Editar compra parcelada' })

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage } from './support'
+import { openSection, prepareE2EPage } from './support'
 
 test('concilia compra antiga após duas confirmações e desfaz sem duplicar fatura', async ({
   page,
@@ -11,6 +11,7 @@ test('concilia compra antiga após duas confirmações e desfaz sem duplicar fat
   await page.getByRole('button', { name: 'Mês atual' }).click()
   await expect(summary).toContainText('0,00')
 
+  await openSection(page, /Cartões e conferência/)
   const diagnostic = page.locator('p[aria-label="Diagnóstico dos cartões"]')
   await expect(diagnostic).toContainText('2 vínculos')
   await expect(diagnostic).toContainText('1 sem cartão')

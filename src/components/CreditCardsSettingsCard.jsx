@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useCreditCards } from '../contexts/AppContext'
-import { Button, Card, Input, Modal } from './ui'
+import { Button, Input, Modal } from './ui'
 import { normalizeCreditCard } from '../domain/creditCards'
 
 const EMPTY_CARD = {
@@ -184,87 +184,76 @@ export default function CreditCardsSettingsCard() {
 
   return (
     <>
-      <Card className="overflow-hidden shadow-sm" padding={false}>
-        <div className="border-b border-[--border-subtle] bg-gradient-to-r from-[--brand-50] to-[--bg-surface] p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h2 className="text-sm font-black text-[--text-primary]">
-              Cartões e calendário de faturas
-            </h2>
-
-            <Button
-              variant="primary"
-              size="sm"
-              icon={<span aria-hidden="true">+</span>}
-              onClick={openNew}
-            >
-              Adicionar cartão
-            </Button>
+      <div>
+        {loading ? (
+          <div className="space-y-3">
+            <div className="h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
+            <div className="h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
           </div>
-        </div>
-
-        <div className="p-5">
-          {loading ? (
-            <div className="space-y-3">
-              <div className="h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
-              <div className="h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
-            </div>
-          ) : creditCards.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[--border-default] bg-[--bg-subtle] p-6 text-center">
-              <p className="mt-2 text-sm font-bold text-[--text-primary]">
-                Nenhum cartão cadastrado
-              </p>
-              <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-                Cadastre o primeiro cartão para calcular faturas e parcelas automaticamente.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {creditCards.map((card) => (
-                <div
-                  key={card.id}
-                  className="flex items-center gap-3 rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3.5"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-bold text-[--text-primary]">
-                        {card.name}
-                        {card.last4 ? ` •••• ${card.last4}` : ''}
-                      </p>
-                      {card.active === false && (
-                        <span className="rounded-full bg-[--bg-hover] px-2 py-0.5 text-xs font-bold text-[--text-tertiary]">
-                          Inativo
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                      Fecha dia {card.closingDay} · vence dia {card.dueDay}
+        ) : creditCards.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[--border-default] bg-[--bg-subtle] p-6 text-center">
+            <p className="mt-2 text-sm font-bold text-[--text-primary]">Nenhum cartão cadastrado</p>
+            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
+              Cadastre o primeiro cartão para calcular faturas e parcelas automaticamente.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {creditCards.map((card) => (
+              <div
+                key={card.id}
+                className="flex items-center gap-3 rounded-2xl border border-[--border-default] bg-[--bg-surface] p-3.5"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-sm font-bold text-[--text-primary]">
+                      {card.name}
+                      {card.last4 ? ` •••• ${card.last4}` : ''}
                     </p>
+                    {card.active === false && (
+                      <span className="rounded-full bg-[--bg-hover] px-2 py-0.5 text-xs font-bold text-[--text-tertiary]">
+                        Inativo
+                      </span>
+                    )}
                   </div>
-
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(card)}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-brand]"
-                      aria-label={`Editar cartão ${card.name}`}
-                    >
-                      <span aria-hidden="true">✎</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteCard(card)}
-                      className="flex h-11 w-11 items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--danger-bg] hover:text-[--danger-text]"
-                      aria-label={`Excluir cartão ${card.name}`}
-                    >
-                      <span aria-hidden="true">×</span>
-                    </button>
-                  </div>
+                  <p className="mt-0.5 text-xs text-[--text-tertiary]">
+                    Fecha dia {card.closingDay} · vence dia {card.dueDay}
+                  </p>
                 </div>
-              ))}
-            </div>
-          )}
+
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => openEdit(card)}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-brand]"
+                    aria-label={`Editar cartão ${card.name}`}
+                  >
+                    <span aria-hidden="true">✎</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDeleteCard(card)}
+                    className="flex h-11 w-11 items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--danger-bg] hover:text-[--danger-text]"
+                    aria-label={`Excluir cartão ${card.name}`}
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mt-3">
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<span aria-hidden="true">+</span>}
+            onClick={openNew}
+          >
+            Adicionar cartão
+          </Button>
         </div>
-      </Card>
+      </div>
 
       <Modal
         isOpen={modalOpen}
