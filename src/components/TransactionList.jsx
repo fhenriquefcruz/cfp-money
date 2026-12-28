@@ -1254,11 +1254,10 @@ export default function TransactionList() {
         <SpendingByCategory
           items={expenseComposition}
           selectedCategoryId={catFilter}
+          resultsRef={toolsRef}
           onSelect={(categoryId) => {
             setCatFilter(categoryId)
             setPage(1)
-            toolsRef.current?.scrollIntoView({ block: 'start' })
-            toolsRef.current?.focus({ preventScroll: true })
           }}
         />
       )}

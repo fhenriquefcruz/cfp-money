@@ -1,4 +1,5 @@
 import React from 'react'
+import { flushSync } from 'react-dom'
 import { PieChart } from 'lucide-react'
 import { formatCurrency } from '../utils'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
@@ -29,8 +30,14 @@ export function TransactionSummary({ summary }) {
   )
 }
 
-export function SpendingByCategory({ items, selectedCategoryId, onSelect }) {
+export function SpendingByCategory({ items, selectedCategoryId, onSelect, resultsRef }) {
   const [leader] = items
+  // Filtra antes de rolar: o Safari cancela a rolagem suave se a lista encolher no meio dela.
+  const select = (categoryId) => {
+    flushSync(() => onSelect(categoryId))
+    resultsRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    resultsRef.current?.focus({ preventScroll: true })
+  }
   return (
     <section aria-label="Composição dos gastos filtrados">
       <SummarySection
@@ -47,7 +54,7 @@ export function SpendingByCategory({ items, selectedCategoryId, onSelect }) {
         {selectedCategoryId !== 'all' && (
           <button
             type="button"
-            onClick={() => onSelect('all')}
+            onClick={() => select('all')}
             className="mb-3 min-h-11 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
           >
             Todas as categorias
@@ -56,7 +63,7 @@ export function SpendingByCategory({ items, selectedCategoryId, onSelect }) {
         <CategoryCompositionVisual
           items={items}
           selectedCategoryId={selectedCategoryId}
-          onSelect={onSelect}
+          onSelect={select}
         />
       </SummarySection>
     </section>
