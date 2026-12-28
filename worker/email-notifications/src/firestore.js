@@ -56,7 +56,7 @@ function encodeValue(value) {
   return { stringValue: String(value) }
 }
 
-function encodeFields(data = {}) {
+export function encodeFields(data = {}) {
   return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, encodeValue(value)]))
 }
 
@@ -83,7 +83,7 @@ function base(env) {
 
 async function request(env, path, options = {}) {
   const token = await getGoogleAccessToken(env)
-  const response = await fetch(`${base(env)}/${path}`, {
+  const response = await fetch(`${base(env)}${path.startsWith(':') ? '' : '/'}${path}`, {
     ...options,
     headers: {
       authorization: `Bearer ${token}`,
@@ -137,6 +137,18 @@ export async function listCollection(env, path, { limit = 2000 } = {}) {
   }
 
   return items
+}
+
+// `parent` vazio consulta as coleções da raiz.
+export async function runQuery(env, parent, structuredQuery) {
+  const response = await request(env, `${parent}:runQuery`, {
+    method: 'POST',
+    body: JSON.stringify({ structuredQuery }),
+  })
+  if (!response.ok) throw new Error(`Firestore QUERY falhou (${response.status})`)
+  return (await response.json())
+    .filter((row) => row.document)
+    .map((row) => decodeDocument(row.document))
 }
 
 export async function patchDocument(env, path, data, fieldPaths = Object.keys(data)) {

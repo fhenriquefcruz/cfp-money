@@ -11,6 +11,9 @@
   "ratelimits": [
     { "name": "LIMITER", "namespace_id": "7102", "simple": { "limit": 60, "period": 60 } },
   ],
-  // Resumo da chave de teste, que só abre os dados inventados.
-  "vars": { "API_KEY_SHA256": "27977189f26933ea9406d002c6fcc96139b07bf54cb6bac9bc11aadd83563622" },
+  // Resumos das chaves de teste: uma lê os dados inventados, a outra simula o cadastro.
+  "vars": {
+    "WRITE_API_KEY_SHA256": "cdd5f0a3e6263c8d327d8e6509e3a42785eb7bcfc8b48d24f5be543cbb8295ad",
+    "API_KEY_SHA256": "27977189f26933ea9406d002c6fcc96139b07bf54cb6bac9bc11aadd83563622",
+  },
 }

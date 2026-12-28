@@ -17,7 +17,7 @@ const tx = {
   isPaid: false,
 }
 
-function renderRow() {
+function renderRow(extra = {}) {
   const handlers = {
     onEdit: vi.fn(),
     onDelete: vi.fn(),
@@ -28,7 +28,7 @@ function renderRow() {
   render(
     <MemoryRouter>
       <TransactionRow
-        tx={tx}
+        tx={{ ...tx, ...extra }}
         cat={{ id: 'moradia', name: 'Moradia', color: '#5b3fa0' }}
         paymentState={{ status: 'pending' }}
         {...handlers}
@@ -66,4 +66,10 @@ test('marcar como paga, selecionar e editar não abrem a linha', () => {
   expect(handlers.onPaymentSelect).toHaveBeenCalledWith(tx)
   expect(handlers.onEdit).toHaveBeenCalledWith(tx)
   expect(screen.getByRole('button', { name: 'Aluguel' })).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('mostra nos detalhes quando o lançamento veio do Muse', () => {
+  renderRow({ origin: 'muse' })
+  fireEvent.click(screen.getByRole('button', { name: 'Aluguel' }))
+  expect(screen.getByText('Criado pelo Muse')).toBeInTheDocument()
 })

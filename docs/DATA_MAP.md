@@ -98,3 +98,4 @@ Ações em massa são atômicas e limitadas a cinco lançamentos. As duas coleç
 ### Etapa 1.4 — cartões
 
 - `users/{uid}/transactions/{transactionId}` com `cardMode: 'direct'`: compra no cartão registrada a partir da etapa 1.4. Cada parcela é uma despesa com valor e data de pagamento próprios, paga individualmente e fora das faturas. Compras sem esse campo continuam agrupadas por fatura; não há migração.
+- `users/{uid}/transactions/muse-{32 hex}` com `origin: 'muse'`: criada pelo assistente, pela API. As regras só aceitam a criação; depois disso é uma transação comum, editada e excluída no app.

@@ -27,7 +27,7 @@ function pemToArrayBuffer(pem) {
   return bytes.buffer
 }
 
-async function signJwt(unsigned, privateKey) {
+async function sign(unsigned, privateKey) {
   const key = await crypto.subtle.importKey(
     'pkcs8',
     pemToArrayBuffer(privateKey),
@@ -48,6 +48,13 @@ async function signJwt(unsigned, privateKey) {
   return base64Url(new Uint8Array(signature))
 }
 
+export async function signJwt(env, claims) {
+  const unsigned = [{ alg: 'RS256', typ: 'JWT' }, claims]
+    .map((part) => base64Url(JSON.stringify(part)))
+    .join('.')
+  return `${unsigned}.${await sign(unsigned, env.GOOGLE_PRIVATE_KEY)}`
+}
+
 // Consultas simultâneas esperam a mesma autenticação, em vez de assinar uma cada.
 export async function getGoogleAccessToken(env) {
   const now = Math.floor(Date.now() / 1000)
@@ -64,24 +71,13 @@ export async function getGoogleAccessToken(env) {
 
 async function requestToken(env, now) {
   const tokenUri = env.GOOGLE_TOKEN_URI || 'https://oauth2.googleapis.com/token'
-  const header = base64Url(
-    JSON.stringify({
-      alg: 'RS256',
-      typ: 'JWT',
-    }),
-  )
-  const claims = base64Url(
-    JSON.stringify({
-      iss: env.GOOGLE_CLIENT_EMAIL,
-      scope: 'https://www.googleapis.com/auth/datastore',
-      aud: tokenUri,
-      iat: now,
-      exp: now + 3600,
-    }),
-  )
-  const unsigned = `${header}.${claims}`
-  const signature = await signJwt(unsigned, env.GOOGLE_PRIVATE_KEY)
-  const assertion = `${unsigned}.${signature}`
+  const assertion = await signJwt(env, {
+    iss: env.GOOGLE_CLIENT_EMAIL,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: tokenUri,
+    iat: now,
+    exp: now + 3600,
+  })
 
   const response = await fetch(tokenUri, {
     method: 'POST',

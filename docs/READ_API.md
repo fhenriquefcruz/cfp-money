@@ -1,16 +1,16 @@
 # API de leitura (piloto)
 
-**Situação:** o ambiente de teste está no ar e já foi consultado pelo Muse (28/12/2026). A versão
-com dados reais está pronta e **não publicada**: depende da decisão do titular e dos segredos dele.
+**Situação:** a consulta com dados reais está no ar e é usada pelo Muse no WhatsApp (28/12/2026). O
+cadastro está pronto e **desligado**: depende das regras do Firestore e da chave do titular.
 
 Serve para o próprio titular consultar seus dados por fora do app. É a base da futura
 integração com o WhatsApp (Julius).
 
 ## Limites do piloto
 
-- só leitura: nenhuma consulta cria, altera ou exclui; fora de `/mcp`, só `GET` é aceito;
+- a chave de consulta só lê; criar lançamentos exige outra chave (ver "Cadastro pelo assistente");
 - uma única conta, definida em `PILOT_UID`;
-- uma chave, da qual o servidor guarda apenas o resumo SHA-256;
+- das chaves, o servidor guarda apenas o resumo SHA-256;
 - observações, anexos, auditoria e e-mail não são devolvidos;
 - sem chave válida, nada é lido do banco.
 
@@ -77,6 +77,47 @@ página da web.
 categorias) passa para a empresa que o opera e segue a política dela. Conectar é escolha do
 titular; trocar a chave corta o acesso na hora.
 
+## Cadastro pelo assistente
+
+Opcional e desligado por padrão. Usa a chave `WRITE_API_KEY`, que não abre as
+consultas; a chave de consulta não grava. A de cadastro só vê nomes de categorias e cartões e a
+descrição de lançamentos parecidos.
+
+| Rota                    | Efeito                                                                    |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `GET /v1/options`       | Nomes das categorias, formas de pagamento e cartões                       |
+| `POST /v1/drafts`       | Valida e devolve `summary`, `similar` e `confirmCode`; **não grava**      |
+| `POST /v1/transactions` | Grava o rascunho do `confirmCode`, que vale 10 minutos e grava uma vez só |
+| `GET /v1/write-check`   | Testa sessão, regras e permissões sem gravar                              |
+
+Campos do rascunho: `type` (`income` ou `expense`), `amountCents` (inteiro), `description`,
+`category` (nome da lista), `paymentMethod` e **uma** data: `date` se já foi pago ou recebido (sem
+data, vale hoje) ou `dueDate` se ainda não foi. No cartão de crédito, `paymentDate` é o dia em que a
+pessoa vai pagar, `date` é o dia da compra e `card`, opcional, é o nome do cartão. Conta com `dueDate`
+fica no mês em que vence.
+
+Erro `422` traz `message` em português e, quando ajuda, `options`. Ficam no app: parcelas,
+recorrentes, poupança, anexos, vínculo com conta, correções e exclusões. O alerta de orçamento por
+e-mail só é gerado pelo app.
+
+Garantias:
+
+- a gravação entra no Firestore como o titular, com a marca `muse` na sessão. As regras ignoram essa
+  sessão em tudo, menos em criar um lançamento válido com `origin: 'muse'`; ela não altera, não
+  apaga, não lê o resto e não herda o papel de administrador;
+- o rascunho viaja assinado dentro do código, então não dá para trocar valor nem categoria depois;
+- são até 30 cadastros por dia. O limite contém repetição em sequência; confirmações simultâneas podem
+  passar um pouco dele.
+
+Se a pessoa apagar o lançamento no app, o mesmo código ainda pode recriá-lo até vencer.
+
+O que não se garante: a API não sabe se quem confirmou foi a pessoa ou o assistente. Por isso todo
+lançamento mostra "Criado pelo Muse" nos detalhes.
+
+Para ligar: publicar as regras do Firestore, cadastrar `WRITE_API_KEY` no GitHub (32 a 200 letras,
+números, `-` ou `_`, diferente da chave de consulta) e rodar **Deploy read API**. Para desligar só o
+cadastro: apagar esse segredo e publicar de novo.
+
 ## Ambiente de teste
 
 `worker/read-api/src/demo.js` responde às mesmas consultas com lançamentos inventados, para
@@ -98,7 +139,10 @@ Google. Publica-se pelo workflow **Deploy read API demo**; para retirar, exclua 
 4. Informar a mesma chave na página segura do assistente e apagar o arquivo JSON do computador.
 
 O papel `Cloud Datastore Viewer` lê o banco inteiro do projeto; é o código da API que restringe a
-consulta a `PILOT_UID`. Por isso a credencial nunca sai do GitHub e da Cloudflare.
+consulta a `PILOT_UID`. Além disso, o Google permite que
+[qualquer chave de conta de serviço do projeto](https://firebase.google.com/docs/auth/admin/create-custom-tokens)
+abra uma sessão de qualquer usuário, mesmo sem papel algum. Por isso a credencial nunca sai do GitHub
+e da Cloudflare; se o arquivo JSON vazar, exclua a chave no Google Cloud na hora.
 
 O limite de 60 requisições por minuto, por endereço de origem, já está na configuração.
 

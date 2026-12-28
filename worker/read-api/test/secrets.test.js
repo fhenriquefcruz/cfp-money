@@ -26,8 +26,21 @@ test('envia ao servidor só o resumo da chave', () => {
     GOOGLE_PRIVATE_KEY: 'chave-ficticia',
     PILOT_UID: 'uid-ficticio',
     API_KEY_SHA256: createHash('sha256').update(KEY).digest('hex'),
+    WRITE_API_KEY_SHA256: 'desligado',
+    FIREBASE_WEB_API_KEY: 'desligado',
   })
   expect(JSON.stringify(secrets)).not.toContain(KEY)
+})
+
+test('liga o cadastro só com uma chave própria', () => {
+  const WRITE_API_KEY = `gravar-${KEY}`
+  const web = { VITE_FIREBASE_API_KEY: 'publica' }
+  const secrets = buildReadApiSecrets(env({ WRITE_API_KEY, ...web }))
+  expect(secrets.WRITE_API_KEY_SHA256).toBe(
+    createHash('sha256').update(WRITE_API_KEY).digest('hex'),
+  )
+  expect(secrets.FIREBASE_WEB_API_KEY).toBe('publica')
+  expect(JSON.stringify(secrets)).not.toContain(WRITE_API_KEY)
 })
 
 test.each([
@@ -37,6 +50,9 @@ test.each([
   ['segredo ausente', { READ_API_GOOGLE_CREDENTIALS: undefined }, /JSON inteiro/],
   ['uid vazio', { READ_API_PILOT_UID: '' }, /PILOT_UID/],
   ['chave curta', { READ_API_KEY: 'curta' }, /32 a 200/],
+  ['cadastro com a mesma chave', { WRITE_API_KEY: KEY, VITE_FIREBASE_API_KEY: 'x' }, /diferente/],
+  ['chave de cadastro curta', { WRITE_API_KEY: 'curta' }, /WRITE_API_KEY/],
+  ['sem a chave web', { WRITE_API_KEY: `g${KEY}` }, /VITE_FIREBASE_API_KEY/],
   ['chave de teste', { READ_API_KEY: `teste_${KEY}` }, /chave de teste/],
 ])('recusa %s sem mostrar o valor', (_name, extra, message) => {
   expect(() => buildReadApiSecrets(env(extra))).toThrow(message)

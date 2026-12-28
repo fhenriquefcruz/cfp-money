@@ -29,10 +29,31 @@ export function demoData(now = new Date()) {
       entry('t4', 28, 'Aluguel', 1200, 'Moradia', pending),
       entry('t5', 28, 'Internet', 99.9, 'Moradia', pending),
     ],
-    categories: [],
-    creditCards: [],
+    categories: [
+      { id: 'r1', name: 'Salário', type: 'income' },
+      ...['Alimentação', 'Lazer', 'Moradia', 'Saúde', 'Transporte'].map((name, index) => ({
+        id: `d${index}`,
+        name,
+        type: 'expense',
+      })),
+    ],
+    creditCards: [{ id: 'k1', name: 'Cartão de teste', closingDay: 5, dueDay: 12 }],
     invoiceEvents: [],
     accounts: [{ id: 'c1', name: 'Banco de teste', type: 'bank', initialBalanceCents: 100_000 }],
+  }
+}
+
+// O cadastro responde como o de verdade, mas não guarda nada.
+export const demoStore = (now) => {
+  const { transactions, categories, creditCards } = demoData(now)
+  return {
+    demo: true,
+    categories: async () => categories,
+    creditCards: async () => creditCards,
+    onDate: async (date) => transactions.filter((item) => item.date === date),
+    createdSince: async () => 0,
+    exists: async () => false,
+    create: async () => true,
   }
 }
 
@@ -41,6 +62,7 @@ export const handleDemo = (request, env, now) =>
     request,
     {
       API_KEY_SHA256: env.API_KEY_SHA256,
+      WRITE_API_KEY_SHA256: env.WRITE_API_KEY_SHA256,
       LIMITER: env.LIMITER,
       FIREBASE_PROJECT_ID: 'teste',
       GOOGLE_CLIENT_EMAIL: 'teste',
@@ -48,6 +70,7 @@ export const handleDemo = (request, env, now) =>
       PILOT_UID: 'teste',
     },
     async (_env, path) => demoData(now)[path.split('/').at(-1)],
+    () => demoStore(now),
   )
 
 export default { fetch: (request, env) => handleDemo(request, env) }
