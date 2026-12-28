@@ -42,8 +42,12 @@ export function toWinAnsi(value) {
 
 const number = (value) => String(Math.round(value * 100) / 100)
 const escape = (text) => text.replace(/[\\()]/g, '\\$&')
-const channels = (hex) =>
-  [1, 3, 5].map((start) => number(parseInt(hex.slice(start, start + 2), 16) / 255)).join(' ')
+// Aceita #abc e #aabbcc; cor inválida vira cinza, porque um NaN apagaria o resto da página.
+function channels(color) {
+  let hex = /^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(color) ? color.slice(1) : '94a3b8'
+  if (hex.length === 3) hex = hex.replace(/./g, '$&$&')
+  return [0, 2, 4].map((start) => number(parseInt(hex.slice(start, start + 2), 16) / 255)).join(' ')
+}
 
 export function textWidth(text, size, bold = false) {
   const widths = WIDTHS[bold ? 'bold' : 'regular']

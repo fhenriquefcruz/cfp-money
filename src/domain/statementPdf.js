@@ -1,11 +1,17 @@
 // Relatório em PDF do Meu Real. O app e a API de leitura usam este mesmo desenho.
 import { PAGE, createPdf, toWinAnsi, textWidth, wrapText } from '../utils/pdfWriter'
-import { accountSettlementState } from './accountTransactions'
 import { categoryCompositionFromTransactions } from './categoryComposition'
 import { isStructuredCreditTransaction } from './creditCardCenter'
-import { summarizeTransactions } from './finance'
-import { buildPaymentControlOverview } from './paymentControl'
+import { moneyToCents, summarizeTransactions } from './finance'
+import {
+  PAYMENT_STATUS,
+  buildPaymentControlOverview,
+  buildPaymentStatusIndex,
+  getTransactionPaymentState,
+  getTransactionPaymentStatus,
+} from './paymentControl'
 import { getTransactionLedgerDate } from './transactionDates'
+import { getKind } from './transactionKind'
 
 // As cores do tema claro (src/styles/tokens.css).
 const COLOR = {
@@ -18,7 +24,8 @@ const COLOR = {
   brandLight: '#3478e5',
   track: '#deecff',
   success: '#245b3b',
-  danger: '#b0473f',
+  danger: '#7f3832',
+  savings: '#113b78',
   warning: '#7a5421',
   white: '#ffffff',
 }
@@ -28,7 +35,9 @@ const RIGHT = PAGE.width - MARGIN
 const BOTTOM = PAGE.height - 52
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
-const money = (value) => currency.format(Number(value) || 0)
+const money = (value) => currency.format(moneyToCents(value) / 100)
+// Texto só com emojis ou de outro alfabeto não tem desenho nesta fonte: vale o nome padrão.
+const printable = (text) => (toWinAnsi(text) ? text : '')
 const shortDate = (iso) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '-')
 
 const METHODS = {
@@ -40,41 +49,63 @@ const METHODS = {
   boleto: 'Boleto',
 }
 
-function settlement(item) {
-  if (item.isSavings) return item.savingsMovement === 'withdrawal' ? 'Retirada' : 'Guardado'
-  const state = accountSettlementState(item)
+const { CANCELLED, OVERDUE, PAID, PARTIAL, UNKNOWN } = PAYMENT_STATUS
+
+// As mesmas palavras e cores da lista de lançamentos.
+function settlement(item, { statusIndex = new Map(), now } = {}) {
+  if (item.isSavings) {
+    return [item.savingsMovement === 'withdrawal' ? 'Retirada' : 'Guardado', COLOR.soft]
+  }
   const income = item.type === 'income'
-  if (state === 'confirmed') return income ? 'Recebido' : 'Pago'
-  if (state === 'pending') return income ? 'A receber' : 'A pagar'
-  if (state === 'partial') return 'Parcial'
-  if (state === 'cancelled') return 'Cancelado'
-  // O pagamento destas fica na fatura, não na compra.
-  return isStructuredCreditTransaction(item) ? 'Na fatura' : 'A confirmar'
+  const invoice = isStructuredCreditTransaction(item)
+  const status = invoice
+    ? getTransactionPaymentState(item, statusIndex).status
+    : getTransactionPaymentStatus(item, now)
+
+  if (status === CANCELLED) return ['Cancelado', COLOR.soft]
+  if (income) {
+    // Receita antiga não guarda se foi recebida; a tela também não mostra situação.
+    if (status === UNKNOWN) return ['', COLOR.soft]
+    return status === PAID ? ['Recebido', COLOR.success] : ['A receber', COLOR.warning]
+  }
+  if (status === PAID) return [invoice ? 'Fatura paga' : 'Pago', COLOR.success]
+  if (status === OVERDUE) return [invoice ? 'Fatura atrasada' : 'Atrasado', COLOR.danger]
+  if (status === PARTIAL) return [invoice ? 'Fatura parcial' : 'Parcial', COLOR.warning]
+  if (status === UNKNOWN) return ['Para confirmar', COLOR.warning]
+  return [invoice ? 'Na fatura' : 'Pendente', COLOR.warning]
 }
 
-export function statementRow(item) {
-  const income = item.type === 'income' && !item.isSavings
-  const cancelled = item.paymentStatus === 'cancelled'
+export function statementRow(item, context) {
+  const kind = getKind(item)
+  const cancelled = item.paymentStatus === CANCELLED
   const installment =
     item.isInstallment && item.installmentNum && item.installmentOf
       ? ` (${item.installmentNum}/${item.installmentOf})`
       : ''
-  const kind = item.isSavings ? 'Reserva' : income ? 'Receita' : 'Despesa'
+  const name =
+    { income: 'Receita', savings: 'Reserva', expense: 'Despesa' }[kind] || 'Transferência'
+  const sign = {
+    income: '+',
+    expense: '−',
+    savings: item.savingsMovement === 'withdrawal' ? '−' : '+',
+  }[kind]
+  const [status, statusColor] = settlement(item, context)
   return {
     date: shortDate(getTransactionLedgerDate(item)),
-    description: `${item.description || kind}${installment}`,
-    detail: [item.categoryName || kind, METHODS[item.paymentMethod] || item.paymentMethod]
+    description: `${printable(item.description) || name}${installment}`,
+    detail: [
+      toWinAnsi(item.categoryName) || name,
+      METHODS[item.paymentMethod] || item.paymentMethod,
+    ]
       .filter(Boolean)
       .join(' · '),
-    status: settlement(item),
-    amount: `${income ? '+' : ''}${money(item.amount)}`,
+    status,
+    statusColor,
+    amount: `${cancelled ? '' : sign || ''}${money(item.amount)}`,
     color: cancelled
       ? COLOR.soft
-      : income
-        ? COLOR.success
-        : item.isSavings
-          ? COLOR.brand
-          : COLOR.text,
+      : { income: COLOR.success, expense: COLOR.danger, savings: COLOR.savings }[kind] ||
+        COLOR.text,
   }
 }
 
@@ -99,30 +130,27 @@ function header(pdf, { title, note, generatedAt }) {
     { color: COLOR.brand, width: 2.4 },
   )
   const left = MARGIN + 58
-  pdf.text('Meu Real', left, 57, { size: 10, color: COLOR.white, bold: true })
-  pdf.encoded(wrapText(title, WIDTH - 72, 17, { bold: true })[0], left, 77, {
+  const width = WIDTH - 66
+  pdf.text('Meu Real', left, 53, { size: 10.5, color: COLOR.white, bold: true })
+  pdf.encoded(wrapText(title, width, 17, { bold: true })[0], left, 73, {
     size: 17,
     color: COLOR.white,
     bold: true,
   })
-  pdf.encoded(
-    wrapText([`Gerado em ${generatedAt}`, note].filter(Boolean).join(' · '), WIDTH - 72, 8)[0],
-    left,
-    91,
-    {
-      size: 8,
-      color: COLOR.white,
-    },
-  )
+  const lines = [`Gerado em ${generatedAt}`, note].filter(Boolean)
+  pdf.encoded(wrapText(lines.join(' · '), width, 9.5)[0], left, 90, {
+    size: 9.5,
+    color: COLOR.white,
+  })
 }
 
 function summaryCards(pdf, y, summary) {
   const balance = Number(summary.balance) || 0
   const cards = [
     ['Receitas', summary.income, COLOR.success],
-    ['Despesas', summary.expenses, COLOR.text],
+    ['Despesas', summary.expenses, COLOR.danger],
     ['Resultado', balance, balance < 0 ? COLOR.danger : COLOR.brand],
-    ['Guardado', summary.savings, COLOR.text],
+    ['Guardado', summary.savings, COLOR.savings],
   ]
   const gap = 8
   const width = (WIDTH + 24 - gap * 3) / 4
@@ -132,42 +160,67 @@ function summaryCards(pdf, y, summary) {
     let size = 14
     while (size > 7 && textWidth(text, size, true) > width - 24) size -= 0.5
     pdf.box(x, y, width, 54, { radius: 13, fill: COLOR.white, stroke: COLOR.line })
-    pdf.text(label, x + 12, y + 20, { size: 8.5, color: COLOR.soft })
+    pdf.text(label, x + 12, y + 20, { size: 9.5, color: COLOR.soft })
     pdf.encoded(text, x + 12, y + 39, { size, color, bold: true })
   })
   return y + 54
 }
 
 function heading(pdf, y, title, detail) {
-  pdf.text(title, MARGIN, y, { size: 12, color: COLOR.text, bold: true })
-  if (detail) pdf.text(detail, RIGHT, y, { size: 8.5, color: COLOR.soft, align: 'right' })
+  pdf.text(title, MARGIN, y, { size: 13, color: COLOR.text, bold: true })
+  if (detail) pdf.text(detail, RIGHT, y, { size: 10, color: COLOR.soft, align: 'right' })
 }
 
-function paymentsSection(pdf, y, payments) {
+// Caixa branca com borda, como os cartões das telas. Devolve onde ela termina.
+function card(pdf, y, height) {
+  pdf.box(MARGIN - 12, y, WIDTH + 24, height, {
+    radius: 14,
+    fill: COLOR.white,
+    stroke: COLOR.line,
+  })
+  return y + height
+}
+
+function paymentsSection(pdf, top, payments) {
+  const y = top + 24
+  if (!(payments.total > 0)) {
+    const end = card(pdf, top, 54)
+    heading(pdf, y, 'Contas do período')
+    pdf.text('Nenhuma conta neste período.', MARGIN, y + 17, { size: 10, color: COLOR.soft })
+    return end
+  }
+  const end = card(pdf, top, payments.overdue > 0 ? 100 : 84)
   heading(pdf, y, 'Contas do período', `${money(payments.total)} no total`)
-  pdf.box(MARGIN, y + 11, WIDTH, 7, { radius: 3.5, fill: COLOR.track })
-  const share = payments.total > 0 ? Math.min(1, Math.max(0, payments.paid / payments.total)) : 0
+  pdf.box(MARGIN, y + 10, WIDTH, 7, { radius: 3.5, fill: COLOR.track })
+  const share = Math.min(1, Math.max(0, payments.paid / payments.total))
   if (share > 0) {
-    pdf.box(MARGIN, y + 11, Math.max(7, WIDTH * share), 7, { radius: 3.5, fill: COLOR.brand })
+    pdf.box(MARGIN, y + 10, Math.max(7, WIDTH * share), 7, { radius: 3.5, fill: COLOR.brand })
   }
   const items = [
-    ['Pago', payments.paid, COLOR.text],
-    ['Falta pagar', payments.toPay, COLOR.text],
-    ['Em atraso', payments.overdue, payments.overdue > 0 ? COLOR.danger : COLOR.text],
-    ['A confirmar', payments.toConfirm, payments.toConfirm > 0 ? COLOR.warning : COLOR.text],
-  ]
+    ['Pago', payments.paid, COLOR.success],
+    ['A pagar', payments.toPay, COLOR.warning],
+    ['Falta confirmar', payments.toConfirm, COLOR.warning],
+  ].filter(([label, value]) => value > 0 || label === 'Pago')
   items.forEach(([label, value, color], index) => {
-    const x = MARGIN + (index * WIDTH) / 4
-    pdf.text(label, x, y + 34, { size: 8, color: COLOR.soft })
-    pdf.text(money(value), x, y + 46, { size: 10, color, bold: true })
+    const x = MARGIN + (index * WIDTH) / 3
+    pdf.text(label, x, y + 34, { size: 9.5, color: COLOR.soft })
+    pdf.text(money(value), x, y + 48, { size: 11, color, bold: true })
   })
-  return y + 46
+  // O atraso já faz parte de "A pagar"; ao lado, pareceria outra conta para somar.
+  if (payments.overdue > 0) {
+    pdf.text(`Do valor a pagar, ${money(payments.overdue)} em atraso.`, MARGIN, y + 65, {
+      size: 10,
+      color: COLOR.danger,
+      bold: true,
+    })
+  }
+  return end
 }
 
-function categoriesSection(pdf, y, categories) {
+function categoriesSection(pdf, top, categories) {
   const shown = categories.slice(0, categories.length > 8 ? 7 : 8)
   const rest = categories.slice(shown.length)
-  const rows = shown.map((item) => ({ name: item.categoryName, ...item }))
+  const rows = shown.map((item) => ({ name: printable(item.categoryName) || 'Sem nome', ...item }))
   if (rest.length > 0) {
     rows.push({
       name: `Outras ${rest.length} categorias`,
@@ -176,53 +229,66 @@ function categoriesSection(pdf, y, categories) {
       color: '#94a3b8',
     })
   }
-  heading(pdf, y, 'Para onde foi o dinheiro')
+  const end = card(pdf, top, 36 + rows.length * 19)
+  heading(pdf, top + 24, 'Para onde foi o dinheiro')
+  const bar = { x: MARGIN + 180, width: 190 }
   rows.forEach((item, index) => {
-    const line = y + 22 + index * 17
-    pdf.encoded(wrapText(item.name, 140, 9)[0], MARGIN, line, { size: 9, color: COLOR.text })
-    pdf.box(MARGIN + 150, line - 6.5, 220, 6, { radius: 3, fill: COLOR.subtle })
-    pdf.box(
-      MARGIN + 150,
-      line - 6.5,
-      Math.max(6, (220 * Math.min(100, item.sharePercent)) / 100),
-      6,
-      {
-        radius: 3,
-        fill: item.color || COLOR.brandLight,
-      },
-    )
-    pdf.text(`${Math.round(item.sharePercent)}%`, MARGIN + 402, line, {
-      size: 9,
+    const line = top + 44 + index * 19
+    const filled = (bar.width * Math.min(100, item.sharePercent)) / 100
+    pdf.encoded(wrapText(item.name, 172, 10)[0], MARGIN, line, { size: 10, color: COLOR.text })
+    pdf.box(bar.x, line - 7, bar.width, 7, { radius: 3.5, fill: COLOR.subtle })
+    pdf.box(bar.x, line - 7, Math.max(7, filled), 7, { radius: 3.5, fill: item.color })
+    const style = { size: 10, align: 'right' }
+    pdf.text(`${Math.round(item.sharePercent)}%`, MARGIN + 405, line, {
+      ...style,
       color: COLOR.soft,
-      align: 'right',
     })
-    pdf.text(money(item.total), RIGHT, line, {
-      size: 9,
-      color: COLOR.text,
-      bold: true,
-      align: 'right',
-    })
+    pdf.text(money(item.total), RIGHT, line, { ...style, color: COLOR.text, bold: true })
   })
-  return y + 22 + (rows.length - 1) * 17
+  return end
 }
 
-const COLUMNS = { description: MARGIN + 66, status: MARGIN + 352 }
+const COLUMNS = { description: MARGIN + 64, status: MARGIN + 312 }
+const DESCRIPTION_WIDTH = COLUMNS.status - COLUMNS.description - 12
 
 function tableHeader(pdf, y) {
-  pdf.box(MARGIN - 12, y, WIDTH + 24, 22, { radius: 8, fill: COLOR.subtle })
-  const style = { size: 8.5, color: COLOR.soft, bold: true }
-  pdf.text('Data', MARGIN, y + 14.5, style)
-  pdf.text('Descrição', COLUMNS.description, y + 14.5, style)
-  pdf.text('Situação', COLUMNS.status, y + 14.5, style)
-  pdf.text('Valor', RIGHT, y + 14.5, { ...style, align: 'right' })
-  return y + 22
+  pdf.box(MARGIN - 12, y, WIDTH + 24, 24, { radius: 8, fill: COLOR.subtle })
+  const style = { size: 9.5, color: COLOR.soft, bold: true }
+  pdf.text('Data', MARGIN, y + 15.5, style)
+  pdf.text('Descrição', COLUMNS.description, y + 15.5, style)
+  pdf.text('Situação', COLUMNS.status, y + 15.5, style)
+  pdf.text('Valor', RIGHT, y + 15.5, { ...style, align: 'right' })
+  return y + 24
+}
+
+function tableRow(pdf, y, row, lines) {
+  pdf.text(row.date, MARGIN, y + 17, { size: 10, color: COLOR.soft })
+  lines.forEach((line, index) => {
+    pdf.encoded(line, COLUMNS.description, y + 17 + index * 13, {
+      size: 11,
+      color: COLOR.text,
+      bold: true,
+    })
+  })
+  const detailY = y + 17 + lines.length * 13
+  pdf.encoded(wrapText(row.detail, DESCRIPTION_WIDTH, 9.5)[0], COLUMNS.description, detailY, {
+    size: 9.5,
+    color: COLOR.soft,
+  })
+  pdf.text(row.status, COLUMNS.status, y + 17, { size: 10, color: row.statusColor })
+
+  const amount = toWinAnsi(row.amount)
+  let size = 11
+  while (size > 8 && textWidth(amount, size, true) > RIGHT - COLUMNS.status - 80) size -= 0.5
+  pdf.encoded(amount, RIGHT, y + 17, { size, color: row.color, bold: true, align: 'right' })
 }
 
 function drawStatement({
-  transactions = [],
-  summary = {},
-  categories = [],
-  payments = null,
+  transactions,
+  context,
+  summary,
+  categories,
+  payments,
   title,
   note,
   generatedAt,
@@ -230,48 +296,38 @@ function drawStatement({
   const pdf = createPdf({ title: `Meu Real - ${title}` })
   pdf.addPage()
   header(pdf, { title, note, generatedAt })
-  let y = summaryCards(pdf, 118, summary)
-  if (payments) y = paymentsSection(pdf, y + 32, payments)
-  if (categories.length > 0) y = categoriesSection(pdf, y + 34, categories)
+  let y = summaryCards(pdf, 116, summary)
+  if (payments) y = paymentsSection(pdf, y + 8, payments)
+  if (categories.length > 0) y = categoriesSection(pdf, y + 8, categories)
 
-  y += 34
-  const total = transactions.length
-  heading(pdf, y, 'Lançamentos', `${total} ${total === 1 ? 'lançamento' : 'lançamentos'}`)
-  y += 9
-  if (total === 0) {
-    pdf.text('Nenhum lançamento neste período.', MARGIN, y + 16, { size: 9, color: COLOR.soft })
+  y += 28
+  // Os cancelados aparecem na tabela, mas não entram nas somas.
+  const cancelled = transactions.filter(({ paymentStatus }) => paymentStatus === CANCELLED).length
+  const active = transactions.length - cancelled
+  const count = [
+    `${active} ${active === 1 ? 'lançamento' : 'lançamentos'}`,
+    cancelled > 0 && `${cancelled} ${cancelled === 1 ? 'cancelado' : 'cancelados'}`,
+  ]
+  heading(pdf, y, 'Lançamentos', count.filter(Boolean).join(' · '))
+  y += 10
+  if (transactions.length === 0) {
+    pdf.text('Nenhum lançamento neste período.', MARGIN, y + 12, { size: 10, color: COLOR.soft })
   } else {
     y = tableHeader(pdf, y)
   }
 
   // Nenhum corte silencioso: a tabela traz todos os lançamentos recebidos.
   for (const item of transactions) {
-    const row = statementRow(item)
-    const lines = wrapText(row.description, 272, 9.5, { bold: true, lines: 2 })
-    const height = 20 + lines.length * 11
+    const row = statementRow(item, context)
+    const lines = wrapText(row.description, DESCRIPTION_WIDTH, 11, { bold: true, lines: 2 })
+    const height = 27 + lines.length * 13
     if (y + height > BOTTOM) {
       pdf.addPage()
-      y = tableHeader(pdf, 36)
+      const heading = wrapText(`Meu Real · ${title}`, WIDTH, 9.5)[0]
+      pdf.encoded(heading, MARGIN, 34, { size: 9.5, color: COLOR.soft })
+      y = tableHeader(pdf, 44)
     }
-    pdf.text(row.date, MARGIN, y + 15, { size: 9, color: COLOR.soft })
-    lines.forEach((line, index) => {
-      pdf.encoded(line, COLUMNS.description, y + 15 + index * 11, {
-        size: 9.5,
-        color: COLOR.text,
-        bold: true,
-      })
-    })
-    pdf.encoded(
-      wrapText(row.detail, 272, 8)[0],
-      COLUMNS.description,
-      y + 15 + lines.length * 11 - 1,
-      {
-        size: 8,
-        color: COLOR.soft,
-      },
-    )
-    pdf.text(row.status, COLUMNS.status, y + 15, { size: 9, color: COLOR.soft })
-    pdf.text(row.amount, RIGHT, y + 15, { size: 9.5, color: row.color, bold: true, align: 'right' })
+    tableRow(pdf, y, row, lines)
     y += height
     pdf.path(
       [
@@ -285,12 +341,10 @@ function drawStatement({
   const pages = pdf.pageCount()
   for (let index = 0; index < pages; index += 1) {
     pdf.setPage(index)
-    const style = { size: 8, color: COLOR.soft }
-    pdf.text('Compra no cartão conta no mês em que você paga.', MARGIN, PAGE.height - 28, style)
-    pdf.text(`Página ${index + 1} de ${pages}`, RIGHT, PAGE.height - 28, {
-      ...style,
-      align: 'right',
-    })
+    const style = { size: 9.5, color: COLOR.soft }
+    const line = PAGE.height - 28
+    pdf.text('Compra no cartão conta no mês em que você paga.', MARGIN, line, style)
+    pdf.text(`Página ${index + 1} de ${pages}`, RIGHT, line, { ...style, align: 'right' })
   }
   return pdf.build([COLOR.brandDark, COLOR.brandLight])
 }
@@ -301,6 +355,11 @@ const MONTHS =
   )
 const lastDay = (month) =>
   `${month}-${new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()}`
+
+export function nextMonth(month) {
+  const [year, number] = month.split('-').map(Number)
+  return number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, '0')}`
+}
 
 export function monthRange(first, last = first) {
   return { from: `${first}-01`, to: lastDay(last) }
@@ -325,6 +384,28 @@ export function statementTitle({ from = '', to = '' } = {}) {
 export const statementFileName = ({ from = '', to = '' } = {}) =>
   `meu-real-${[from, to].filter(Boolean).join('-a-') || 'completo'}.pdf`
 
+// As faturas são calculadas por mês, como em "Contas do mês" no Início. Num pedaço de mês não há
+// como dividir a fatura, então o quadro não aparece.
+function periodPayments({ from, to }, data) {
+  if (!from || !to) return null
+  const [first, last] = [from.slice(0, 7), to.slice(0, 7)]
+  if (from > to || from !== `${first}-01` || to !== lastDay(last)) return null
+
+  const cents = { total: 0, paid: 0, toPay: 0, overdue: 0, toConfirm: 0 }
+  for (let month = first; month <= last; month = nextMonth(month)) {
+    const overview = buildPaymentControlOverview({
+      ...data,
+      bounds: { start: `${month}-01`, end: lastDay(month) },
+    })
+    cents.total += moneyToCents(overview.committedAmount)
+    cents.paid += moneyToCents(overview.paidAmount)
+    cents.toPay += moneyToCents(overview.toPayAmount)
+    cents.overdue += moneyToCents(overview.overdueAmount)
+    cents.toConfirm += moneyToCents(overview.unknownAmount)
+  }
+  return Object.fromEntries(Object.entries(cents).map(([key, value]) => [key, value / 100]))
+}
+
 // `transactions` são os lançamentos que entram no relatório. As contas do período só aparecem
 // sem filtros: elas consideram o mês inteiro, inclusive faturas de cartão.
 export function buildStatementPdf({
@@ -340,30 +421,23 @@ export function buildStatementPdf({
   generatedAt = now,
   timeZone,
 }) {
-  let payments = null
-  if (!filters && range.from && range.to) {
-    const overview = buildPaymentControlOverview({
-      transactions: allTransactions,
-      creditCards,
-      invoiceEvents,
-      bounds: { start: range.from, end: range.to },
-      now,
-    })
-    payments = {
-      total: overview.committedAmount,
-      paid: overview.paidAmount,
-      toPay: overview.toPayAmount,
-      overdue: overview.overdueAmount,
-      toConfirm: overview.unknownAmount,
-    }
-  }
-
   return drawStatement({
     transactions,
+    context: {
+      now,
+      statusIndex: buildPaymentStatusIndex({
+        transactions: allTransactions,
+        creditCards,
+        invoiceEvents,
+        now,
+      }),
+    },
     summary: summarizeTransactions(transactions),
     categories: categoryCompositionFromTransactions(transactions, categories),
-    payments,
-    title: title || statementTitle(range),
+    payments: filters
+      ? null
+      : periodPayments(range, { transactions: allTransactions, creditCards, invoiceEvents, now }),
+    title: printable(title) || statementTitle(range),
     note: filters,
     generatedAt: new Intl.DateTimeFormat('pt-BR', {
       dateStyle: 'short',

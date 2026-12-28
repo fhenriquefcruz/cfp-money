@@ -136,6 +136,14 @@ export default function Reports() {
     [transactions, periodStart, periodEnd],
   )
 
+  const newestFirst = useMemo(
+    () =>
+      [...reportTransactions].sort((left, right) =>
+        getTransactionLedgerDate(right).localeCompare(getTransactionLedgerDate(left)),
+      ),
+    [reportTransactions],
+  )
+
   const savingsOverview = useMemo(
     () =>
       buildSavingsOverview(transactions, {
@@ -261,7 +269,7 @@ export default function Reports() {
               CSV
             </Button>
             <StatementPdfButton
-              transactions={reportTransactions}
+              transactions={newestFirst}
               range={{ from: periodStart, to: periodEnd }}
               variant="primary"
               className="w-full"

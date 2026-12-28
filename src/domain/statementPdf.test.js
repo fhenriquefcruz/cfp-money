@@ -46,7 +46,9 @@ test('mostra totais, contas do período, categorias e lançamentos', () => {
       '100%',
       '3 lançamentos',
       'Salário',
+      'Pendente',
       'A pagar',
+      '-R$ 40,55',
       'Página 1 de 1',
     ]),
   )
@@ -147,4 +149,59 @@ test('situação, parcela e mês em que a compra é paga', () => {
   expect(statementRow({ isSavings: true, savingsMovement: 'withdrawal', amount: 5 }).status).toBe(
     'Retirada',
   )
+})
+
+test('soma as contas de todos os meses, com as faturas de cada um', () => {
+  const card = { id: 'c', name: 'Azul', closingDay: 5, dueDay: 12 }
+  const months = ['2026-10', '2026-11', '2026-12']
+  const transactions = months.map((month, index) =>
+    expense(month, {
+      paymentMethod: 'credit_card',
+      paymentStatus: undefined,
+      isCreditPurchase: true,
+      cardId: 'c',
+      invoiceMonth: month,
+      date: `${month}-02`,
+      dueDate: `${month}-12`,
+      amount: (index + 1) * 1000,
+    }),
+  )
+  const data = { transactions, creditCards: [card], now: new Date(2026, 11, 20, 12) }
+  const content = texts(buildStatementPdf({ ...data, range: monthRange('2026-10', '2026-12') }))
+  expect(content).toContain('R$ 6.000,00 no total')
+  expect(content).toContain('Do valor a pagar, R$ 6.000,00 em atraso.')
+  expect(content).toContain('Fatura atrasada')
+
+  // Pedaço de mês não mostra a fatura inteira.
+  const partial = texts(
+    buildStatementPdf({ ...data, range: { from: '2026-12-22', to: '2026-12-28' } }),
+  )
+  expect(partial).not.toContain('Contas do período')
+})
+
+test('cor inválida, texto só com emoji e valor antigo não estragam a página', () => {
+  const bytes = buildStatementPdf({
+    transactions: [
+      expense('a', { description: '🍕', categoryId: 'x', categoryName: '🍕', amount: '1.234,56' }),
+      expense('b', { paymentStatus: 'cancelled' }),
+    ],
+    categories: [{ id: 'x', name: 'Pizza', color: '#ABC' }],
+    title: '🍕',
+  })
+  expect(read(bytes)).not.toMatch(/NaN|undefined/)
+  expect(texts(bytes)).toEqual(
+    expect.arrayContaining(['Despesa', '-R$ 1.234,56', '1 lançamento · 1 cancelado']),
+  )
+  expect(texts(bytes)).toContain('Relatório completo')
+})
+
+test('mostra atraso, retirada e valor com o sinal da tela', () => {
+  const context = { now: new Date(2026, 11, 20, 12) }
+  expect(statementRow(expense('a', { paymentStatus: 'pending' }), context)).toMatchObject({
+    status: 'Atrasado',
+    amount: expect.stringMatching(/^−R\$/),
+  })
+  const saving = { isSavings: true, amount: 5 }
+  expect(statementRow({ ...saving, savingsMovement: 'withdrawal' }).amount).toMatch(/^−/)
+  expect(statementRow({ ...saving, savingsMovement: 'deposit' }).amount).toMatch(/^\+/)
 })

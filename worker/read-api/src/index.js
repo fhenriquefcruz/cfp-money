@@ -14,6 +14,7 @@ import { buildPaymentControlOverview } from '../../../src/domain/paymentControl.
 import {
   buildStatementPdf,
   monthRange,
+  nextMonth,
   statementFileName,
 } from '../../../src/domain/statementPdf.js'
 import { searchWords, transactionMatchesSearch } from '../../../src/domain/textSearch.js'
@@ -101,8 +102,7 @@ function readMonths(params) {
   const months = []
   for (let month = first; month <= last && months.length <= MAX_REPORT_MONTHS;) {
     months.push(month)
-    const [year, number] = month.split('-').map(Number)
-    month = number === 12 ? `${year + 1}-01` : `${year}-${String(number + 1).padStart(2, '0')}`
+    month = nextMonth(month)
   }
   if (months.length === 0 || months.length > MAX_REPORT_MONTHS) {
     throw new ApiError(400, 'invalid-period')
