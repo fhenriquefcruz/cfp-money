@@ -75,6 +75,7 @@ const ensureUserDocument = async (user) => {
   await setDoc(ref, {
     email: user.email || '',
     displayName: user.displayName || '',
+    // Campos exigidos pelas regras publicadas; o app não usa plano.
     plan: 'trial',
     trialStart: createdAt,
     premiumUntil: null,

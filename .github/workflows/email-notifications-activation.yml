@@ -1,4 +1,4 @@
-name: Premium email activation gate
+name: Email activation gate
 
 on:
   workflow_dispatch:
@@ -29,5 +29,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Premium email activation gate
+      - name: Run Email activation gate
         run: npm run notifications:activation:check

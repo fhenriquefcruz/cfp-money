@@ -20,9 +20,8 @@ import {
 } from './contexts/AppContext'
 import { AccountsProvider } from './contexts/AccountsContext'
 import { ThemeProvider } from './contexts/ThemeContext'
-import { PlanProvider } from './contexts/PlanContext'
 import Sidebar from './components/Sidebar'
-import PlanAlert from './components/PlanAlert'
+import BlockedAccountGate from './components/BlockedAccountGate'
 import Onboarding from './components/Onboarding'
 import LegalGate from './components/LegalGate'
 
@@ -93,37 +92,41 @@ const AppRoutes = () => {
                   className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8"
                 >
                   <Suspense fallback={<LoadingScreen />}>
-                    <Routes>
-                      <Route path="/" element={<Navigate to="/dashboard" />} />
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/apresentacao" element={<Navigate to="/dashboard" replace />} />
-                      <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
-                      <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
-                      {/* Atalhos antigos do Money ainda chegam aqui. */}
-                      <Route path="/money" element={<Navigate to="/dashboard" replace />} />
-                      <Route
-                        path="/cards"
-                        element={<Navigate to="/transactions?view=cards" replace />}
-                      />
-                      <Route path="/transactions" element={<TransactionList />} />
-                      <Route path="/accounts" element={<Accounts />} />
-                      <Route path="/categories" element={<Categories />} />
-                      <Route path="/goals" element={<Goals />} />
-                      <Route path="/savings" element={<Savings />} />
-                      <Route path="/investments" element={<Investments />} />
-                      <Route path="/budgets" element={<Budgets />} />
-                      <Route path="/reports" element={<Reports />} />
-                      <Route path="/profile" element={<Profile />} />
-                      <Route
-                        path="/admin"
-                        element={isAdmin ? <Admin /> : <Navigate to="/404" replace />}
-                      />
-                      <Route path="/404" element={<NotFound />} />
-                      <Route path="*" element={<NotFound />} />
-                    </Routes>
+                    <BlockedAccountGate>
+                      <Routes>
+                        <Route path="/" element={<Navigate to="/dashboard" />} />
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route
+                          path="/apresentacao"
+                          element={<Navigate to="/dashboard" replace />}
+                        />
+                        <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
+                        <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
+                        {/* Endereço de uma tela retirada; atalhos antigos ainda chegam aqui. */}
+                        <Route path="/money" element={<Navigate to="/dashboard" replace />} />
+                        <Route
+                          path="/cards"
+                          element={<Navigate to="/transactions?view=cards" replace />}
+                        />
+                        <Route path="/transactions" element={<TransactionList />} />
+                        <Route path="/accounts" element={<Accounts />} />
+                        <Route path="/categories" element={<Categories />} />
+                        <Route path="/goals" element={<Goals />} />
+                        <Route path="/savings" element={<Savings />} />
+                        <Route path="/investments" element={<Investments />} />
+                        <Route path="/budgets" element={<Budgets />} />
+                        <Route path="/reports" element={<Reports />} />
+                        <Route path="/profile" element={<Profile />} />
+                        <Route
+                          path="/admin"
+                          element={isAdmin ? <Admin /> : <Navigate to="/404" replace />}
+                        />
+                        <Route path="/404" element={<NotFound />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </BlockedAccountGate>
                   </Suspense>
                 </main>
-                <PlanAlert />
                 <Onboarding />
                 <LegalGate />
                 <NotificationStack />
@@ -148,9 +151,7 @@ export default function App() {
             <NotificationsProvider>
               <BudgetsProvider>
                 <TransactionsProvider>
-                  <PlanProvider>
-                    <AppRoutes />
-                  </PlanProvider>
+                  <AppRoutes />
                 </TransactionsProvider>
               </BudgetsProvider>
             </NotificationsProvider>

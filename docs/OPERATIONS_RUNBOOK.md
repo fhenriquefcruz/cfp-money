@@ -36,7 +36,7 @@ Enquanto a produção permanecer no modo Spark, não implante Cloud Functions. O
 - `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`;
 - identidade e contato jurídico.
 
-## Notificações Premium por e-mail
+## Notificações por e-mail
 
 O Worker externo e o gate protegido foram validados em 29/09/2026. A produção do frontend está publicada com `VITE_EMAIL_NOTIFICATIONS_ENABLED=true`.
 
@@ -44,7 +44,7 @@ Em operação:
 
 - preserve o consentimento explícito do usuário;
 - confirme periodicamente o health do Worker e os logs do provedor;
-- use o workflow **Premium email activation gate** para revalidar o endpoint sem novo deploy;
+- use o workflow **Email activation gate** para revalidar o endpoint sem novo deploy;
 - em incidente, desative primeiro a flag do frontend e suspenda o cron do Worker se necessário.
 
 ## Incidente

@@ -1,6 +1,6 @@
-# Política do benefício Premium
+# Política dos avisos por e-mail
 
-O benefício inclui:
+Disponíveis de graça para quem ativar no Perfil:
 
 - relatórios semanais;
 - relatórios quinzenais;
@@ -18,8 +18,6 @@ O botão **Enviar teste** só fica disponível depois que as preferências de e-
 
 O envio é suspenso quando:
 
-- o Premium expira;
-- o trial termina;
 - a conta é bloqueada;
 - o consentimento é retirado;
 - o usuário desativa os envios.

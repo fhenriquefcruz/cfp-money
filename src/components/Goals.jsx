@@ -191,7 +191,7 @@ function GoalCard({ goal, transactions, onEdit, onDelete, onContribute }) {
   )
 }
 
-function GoalsContent() {
+export default function Goals() {
   const { goals, createGoal, editGoal, removeGoal } = useGoals()
   const { transactions, createTransaction } = useTransactions()
   const [modalOpen, setModalOpen] = useState(false)
@@ -657,11 +657,4 @@ function GoalsContent() {
       </Modal>
     </div>
   )
-}
-
-export default function Goals() {
-  // Metas é um recurso free, mas se quiser restringir, descomente:
-  // return <PremiumGate feature="Metas">{/* <GoalsContent /> */}</PremiumGate>
-  // Por enquanto, liberado para todos
-  return <GoalsContent />
 }

@@ -18,7 +18,6 @@ import { Card } from './ui'
 import CardInstallmentsSection from './CardInstallmentsSection'
 import InvoiceLifecycleModal from './InvoiceLifecycleModal'
 import CreditCardsSettingsCard from './CreditCardsSettingsCard'
-import PremiumGate from './PremiumGate'
 import MonthPicker from './MonthPicker'
 import CategoryIcon from './CategoryIcon'
 
@@ -215,7 +214,7 @@ function TransactionRow({ transaction }) {
   )
 }
 
-function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) {
+export default function CreditCardsDashboard({ initialMonth, initialCardId, manageCards }) {
   const { transactions, loading: transactionsLoading } = useTransactions()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { invoiceEvents, loading: invoiceEventsLoading, createInvoiceEvent } = useInvoiceEvents()
@@ -677,21 +676,5 @@ function CreditCardsCenterContent({ initialMonth, initialCardId, manageCards }) 
         onClose={() => setManagingCardId(null)}
       />
     </div>
-  )
-}
-
-export default function CreditCardsDashboard({ initialMonth, initialCardId, manageCards = false }) {
-  return (
-    <PremiumGate
-      feature="Cartões e faturas"
-      description="Faturas, parcelas e prazos."
-      benefits={['Faturas', 'Pagamentos', 'Parcelas', 'Histórico']}
-    >
-      <CreditCardsCenterContent
-        initialMonth={initialMonth}
-        initialCardId={initialCardId}
-        manageCards={manageCards}
-      />
-    </PremiumGate>
   )
 }

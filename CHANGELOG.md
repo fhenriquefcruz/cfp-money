@@ -12,6 +12,8 @@ Todas as mudanças relevantes deste projeto são documentadas aqui.
 
 ### Changed
 
+- app inteiro gratuito: saem o plano Premium, o período de teste e a cobrança por Pix; Termos na versão 1.2.0;
+- conta bloqueada pelo administrador passa a ter tela própria e mantém o acesso ao Perfil;
 - painel Admin homologado para busca, expansão, Premium, bloqueio e desbloqueio de usuários;
 - Dashboard e Transações refinados para maior clareza de métricas, filtros, visões salvas e estados financeiros;
 - Money refinado para responder perguntas financeiras sem interpretar consultas como criação de lançamentos;
@@ -59,6 +61,8 @@ Todas as mudanças relevantes deste projeto são documentadas aqui.
 
 ### Changed
 
+- app inteiro gratuito: saem o plano Premium, o período de teste e a cobrança por Pix; Termos na versão 1.2.0;
+- conta bloqueada pelo administrador passa a ter tela própria e mantém o acesso ao Perfil;
 - marca consolidada como Meu Real;
 - acesso administrativo passa a exigir custom claim `admin`;
 - deploy passa a depender de lint, testes e build;

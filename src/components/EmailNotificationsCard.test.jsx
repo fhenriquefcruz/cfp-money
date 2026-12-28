@@ -17,17 +17,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
     user: {
-      uid: 'premium-user',
-      email: 'premium@example.com',
+      uid: 'ana',
+      email: 'ana@example.com',
       emailVerified: true,
     },
-  }),
-}))
-
-vi.mock('../contexts/PlanContext', () => ({
-  usePlan: () => ({
-    isLoading: false,
-    status: { isPremium: true },
   }),
 }))
 
@@ -89,7 +82,7 @@ describe('EmailNotificationsCard', () => {
     await user.click(sendTest)
 
     await waitFor(() => {
-      expect(mocks.requestTest).toHaveBeenCalledWith('premium-user')
+      expect(mocks.requestTest).toHaveBeenCalledWith('ana')
     })
 
     expect(

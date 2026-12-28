@@ -1,6 +1,5 @@
 import {
   goalAlertCandidates,
-  isPremiumUser,
   isReportDue,
   localParts,
   reportRange,
@@ -353,10 +352,10 @@ async function sendAlerts({ env, user, alerts }) {
 }
 
 async function processUser({ env, user, now }) {
-  if (!isPremiumUser(user, now)) {
+  if (user.blocked) {
     return {
       uid: user.id,
-      status: 'premium-inactive',
+      status: 'blocked',
     }
   }
 

@@ -45,7 +45,7 @@ O status **Online agora** significa que houve atividade registrada nos últimos 
 - cada usuário só pode atualizar os próprios campos `lastSignInAt` e `lastSeenAt`;
 - `lastSeenAt` precisa usar o timestamp do servidor;
 - `lastSignInAt` não pode estar no futuro;
-- esses campos não concedem Premium, não bloqueiam/desbloqueiam contas e não participam de autorização;
+- esses campos não bloqueiam/desbloqueiam contas e não participam de autorização;
 - administradores continuam lendo usuários por meio das permissões administrativas existentes.
 
 ## Rollout

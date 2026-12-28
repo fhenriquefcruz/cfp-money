@@ -29,9 +29,6 @@ export async function sparkAdminListUsers() {
       uid: item.id,
       email: data.email || '',
       displayName: data.displayName || '',
-      plan: data.plan || 'trial',
-      trialStart: data.trialStart || null,
-      premiumUntil: data.premiumUntil || null,
       blocked: Boolean(data.blocked),
       createdAt: data.createdAt || null,
       lastSignInAt: data.lastSignInAt || null,
@@ -74,7 +71,7 @@ export async function sparkAdminSetUserAccess(data) {
       throw new Error('Usuário de destino não encontrado.')
     }
 
-    const update = buildAdminAccessUpdate(targetSnapshot.data(), command, new Date())
+    const update = buildAdminAccessUpdate(command)
 
     transaction.update(targetRef, {
       ...update,

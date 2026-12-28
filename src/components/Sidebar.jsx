@@ -16,14 +16,12 @@ import {
   X,
   ChevronRight,
   Shield,
-  Crown,
   PiggyBank,
   Search,
   Landmark,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { useAccounts } from '../contexts/AccountsContext'
-import { usePlan } from '../contexts/PlanContext'
 import { useCategories, useCreditCards, useGoals, useTransactions } from '../contexts/AppContext'
 import { Button } from './ui'
 import ThemeToggle from './ThemeToggle'
@@ -64,7 +62,7 @@ const NAV_GROUPS = [
 
 const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/savings', '/goals']
 
-const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
+const NavItem = ({ to, icon: Icon, label, collapsed, onClick }) => {
   const location = useLocation()
   const isActive = location.pathname === to
 
@@ -81,9 +79,6 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
     >
       <span className="relative flex-shrink-0">
         <Icon size={18} />
-        {premium && collapsed && (
-          <Crown size={9} className={clsx('absolute -right-1.5 -top-1.5', 'text-[--brand-600]')} />
-        )}
       </span>
 
       <AnimatePresence>
@@ -100,19 +95,7 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
         )}
       </AnimatePresence>
 
-      {premium && !collapsed && (
-        <span
-          className={clsx(
-            'inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-black uppercase tracking-wide',
-            'bg-[--brand-100] text-[--text-brand]',
-          )}
-        >
-          <Crown size={9} />
-          Premium
-        </span>
-      )}
-
-      {isActive && !collapsed && !premium && (
+      {isActive && !collapsed && (
         <motion.div layoutId="nav-indicator">
           <ChevronRight size={14} className="opacity-60" />
         </motion.div>
@@ -121,7 +104,6 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
       {collapsed && (
         <div className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg bg-[--text-primary] px-2 py-1 text-xs font-medium text-[--bg-surface] opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
           {label}
-          {premium ? ' · Premium' : ''}
         </div>
       )}
     </NavLink>
@@ -130,7 +112,6 @@ const NavItem = ({ to, icon: Icon, label, premium, collapsed, onClick }) => {
 
 export default function Sidebar() {
   const { user, logout, isAdmin } = useAuth()
-  const { status } = usePlan()
   const { transactions } = useTransactions()
   const { creditCards } = useCreditCards()
   const { categories } = useCategories()
@@ -277,9 +258,6 @@ export default function Sidebar() {
                 className="overflow-hidden whitespace-nowrap"
               >
                 <p className="text-base font-black text-[--text-primary]">Meu Real</p>
-                <p className="text-xs text-[--text-tertiary]">
-                  {status.isPremium ? 'Premium' : 'Plano básico'}
-                </p>
               </motion.div>
             )}
           </AnimatePresence>
@@ -414,7 +392,7 @@ export default function Sidebar() {
       </motion.aside>
 
       <nav className="aurora-bottom-nav glass-bar fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 right-2 z-[70] mx-auto grid max-w-xl grid-cols-5 items-stretch rounded-full p-1 lg:hidden">
-        {mobilePrimaryItems.map(({ to, icon: Icon, label, premium }) => (
+        {mobilePrimaryItems.map(({ to, icon: Icon, label }) => (
           <NavLink
             key={to}
             to={to}
@@ -428,9 +406,6 @@ export default function Sidebar() {
             <>
               <div className="relative flex h-7 w-8 items-center justify-center">
                 <Icon size={18} />
-                {premium && (
-                  <Crown size={9} className="absolute -right-0.5 -top-0.5 text-yellow-500" />
-                )}
               </div>
               <span className="aurora-bottom-nav__label">{label}</span>
             </>
@@ -501,9 +476,6 @@ export default function Sidebar() {
                 </div>
                 <div>
                   <p className="text-lg font-black text-[--text-primary]">Meu Real</p>
-                  <p className="text-xs text-[--text-tertiary]">
-                    {status.isPremium ? 'Premium' : 'Plano básico'}
-                  </p>
                 </div>
               </div>
               <button

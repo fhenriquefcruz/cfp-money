@@ -53,9 +53,9 @@ Cada relatório e alerta recebe uma chave determinística. O Worker consulta `no
 
 Nenhuma entrega é registrada quando a API de e-mail falha. A próxima execução tenta novamente.
 
-## Premium expirado
+## Conta bloqueada
 
-O Worker consulta o plano antes de ler os dados financeiros e não envia mensagens quando o acesso está inativo.
+O Worker confere o bloqueio antes de ler os dados financeiros e não envia mensagens a contas bloqueadas.
 
 ## Exclusão
 

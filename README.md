@@ -4,7 +4,7 @@
 
 - receitas, despesas, cartões, faturas, metas e orçamentos;
 - prioridades do mês no Início, calculadas a partir dos próprios lançamentos;
-- administração de acessos Premium;
+- bloqueio e desbloqueio de contas pelo administrador;
 - exportação de dados, consentimento versionado e exclusão de conta;
 - métricas operacionais agregadas para administradores;
 - testes de domínio, frontend e backend.
@@ -129,7 +129,7 @@ Antes do lançamento:
 
 A publicação em GitHub Pages é temporária durante a transição de marca e infraestrutura.
 
-## Modo gratuito e notificações Premium
+## Operação sem Cloud Functions e notificações
 
 Sem Cloud Functions implantadas, use:
 
@@ -142,7 +142,7 @@ VITE_REQUIRE_APP_CHECK=true
 VITE_APP_CHECK_DEBUG=false
 ```
 
-O frontend permanece no Firebase Spark. O consentimento jurídico continua funcional sem Cloud Functions porque o `privacyGateway` usa o fallback `sparkPrivacy` para ler e registrar a aceitação no Firestore. Relatórios e alertas Premium por e-mail poderão ser processados pelo Worker em `worker/email-notifications` depois que ele for implantado e validado. A configuração está descrita em `docs/EMAIL_NOTIFICATIONS_SETUP.md`.
+O frontend permanece no Firebase Spark. O consentimento jurídico continua funcional sem Cloud Functions porque o `privacyGateway` usa o fallback `sparkPrivacy` para ler e registrar a aceitação no Firestore. Relatórios e alertas por e-mail poderão ser processados pelo Worker em `worker/email-notifications` depois que ele for implantado e validado. A configuração está descrita em `docs/EMAIL_NOTIFICATIONS_SETUP.md`.
 
 ```bash
 npm run notifications:validate
@@ -152,4 +152,4 @@ npm run notifications:activation:test
 npm run notifications:activation:check
 ```
 
-A ativação de produção segue o gate descrito em `docs/EMAIL_NOTIFICATIONS_ACTIVATION.md`. O workflow `Deploy Premium email worker` publica o Worker e executa um teste operacional protegido sem dados financeiros. A feature flag permanece desabilitada até health, gate e entrega real serem confirmados.
+A ativação de produção segue o gate descrito em `docs/EMAIL_NOTIFICATIONS_ACTIVATION.md`. O workflow `Deploy email worker` publica o Worker e executa um teste operacional protegido sem dados financeiros. A feature flag permanece desabilitada até health, gate e entrega real serem confirmados.

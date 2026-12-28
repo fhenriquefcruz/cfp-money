@@ -1,5 +1,5 @@
 const LEGAL_VERSIONS = {
-  terms: '1.1.0',
+  terms: '1.2.0',
   privacy: '1.1.0',
 }
 

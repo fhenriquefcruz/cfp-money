@@ -26,12 +26,6 @@ export const e2eUser = {
   getIdTokenResult: async () => ({ claims: {} }),
 }
 
-export const e2ePlanData = {
-  plan: 'premium',
-  premiumUntil: futureDate(365),
-  blocked: false,
-}
-
 export function createE2EAppState() {
   const categories = [
     {

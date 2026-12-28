@@ -5,31 +5,12 @@ import {
 } from '../../../src/domain/finance.js'
 import { getTransactionLedgerDate } from '../../../src/domain/transactionDates.js'
 
-export const TRIAL_DAYS = 7
 const DAY_MS = 86_400_000
 
 export function toDate(value) {
   if (!value) return null
   const date = value instanceof Date ? value : new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
-}
-
-export function isPremiumUser(user, now = new Date()) {
-  if (!user || user.blocked) return false
-
-  if (user.plan === 'premium') {
-    const until = toDate(user.premiumUntil)
-    return Boolean(until && until.getTime() > now.getTime())
-  }
-
-  if (user.plan === 'trial' || !user.plan) {
-    const start = toDate(user.trialStart)
-    if (!start) return true
-
-    return now.getTime() - start.getTime() < TRIAL_DAYS * DAY_MS
-  }
-
-  return false
 }
 
 export function localParts(date, timeZone) {

@@ -23,7 +23,6 @@ import {
   TrendingUp,
   User,
   WalletCards,
-  Zap,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { Button, Input } from './ui'
@@ -41,8 +40,7 @@ const MODES = {
   register: {
     eyebrow: 'Uma nova forma de cuidar do dinheiro',
     title: 'Comece simples. Evolua com inteligência.',
-    description:
-      'Crie sua conta e experimente a experiência Premium por 7 dias, sem cadastrar cartão.',
+    description: 'Crie sua conta e comece a registrar. É gratuito.',
     action: 'Criar minha conta',
   },
   forgot: {
@@ -418,7 +416,7 @@ export default function Login({ initialMode = 'login' }) {
         await loginEmail(email, form.password)
       } else if (mode === 'register') {
         await register(email, form.password, form.name.trim())
-        setSuccessMsg('Conta criada. Seus 7 dias de experiência Premium já começaram.')
+        setSuccessMsg('Conta criada.')
         setMode('login')
       } else {
         await forgotPassword(email)
@@ -583,29 +581,6 @@ export default function Login({ initialMode = 'login' }) {
                     {content.description}
                   </p>
                 </div>
-
-                {mode === 'register' && (
-                  <div className="mt-5 overflow-hidden rounded-2xl border border-[--brand-200] bg-[--brand-50]">
-                    <div className="flex items-start gap-3 p-3.5">
-                      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[--brand-600] text-[--on-primary] shadow-sm">
-                        <Zap size={15} />
-                      </div>
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs font-black text-[--brand-700]">
-                            Premium por 7 dias
-                          </p>
-                          <span className="rounded-full bg-white/70 px-2 py-0.5 text-xs font-black uppercase tracking-wide text-[--brand-700]">
-                            sem cartão
-                          </span>
-                        </div>
-                        <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">
-                          Teste faturas dos cartões e relatórios completos.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
 
                 <div aria-live="polite">
                   {successMsg && (

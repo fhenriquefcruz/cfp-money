@@ -12,7 +12,6 @@ import {
   WalletCards,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { usePlan } from '../contexts/PlanContext'
 import {
   canEnableEmailNotifications,
   DEFAULT_EMAIL_NOTIFICATION_SETTINGS,
@@ -24,9 +23,8 @@ import {
   requestEmailNotificationTest,
   saveEmailNotificationSettings,
 } from '../services/notificationService'
-import PremiumGate from './PremiumGate'
 import SummarySection from './SummarySection'
-import { Button, Card } from './ui'
+import { Button } from './ui'
 
 const WEEKDAYS = [
   [1, 'Segunda-feira'],
@@ -66,7 +64,7 @@ function CheckboxRow({ checked, disabled, label, helper, onChange }) {
   )
 }
 
-function EmailNotificationsContent() {
+export default function EmailNotificationsCard() {
   const { user } = useAuth()
   const [settings, setSettings] = useState(DEFAULT_EMAIL_NOTIFICATION_SETTINGS)
   const [loading, setLoading] = useState(true)
@@ -231,7 +229,7 @@ function EmailNotificationsContent() {
               checked={settings.enabled}
               disabled={!verified}
               label="Ativar relatórios e alertas"
-              helper="O envio é suspenso automaticamente quando o Premium ou o período de avaliação termina."
+              helper="Você pode desativar quando quiser."
               onChange={(event) => update('enabled', event.target.checked)}
             />
 
@@ -422,36 +420,4 @@ function EmailNotificationsContent() {
       </div>
     </SummarySection>
   )
-}
-
-export default function EmailNotificationsCard() {
-  const { status, isLoading } = usePlan()
-
-  if (isLoading) {
-    return (
-      <Card>
-        <div className="flex min-h-24 items-center justify-center">
-          <RefreshCw size={20} className="animate-spin text-[--brand-600]" />
-        </div>
-      </Card>
-    )
-  }
-
-  if (!status.isPremium) {
-    return (
-      <PremiumGate
-        variant="card"
-        feature="Relatórios e alertas por e-mail"
-        description="Receba resumos semanais, quinzenais ou mensais e avisos inteligentes sobre orçamento e metas."
-        benefits={[
-          'Relatórios automáticos por e-mail',
-          'Alertas em 70%, 90% e 100%',
-          'Avisos de metas e prazos',
-          'Preferências preservadas',
-        ]}
-      />
-    )
-  }
-
-  return <EmailNotificationsContent />
 }

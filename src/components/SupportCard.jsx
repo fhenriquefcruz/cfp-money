@@ -100,7 +100,7 @@ export default function SupportCard() {
             value={subject}
             maxLength={120}
             onChange={(event) => setSubject(event.target.value)}
-            placeholder="Ex.: cobrança, acesso ou privacidade"
+            placeholder="Ex.: acesso, lançamentos ou privacidade"
           />
 
           <label className="block">

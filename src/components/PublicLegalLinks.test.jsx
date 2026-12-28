@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import PublicLegalLinks from './PublicLegalLinks'
 
-vi.mock('../content/commercial', () => ({
+vi.mock('../content/support', () => ({
   SUPPORT_POLICY: {
     contactEmail: 'suporte@example.com',
     responseTarget: 'até 2 dias úteis',
