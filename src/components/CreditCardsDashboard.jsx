@@ -79,16 +79,20 @@ function LimitUsage({ invoice, installments }) {
 }
 
 function InvoiceBlock({ block, today, startOpen, onManage }) {
-  const { invoice, installments, remaining, total, dueDate } = block
+  const { invoice, installments, remaining, total, late, dueDate } = block
   const name = invoice ? cardLabel(invoice.card) : 'Outros cartões'
   const hasInvoice = Boolean(invoice && (invoice.itemCount > 0 || invoice.events.length > 0))
   const status = hasInvoice ? STATUS[invoice.status] : ''
-  const late = Boolean(dueDate) && dueDate < today
   const canPay = Boolean(invoice && invoice.lifecycle.remainingAmount > 0)
 
   let summary = total > 0 ? 'Tudo pago' : 'Nada para pagar'
   if (remaining > 0) {
-    summary = `${formatCurrency(remaining)} · ${late ? 'venceu' : 'vence'} ${formatDate(dueDate)}`
+    let when = `vence ${formatDate(dueDate)}`
+    if (late > 0) {
+      when =
+        late < remaining ? `${formatCurrency(late)} em atraso` : `venceu ${formatDate(dueDate)}`
+    } else if (dueDate < today) when = 'confira se já pagou'
+    summary = `${formatCurrency(remaining)} · ${when}`
   }
 
   return (
@@ -97,28 +101,35 @@ function InvoiceBlock({ block, today, startOpen, onManage }) {
       icon={CreditCard}
       title={status ? `${name} · ${status}` : name}
       summary={summary}
-      tone={late ? 'danger' : undefined}
+      tone={late > 0 ? 'danger' : undefined}
       startOpen={startOpen}
       action={
         canPay && (
-          <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
-            Registrar pagamento<span className="sr-only"> de {name}</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
+              Registrar pagamento<span className="sr-only"> de {name}</span>
+            </Button>
+            {installments.remaining > 0 && (
+              <p className="text-xs text-[--text-secondary]">
+                Fatura {formatCurrency(invoice.lifecycle.remainingAmount)} · compras com data
+                própria {formatCurrency(installments.remaining)}
+              </p>
+            )}
+          </div>
         )
       }
     >
       <div className="space-y-4">
         {invoice && (
           <dl className="space-y-1.5 text-xs">
-            {canPay && installments.remaining > 0 && (
-              <Fact label="Falta pagar da fatura">
-                {formatCurrency(invoice.lifecycle.remainingAmount)}
-              </Fact>
+            {hasInvoice && (
+              <>
+                <Fact label="Total da fatura">{formatCurrency(invoice.total)}</Fact>
+                <Fact label="Já pago">{formatCurrency(invoice.lifecycle.paidAmount)}</Fact>
+                <Fact label="Fecha">{formatDate(invoice.dates.closingDate)}</Fact>
+                <Fact label="Vence">{formatDate(invoice.dates.dueDate)}</Fact>
+              </>
             )}
-            <Fact label="Total da fatura">{formatCurrency(invoice.total)}</Fact>
-            <Fact label="Já pago">{formatCurrency(invoice.lifecycle.paidAmount)}</Fact>
-            <Fact label="Fecha">{formatDate(invoice.dates.closingDate)}</Fact>
-            <Fact label="Vence">{formatDate(invoice.dates.dueDate)}</Fact>
             {invoice.futureCommitmentTotal > 0 && (
               <Fact label="Depois deste mês">{formatCurrency(invoice.futureCommitmentTotal)}</Fact>
             )}
@@ -141,7 +152,7 @@ function InvoiceBlock({ block, today, startOpen, onManage }) {
         )}
 
         {(installments.items.length > 0 || installments.futureCount > 0) && (
-          <CardInstallmentsSection summary={installments} cardName={name} />
+          <CardInstallmentsSection summary={installments} cardName={name} isOther={!invoice} />
         )}
 
         {invoice?.card.historicalOnly && (
@@ -223,17 +234,29 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
     () => summarizeCardInstallments(transactions, selectedMonth),
     [transactions, selectedMonth],
   )
+  const today = localTodayIso()
   const blocks = useMemo(
-    () => buildInvoiceBlocks({ invoices: center.invoices, transactions, month: selectedMonth }),
-    [center.invoices, transactions, selectedMonth],
+    () =>
+      buildInvoiceBlocks({ invoices: center.invoices, transactions, month: selectedMonth, today }),
+    [center.invoices, transactions, selectedMonth, today],
   )
 
-  const today = localTodayIso()
   const remaining = center.selectedRemainingTotal + installments.remaining
   const total = center.selectedTotal + installments.total
   const paid = center.selectedPaidTotal + installments.paid
   const [next] = blocks
-  const nextLate = Boolean(next?.dueDate) && next.dueDate < today
+  const lateBlocks = blocks.filter((block) => block.late > 0)
+  const lateTotal = lateBlocks.reduce((sum, block) => sum + block.late, 0)
+  const nextName = next?.invoice?.card.name || 'outros cartões'
+  const lateName = lateBlocks[0]?.invoice?.card.name || 'outros cartões'
+  let deadline = next?.dueDate && `Próximo vencimento: ${formatDate(next.dueDate)}, ${nextName}`
+  if (next?.dueDate < today)
+    deadline = `Confira se já pagou: ${formatDate(next.dueDate)}, ${nextName}`
+  if (lateBlocks.length === 1) {
+    deadline = `${formatCurrency(lateTotal)} em atraso, ${lateName}`
+  } else if (lateBlocks.length > 1) {
+    deadline = `${formatCurrency(lateTotal)} em atraso em ${lateBlocks.length} cartões`
+  }
 
   const futureTotal = center.futureCommitmentTotal + installments.futureTotal
   const futureCount = center.futureCommitmentCount + installments.futureCount
@@ -334,15 +357,14 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
             <p className="mt-0.5 text-2xl font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
               {formatCurrency(remaining)}
             </p>
-            {next?.dueDate && (
+            {deadline && (
               <p
-                className={`mt-1 text-xs font-semibold ${nextLate ? 'text-[--danger-text]' : 'text-[--text-secondary]'}`}
+                className={`mt-1 text-xs font-semibold [overflow-wrap:anywhere] ${lateTotal > 0 ? 'text-[--danger-text]' : 'text-[--text-secondary]'}`}
               >
-                {nextLate ? 'Venceu em' : 'Próximo vencimento:'} {formatDate(next.dueDate)},{' '}
-                {next.invoice?.card.name || 'outros cartões'}
+                {deadline}
               </p>
             )}
-            {total > 0 && (
+            {(total > 0 || paid > 0) && (
               <p className="mt-1 text-xs text-[--text-tertiary]">
                 Total {formatCurrency(total)} · Já pago {formatCurrency(paid)}
               </p>
@@ -372,7 +394,7 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
             {blocks.length === 0 && (
               <Card>
                 <p className="text-sm font-black text-[--text-primary]">
-                  Nenhuma compra no cartão ainda
+                  Nenhuma compra no cartão em {center.selectedMonthLabel.toLowerCase()}
                 </p>
                 <p className="mt-1 text-xs text-[--text-tertiary]">
                   Ao lançar uma despesa, escolha Cartão de crédito e o dia em que vai pagar.
@@ -383,12 +405,7 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
               const requested = !manageCards && block.id === initialCardId
               return (
                 <div key={block.id} ref={requested ? requestedRef : undefined} className="min-w-0">
-                  <InvoiceBlock
-                    block={block}
-                    today={today}
-                    startOpen={requested}
-                    onManage={setManagingCardId}
-                  />
+                  <InvoiceBlock block={block} startOpen={requested} onManage={setManagingCardId} />
                 </div>
               )
             })}

@@ -23,7 +23,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
   await expectNoHorizontalOverflow(page)
 
   await page.getByRole('button', { name: 'Faturas', exact: true }).click()
-  await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible({
+  await expect(page.getByText(/Veja quanto falta pagar em cada cartão/)).toBeVisible({
     visible: wide,
   })
   await expect(page.locator('.credit-cards-summary-grid')).toBeVisible()

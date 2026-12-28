@@ -80,6 +80,18 @@ test('os detalhes de uma compra abrem o cartão e o mês da fatura correta', asy
   await expect(page.getByText('Compras do mercado', { exact: true })).toBeVisible()
 })
 
+test('trocar o mês pelo endereço atualiza a fatura já aberta', async ({ page }) => {
+  await prepareE2EPage(page, '/transactions?view=cards')
+  const summary = page.locator('.credit-cards-summary-grid')
+  await expect(summary).toContainText('904,63')
+
+  await page.evaluate(() => {
+    window.location.hash = '#/transactions?view=cards&month=2020-01'
+  })
+  await expect(summary).toContainText('0,00')
+  await expect(page.getByText('Nada para pagar')).toBeVisible()
+})
+
 test('o antigo endereço de Cartões abre Faturas em Transações', async ({ page }) => {
   await prepareE2EPage(page, '/cards')
   await expect(page).toHaveURL(/#\/transactions\?view=cards$/)

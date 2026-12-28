@@ -13,7 +13,7 @@ const STATUS_CLASS = {
 const PENDING_CLASS = ['A pagar', 'bg-[--warning-bg] text-[--warning-text]']
 
 // Parcelas da etapa 1.4: despesas com data própria, pagas uma a uma.
-export default function CardInstallmentsSection({ summary, cardName }) {
+export default function CardInstallmentsSection({ summary, cardName, isOther }) {
   const { setTransactionPaymentStatus } = useTransactions()
   const [updatingId, setUpdatingId] = useState(null)
 
@@ -62,7 +62,8 @@ export default function CardInstallmentsSection({ summary, cardName }) {
                     {position}
                   </p>
                   <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                    {item.cardName || 'Cartão'} · pagamento em {formatDate(item.dueDate)}
+                    {isOther ? `${item.cardName || 'Cartão'} · pagamento` : 'Pagamento'} em{' '}
+                    {formatDate(item.dueDate)}
                   </p>
                 </div>
                 <div className="ml-auto flex items-center gap-3">

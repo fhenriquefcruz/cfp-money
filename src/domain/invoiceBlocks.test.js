@@ -14,12 +14,14 @@ const direct = (id, cardId, amount, dueDate, extra = {}) => ({
   cardId,
   amount,
   dueDate,
+  paymentStatus: 'pending',
   ...extra,
 })
 
 test('soma fatura e parcelas de cada cartão e ordena pelo próximo vencimento', () => {
   const blocks = buildInvoiceBlocks({
     month: '2026-12',
+    today: '2026-12-10',
     invoices: [
       invoice('pago', 0, '2026-12-01', 80),
       invoice('depois', 100, '2026-12-20'),
@@ -37,9 +39,21 @@ test('soma fatura e parcelas de cada cartão e ordena pelo próximo vencimento',
     remaining: 70.3,
     paid: 30,
     total: 100.3,
+    late: 20.2,
     dueDate: '2026-12-05',
   })
-  expect(blocks[2]).toMatchObject({ remaining: 0, paid: 80, dueDate: '' })
+  expect(blocks[1].late).toBe(0)
+  expect(blocks[2]).toMatchObject({ remaining: 0, late: 0, paid: 80, dueDate: '' })
+})
+
+test('compra sem informação de pagamento fica a confirmar, não em atraso', () => {
+  const [block] = buildInvoiceBlocks({
+    month: '2026-12',
+    today: '2026-12-10',
+    transactions: [direct('a', '', 40, '2026-12-05', { paymentStatus: 'unknown' })],
+  })
+
+  expect(block).toMatchObject({ remaining: 40, late: 0, dueDate: '2026-12-05' })
 })
 
 test('compra em cartão sem cadastro não some do mês', () => {

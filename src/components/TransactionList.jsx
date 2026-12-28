@@ -696,6 +696,7 @@ export default function TransactionList() {
           }
         >
           <CreditCardsDashboard
+            key={searchParams.toString()}
             initialMonth={searchParams.get('month')}
             initialCardId={searchParams.get('card')}
             manageCards={searchParams.get('manage') === 'cards'}

@@ -33,7 +33,7 @@ export function TransactionPageHeader({ invoiceView, onNew, children }) {
         <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
         <p className="hidden text-sm text-[--text-tertiary] sm:block">
           {invoiceView
-            ? 'A fatura soma só as parcelas do período.'
+            ? 'Veja quanto falta pagar em cada cartão.'
             : 'Compras no cartão entram no mês em que você paga.'}
         </p>
       </div>

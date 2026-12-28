@@ -61,7 +61,9 @@ export default function SummarySection({
             <Icon size={18} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-[--text-tertiary]">{title}</span>{' '}
+            <span className="block text-xs font-semibold text-[--text-tertiary] [overflow-wrap:anywhere]">
+              {title}
+            </span>{' '}
             <span
               className={clsx(
                 'block text-sm font-black tabular-nums [overflow-wrap:anywhere]',
