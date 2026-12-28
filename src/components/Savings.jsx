@@ -1,7 +1,17 @@
 import React, { useMemo, useState } from 'react'
-import { ArrowDownRight, ArrowUpRight, Trash2, Target, PiggyBank } from 'lucide-react'
+import {
+  ArrowDownRight,
+  ArrowLeftRight,
+  ArrowUpRight,
+  Landmark,
+  LineChart,
+  Trash2,
+  Target,
+  PiggyBank,
+} from 'lucide-react'
 import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { useGoals, useTransactions } from '../contexts/AppContext'
+import SummarySection from './SummarySection'
 import { Button, Card, EmptyState, Modal } from './ui'
 import TransactionForm from './TransactionForm'
 import PageHeader from './PageHeader'
@@ -102,7 +112,6 @@ export default function Savings() {
       <PageHeader
         className="flex-col sm:flex-row"
         title="Reservas"
-        subtitle="Acompanhe o dinheiro guardado e vincule aportes às suas metas."
         actions={
           <>
             <Button
@@ -154,202 +163,90 @@ export default function Savings() {
         </Card>
       )}
 
-      <section className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-2 xl:grid-cols-4">
-        {[
-          ['Total reservado', overview.totalBalance, 'Saldo atual de todas as reservas.'],
-          ['Poupado no mês', overview.periodNet, 'Aportes menos retiradas no mês atual.'],
-          ['Aportes no mês', overview.periodDeposits, 'Valores guardados no mês atual.'],
-          ['Retiradas no mês', overview.periodWithdrawals, 'Valores retirados no mês atual.'],
-        ].map(([label, value, helper]) => (
-          <Card key={label} variant={label === 'Total reservado' ? 'elevated' : 'default'}>
-            <p className="text-xs font-semibold text-[--text-tertiary]">{label}</p>
-            <p className="mt-2 text-xl font-black tabular-nums text-[--text-primary] sm:text-2xl">
-              {formatCurrency(value)}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">{helper}</p>
-          </Card>
-        ))}
-      </section>
-
-      <section className="grid min-w-0 grid-cols-1 items-start gap-5 xl:grid-cols-2">
-        <Card variant="elevated">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-black text-[--text-primary]">
-                Evolução do patrimônio reservado
-              </h2>
-            </div>
-            <p
-              className={`text-sm font-black tabular-nums ${patrimonyChange >= 0 ? 'text-[--success-text]' : 'text-[--danger-text]'}`}
-            >
-              {patrimonyChange >= 0 ? '+' : '−'}
-              {formatCurrency(Math.abs(patrimonyChange))}
-            </p>
-          </div>
-          {historyMax > 0 ? (
-            <div className="mt-4 grid grid-cols-6 gap-2">
-              {balanceHistory.map((point) => (
-                <div key={point.monthKey} className="text-center">
-                  <div className="flex h-20 items-end rounded-lg bg-[--bg-subtle]">
-                    <div
-                      className="w-full rounded-lg bg-[--brand-500]"
-                      style={{ height: `${Math.max(6, (point.balance / historyMax) * 100)}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-[--text-tertiary]">{point.label}</span>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-xs text-[--text-tertiary]">
-              Os primeiros aportes formarão esta evolução.
-            </p>
-          )}
-          <p className="mt-3 text-xs text-[--text-tertiary]">
-            Ritmo de poupança do mês:{' '}
-            {savingsRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
-          </p>
-        </Card>
-
-        <Card>
-          <h2 className="text-base font-black text-[--text-primary]">Patrimônio por instituição</h2>
-          {institutionOverview.length === 0 ? (
-            <p className="py-8 text-sm text-[--text-tertiary]">Nenhuma instituição informada.</p>
-          ) : (
-            <div className="mt-4 divide-y divide-[--border-subtle]">
-              {institutionOverview.slice(0, 5).map((institution) => (
-                <div
-                  key={institution.institution}
-                  className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
-                >
-                  <span className="truncate text-xs font-bold text-[--text-primary]">
-                    {institution.institution}
-                  </span>
-                  <span className="flex-shrink-0 text-xs font-black tabular-nums text-[--text-primary]">
-                    {formatCurrency(institution.balance)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      </section>
+      <Card variant="elevated">
+        <p className="text-xs font-semibold text-[--text-tertiary]">Total guardado</p>
+        <p className="mt-0.5 text-3xl font-black tabular-nums text-[--text-primary]">
+          {formatCurrency(overview.totalBalance)}
+        </p>
+        <p className="mt-1 text-xs text-[--text-secondary]">
+          Neste mês entrou {formatCurrency(overview.periodDeposits)} e saiu{' '}
+          {formatCurrency(overview.periodWithdrawals)}.
+        </p>
+      </Card>
 
       <Card>
-        <h2 className="text-base font-black text-[--text-primary]">Projeção das metas</h2>
-        <p className="mt-1 text-xs text-[--text-tertiary]">
-          Estimativa pelo ritmo líquido dos últimos 3 meses.
-        </p>
-        {activeGoalProjections.length === 0 ? (
-          <p className="mt-4 text-xs text-[--text-tertiary]">
-            {goals.length
-              ? 'Todas as metas estão concluídas.'
-              : 'Vincule aportes a metas para gerar projeções.'}
-          </p>
+        <h2 className="mb-3 text-sm font-bold text-[--text-primary]">Onde está o dinheiro</h2>
+        {overview.destinations.length === 0 ? (
+          <EmptyState
+            icon={<PiggyBank size={28} aria-hidden="true" />}
+            title="Nenhuma reserva registrada"
+            description="Guarde seu primeiro valor e informe onde esse dinheiro ficará."
+            action={
+              <Button onClick={() => openMovement('deposit')} size="sm">
+                Guardar dinheiro
+              </Button>
+            }
+          />
         ) : (
-          <div className="mt-4 divide-y divide-[--border-subtle]">
-            {activeGoalProjections.map((projection) => (
-              <div
-                key={projection.goalId}
-                className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <span className="truncate text-xs font-bold text-[--text-primary]">
-                  <Target
-                    size={14}
-                    className="mr-1 inline-block align-text-bottom text-[--text-brand]"
-                    aria-hidden="true"
-                  />
-                  {projection.name}
-                </span>
-                <span className="text-xs text-[--text-tertiary] sm:text-right">
-                  {projection.monthlyPace > 0
-                    ? `${formatCurrency(projection.monthlyPace)}/mês · ~${projection.projectedMonths} meses`
-                    : 'Sem ritmo recente'}
-                </span>
-              </div>
-            ))}
+          <div className="space-y-3">
+            {overview.destinations.map((destination) => {
+              return (
+                <article
+                  key={destination.label}
+                  className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-4"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-black text-[--text-primary]">
+                        {destination.destination}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-[--text-tertiary]">
+                        {destination.institution || 'Instituição não informada'}
+                      </p>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-lg font-black tabular-nums text-[--text-primary]">
+                        {formatCurrency(destination.balance)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Retirar de ${destination.destination}`}
+                      onClick={() => openMovement('withdrawal', destination)}
+                    >
+                      Retirar
+                    </Button>
+                    <Button
+                      size="sm"
+                      aria-label={`Guardar em ${destination.destination}`}
+                      onClick={() => openMovement('deposit', destination)}
+                    >
+                      Guardar
+                    </Button>
+                  </div>
+                </article>
+              )
+            })}
           </div>
         )}
       </Card>
 
-      <section className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-        <Card>
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-base font-black text-[--text-primary]">Onde estou poupando</h2>
-              <p className="mt-1 text-xs text-[--text-tertiary]">
-                Distribuição atual por reserva e instituição.
-              </p>
-            </div>
-          </div>
-
-          {overview.destinations.length === 0 ? (
-            <EmptyState
-              icon={<PiggyBank size={28} aria-hidden="true" />}
-              title="Nenhuma reserva registrada"
-              description="Guarde seu primeiro valor e informe onde esse dinheiro ficará."
-              action={
-                <Button onClick={() => openMovement('deposit')} size="sm">
-                  Guardar dinheiro
-                </Button>
-              }
-            />
-          ) : (
-            <div className="space-y-3">
-              {overview.destinations.map((destination) => {
-                return (
-                  <article
-                    key={destination.label}
-                    className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-4"
-                  >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-black text-[--text-primary]">
-                          {destination.destination}
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-[--text-tertiary]">
-                          {destination.institution || 'Instituição não informada'}
-                        </p>
-                      </div>
-                      <div className="text-left sm:text-right">
-                        <p className="text-lg font-black tabular-nums text-[--text-primary]">
-                          {formatCurrency(destination.balance)}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-3 grid grid-cols-2 gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Retirar de ${destination.destination}`}
-                        onClick={() => openMovement('withdrawal', destination)}
-                      >
-                        Retirar
-                      </Button>
-                      <Button
-                        size="sm"
-                        aria-label={`Guardar em ${destination.destination}`}
-                        onClick={() => openMovement('deposit', destination)}
-                      >
-                        Guardar
-                      </Button>
-                    </div>
-                  </article>
-                )
-              })}
-            </div>
-          )}
-        </Card>
-
-        <Card>
-          <div className="mb-4">
-            <h2 className="text-base font-black text-[--text-primary]">Movimentos recentes</h2>
-            <p className="mt-0.5 text-xs text-[--text-tertiary]">
-              Histórico de aportes e retiradas das reservas.
-            </p>
-          </div>
-
+      <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+        <SummarySection
+          id="reservas-movimentos"
+          icon={ArrowLeftRight}
+          title="Movimentos recentes"
+          summary={
+            movements.length === 0
+              ? 'Nenhum movimento'
+              : `${movements.length} ${movements.length === 1 ? 'movimento' : 'movimentos'}`
+          }
+          help={movements.length > 12 ? 'Mostrando os 12 mais recentes.' : undefined}
+        >
           {movements.length === 0 ? (
             <p className="py-10 text-center text-sm text-[--text-tertiary]">
               Nenhum movimento de poupança registrado.
@@ -425,8 +322,119 @@ export default function Savings() {
               })}
             </div>
           )}
-        </Card>
-      </section>
+        </SummarySection>
+
+        <SummarySection
+          id="reservas-evolucao"
+          icon={LineChart}
+          title="Evolução em 6 meses"
+          summary={`${patrimonyChange >= 0 ? '+' : '−'}${formatCurrency(Math.abs(patrimonyChange))}`}
+        >
+          {historyMax > 0 ? (
+            <div className="mt-4 grid grid-cols-6 gap-2">
+              {balanceHistory.map((point) => (
+                <div key={point.monthKey} className="text-center">
+                  <div className="flex h-20 items-end rounded-lg bg-[--bg-subtle]">
+                    <div
+                      className="w-full rounded-lg bg-[--brand-500]"
+                      style={{ height: `${Math.max(6, (point.balance / historyMax) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="text-xs text-[--text-tertiary]">{point.label}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="mt-4 text-xs text-[--text-tertiary]">
+              Os primeiros aportes formarão esta evolução.
+            </p>
+          )}
+          <p className="mt-3 text-xs text-[--text-tertiary]">
+            Ritmo de poupança do mês:{' '}
+            {savingsRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%
+          </p>
+        </SummarySection>
+
+        <SummarySection
+          id="reservas-instituicoes"
+          icon={Landmark}
+          title="Por instituição"
+          summary={
+            institutionOverview.length === 0
+              ? 'Nenhuma informada'
+              : institutionOverview.length === 1
+                ? institutionOverview[0].institution
+                : `${institutionOverview.length} instituições`
+          }
+        >
+          {institutionOverview.length === 0 ? (
+            <p className="py-8 text-sm text-[--text-tertiary]">Nenhuma instituição informada.</p>
+          ) : (
+            <div className="mt-4 divide-y divide-[--border-subtle]">
+              {institutionOverview.slice(0, 5).map((institution) => (
+                <div
+                  key={institution.institution}
+                  className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+                >
+                  <span className="truncate text-xs font-bold text-[--text-primary]">
+                    {institution.institution}
+                  </span>
+                  <span className="flex-shrink-0 text-xs font-black tabular-nums text-[--text-primary]">
+                    {formatCurrency(institution.balance)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </SummarySection>
+
+        <SummarySection
+          id="reservas-projecao"
+          icon={Target}
+          title="Quando chego nas metas"
+          summary={
+            activeGoalProjections.length === 0
+              ? 'Sem previsão ainda'
+              : activeGoalProjections.length > 1
+                ? `${activeGoalProjections.length} metas em andamento`
+                : activeGoalProjections[0].monthlyPace > 0
+                  ? `Em cerca de ${activeGoalProjections[0].projectedMonths} meses`
+                  : 'Sem ritmo recente'
+          }
+          help="Estimativa pelo que você guardou nos últimos 3 meses."
+        >
+          {activeGoalProjections.length === 0 ? (
+            <p className="mt-4 text-xs text-[--text-tertiary]">
+              {goals.length
+                ? 'Todas as metas estão concluídas.'
+                : 'Vincule aportes a metas para gerar projeções.'}
+            </p>
+          ) : (
+            <div className="mt-4 divide-y divide-[--border-subtle]">
+              {activeGoalProjections.map((projection) => (
+                <div
+                  key={projection.goalId}
+                  className="flex flex-col gap-1 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <span className="truncate text-xs font-bold text-[--text-primary]">
+                    <Target
+                      size={14}
+                      className="mr-1 inline-block align-text-bottom text-[--text-brand]"
+                      aria-hidden="true"
+                    />
+                    {projection.name}
+                  </span>
+                  <span className="text-xs text-[--text-tertiary] sm:text-right">
+                    {projection.monthlyPace > 0
+                      ? `${formatCurrency(projection.monthlyPace)}/mês · ~${projection.projectedMonths} meses`
+                      : 'Sem ritmo recente'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </SummarySection>
+      </div>
 
       {movementPreset && (
         <TransactionForm

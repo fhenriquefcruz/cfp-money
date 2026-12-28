@@ -1,80 +1,60 @@
 import React from 'react'
-import { ArrowLeftRight, PiggyBank, TrendingDown, TrendingUp } from 'lucide-react'
+import { PieChart } from 'lucide-react'
 import { formatCurrency } from '../utils'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
+import SummarySection from './SummarySection'
 
 export function TransactionSummary({ summary }) {
   const items = [
-    ['Receitas', summary.income, 'var(--success-text)', TrendingUp],
-    ['Despesas', summary.expenses, 'var(--danger-text)', TrendingDown],
+    ['Receitas', summary.income, 'text-[--success-text]'],
+    ['Despesas', summary.expenses, 'text-[--danger-text]'],
     [
       'Resultado',
       summary.balance,
-      summary.balance >= 0 ? 'var(--text-brand)' : 'var(--danger-text)',
-      ArrowLeftRight,
+      summary.balance >= 0 ? 'text-[--text-primary]' : 'text-[--danger-text]',
     ],
-    ['Poupado no período', summary.savings, 'var(--text-brand)', PiggyBank],
+    ['Guardado', summary.savings, 'text-[--text-brand]'],
   ]
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-      {items.map(([label, value, color, Icon]) => (
-        <div
-          key={label}
-          className="aurora-card operational-summary-card flex min-w-0 items-center gap-2 rounded-2xl p-3"
-        >
-          <div
-            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-xl"
-            style={{ background: `color-mix(in srgb, ${color} 12%, transparent)`, color }}
-          >
-            <Icon size={13} />
-          </div>
-          <div className="min-w-0">
-            <p className="mb-0.5 text-xs leading-none text-[--text-tertiary]">{label}</p>
-            <p
-              className="break-words text-xs font-black tabular-nums [overflow-wrap:anywhere] min-[390px]:text-sm"
-              style={{ color }}
-            >
-              {formatCurrency(value)}
-            </p>
-          </div>
+    <dl className="aurora-card grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl px-4 py-3 sm:grid-cols-4">
+      {items.map(([label, value, color]) => (
+        <div key={label} className="min-w-0">
+          <dt className="text-xs text-[--text-tertiary]">{label}</dt>
+          <dd className={`text-sm font-black tabular-nums [overflow-wrap:anywhere] ${color}`}>
+            {formatCurrency(value)}
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }
 
 export function SpendingByCategory({ items, selectedCategoryId, onSelect }) {
+  const [leader] = items
   return (
-    <section
-      aria-label="Composição dos gastos filtrados"
-      className="aurora-card category-composition-panel rounded-3xl p-4 sm:p-5"
-    >
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-black uppercase tracking-wider text-[--text-brand]">
-            Leitura do período
-          </p>
-          <h2 className="mt-1 text-base font-black text-[--text-primary]">Onde estão os gastos</h2>
-          <p className="mt-1 text-xs text-[--text-tertiary]">
-            Atualizado pelos filtros selecionados. Selecione uma categoria para ver seus
-            lançamentos.
-          </p>
-        </div>
+    <section aria-label="Composição dos gastos filtrados">
+      <SummarySection
+        id="transacoes-gastos"
+        icon={PieChart}
+        title="Onde estão os gastos"
+        summary={`${leader.categoryName}, ${Math.round(leader.sharePercent)}% dos gastos`}
+        help="Toque em uma categoria para ver só os lançamentos dela."
+      >
         {selectedCategoryId !== 'all' && (
           <button
             type="button"
             onClick={() => onSelect('all')}
-            className="min-h-9 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
+            className="mb-3 min-h-11 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
           >
             Todas as categorias
           </button>
         )}
-      </div>
-      <CategoryCompositionVisual
-        items={items}
-        selectedCategoryId={selectedCategoryId}
-        onSelect={onSelect}
-      />
+        <CategoryCompositionVisual
+          items={items}
+          selectedCategoryId={selectedCategoryId}
+          onSelect={onSelect}
+        />
+      </SummarySection>
     </section>
   )
 }

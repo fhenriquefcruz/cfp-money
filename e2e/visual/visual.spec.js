@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage } from '../support.js'
+import { openSection, prepareE2EPage } from '../support.js'
 
 const FIXED_TIME = new Date('2026-09-15T12:00:00-04:00')
 
@@ -113,10 +113,8 @@ for (const [name, route, selector] of ROUTES) {
 
     if (name === 'dashboard') {
       // No celular as seções começam fechadas; abre as duas para conferir os gráficos.
-      for (const name of [/^Para onde foi o dinheiro/, /^Evolução dos meses/]) {
-        const section = page.getByRole('button', { name })
-        if ((await section.getAttribute('aria-expanded')) === 'false') await section.click()
-      }
+      await openSection(page, /^Para onde foi o dinheiro/)
+      await openSection(page, /^Evolução dos meses/)
       await expectDashboardPremiumVisualization(page)
 
       const chartGrid = page.locator('.aurora-card:has(> div .dashboard-finance-chart)')

@@ -1,5 +1,5 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import Budgets from './Budgets'
@@ -64,10 +64,14 @@ describe('Budgets auditability', () => {
   it('distingue gasto orçado, gasto sem limite e excedente', () => {
     renderBudgets()
 
-    expect(screen.getByText('Gasto orçado')).toBeInTheDocument()
-    expect(screen.getAllByText('Sem orçamento definido').length).toBeGreaterThan(0)
-    expect(screen.getByText('Estouro total')).toBeInTheDocument()
-    expect(screen.getByText(/Total no mês/i)).toBeInTheDocument()
+    expect(screen.getByText('Gasto nos limites')).toBeInTheDocument()
+    expect(screen.getByText(/Total do mês .* sem limite definido/)).toBeInTheDocument()
+    expect(screen.getByText(/Passou do limite em/)).toBeInTheDocument()
+    expect(screen.getByText('Passou')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: /Combustível|uso do limite/i })).toHaveAttribute(
+      'aria-valuenow',
+      '100',
+    )
   })
 
   it('permite abrir os lançamentos que compõem cada categoria', () => {
@@ -90,10 +94,8 @@ describe('Budgets auditability', () => {
     renderBudgets()
 
     expect(screen.queryByRole('button', { name: /Copiar/i })).not.toBeInTheDocument()
-    expect(screen.getByText(/vigente desde 09\/2026/i)).toBeInTheDocument()
-    expect(
-      screen.getByText(/continuam automaticamente até uma nova alteração/i),
-    ).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Definir limite' }))
+    expect(screen.getByText(/continua nos meses seguintes até você/i)).toBeInTheDocument()
   })
 
   it('avisa quando uma classificação suspeita pode distorcer o orçamento', () => {

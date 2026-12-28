@@ -37,6 +37,7 @@ import { buildMoneyTransactionDraft } from '../domain/moneyTransactionDraft'
 import { buildMoneyCreditDraft } from '../domain/moneyCreditDraft'
 import { buildCardInstallments } from '../domain/cardInstallments'
 import { formatCurrency } from '../utils'
+import SummarySection from './SummarySection'
 import { Card, Button, Modal } from './ui'
 import MoneySettingsCard from './MoneySettingsCard'
 import PremiumGate from './PremiumGate'
@@ -538,45 +539,29 @@ function MoneyContent() {
         <aside className="order-2 grid min-w-0 gap-4 lg:order-1 lg:max-h-[620px] lg:overflow-y-auto lg:pr-1">
           <MoneyPrioritiesCard report={priorityReport} />
 
-          <Card className="overflow-hidden shadow-sm" padding={false}>
-            <div className="border-b border-[--border-subtle] bg-[--brand-50] p-4">
-              <div className="flex items-center gap-2">
-                <Info size={16} className="text-[--brand-600]" />
-                <h2 className="text-sm font-black text-[--text-primary]">Como funciona</h2>
-              </div>
-            </div>
-            <div className="space-y-3 p-4">
-              <p className="text-xs leading-relaxed text-[--text-secondary]">
-                Escreva como falaria normalmente. Consultas não mudam nada. Um lançamento só é salvo
-                depois que você confere e confirma, e ainda dá para desfazer.
-              </p>
-            </div>
-          </Card>
-
-          <Card className="h-full overflow-hidden shadow-sm" padding={false}>
-            <div className="border-b border-[--border-subtle] p-4">
-              <h2 className="text-sm font-black text-[--text-primary]">O que o Money faz</h2>
-              <p className="mt-1 text-xs text-[--text-tertiary]">Recursos disponíveis nesta fase</p>
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-1">
+          <SummarySection
+            id="money-ajuda"
+            icon={Info}
+            title="Como funciona"
+            summary="Você escreve, confere e confirma"
+            help="Consultas não mudam nada. Um lançamento só é salvo depois que você confirma, e ainda dá para desfazer."
+          >
+            <ul className="space-y-3">
               {MONEY_CAPABILITIES.map(({ icon: Icon, title, description }) => (
-                <div
-                  key={title}
-                  className="flex items-start gap-3 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3"
-                >
-                  <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[--brand-100] text-[--brand-600]">
-                    <Icon size={15} />
-                  </div>
+                <li key={title} className="flex items-start gap-3">
+                  <Icon
+                    size={16}
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-[--brand-600]"
+                  />
                   <div>
                     <p className="text-xs font-bold text-[--text-primary]">{title}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-[--text-tertiary]">
-                      {description}
-                    </p>
+                    <p className="text-xs leading-relaxed text-[--text-tertiary]">{description}</p>
                   </div>
-                </div>
+                </li>
               ))}
-            </div>
-          </Card>
+            </ul>
+          </SummarySection>
         </aside>
 
         <Card
@@ -584,10 +569,10 @@ function MoneyContent() {
           padding={false}
         >
           <div className="border-b border-[--border-subtle] bg-gradient-to-r from-[--brand-50] to-[--bg-surface] px-4 py-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 sm:justify-between">
               <div className="flex min-w-0 items-center gap-2">
                 <Sparkles size={15} className="text-[--brand-600]" />
-                <p className="min-w-0 break-words text-xs font-semibold text-[--text-secondary]">
+                <p className="hidden min-w-0 break-words text-xs font-semibold text-[--text-secondary] sm:block">
                   {safeDataStatus}
                 </p>
               </div>

@@ -2,7 +2,6 @@
 import React, { useState, useRef } from 'react'
 import {
   User,
-  Mail,
   LogOut,
   Camera,
   Key,
@@ -342,7 +341,9 @@ export default function Profile() {
           <div className="min-w-0">
             <p className="font-bold text-[--text-primary]">{user?.displayName || 'Usuário'}</p>
             <p className="break-all text-sm text-[--text-tertiary]">{user?.email}</p>
-            <p className="text-xs text-[--text-tertiary] mt-0.5">Foto: máx. 2MB</p>
+            <p className="mt-0.5 text-xs text-[--text-tertiary]">
+              O e-mail é seu acesso e não muda. Foto de até 2 MB.
+            </p>
           </div>
         </div>
 
@@ -354,20 +355,6 @@ export default function Profile() {
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Seu nome completo"
           />
-
-          {/* E-mail: somente leitura */}
-          <div>
-            <Input
-              label="E-mail (login)"
-              value={user?.email || ''}
-              icon={<Mail size={15} />}
-              disabled
-              className="opacity-50 cursor-not-allowed select-none bg-[--bg-subtle]"
-            />
-            <p className="text-xs text-[--text-tertiary] mt-1 ml-1">
-              O e-mail é seu identificador de acesso e não pode ser alterado.
-            </p>
-          </div>
 
           <Button
             variant="primary"

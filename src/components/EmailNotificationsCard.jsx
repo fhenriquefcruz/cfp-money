@@ -26,6 +26,7 @@ import {
 } from '../services/notificationService'
 import { emailNotificationsEnabled } from '../config/runtimeFeatures'
 import PremiumGate from './PremiumGate'
+import SummarySection from './SummarySection'
 import { Button, Card } from './ui'
 
 const WEEKDAYS = [
@@ -194,49 +195,27 @@ function EmailNotificationsContent() {
 
   if (!emailNotificationsEnabled) {
     return (
-      <Card className="overflow-hidden" padding={false}>
-        <div className="flex items-start gap-3 p-5">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[--bg-hover] text-[--text-tertiary]">
-            <Mail size={19} />
-          </div>
-          <div>
-            <h2 className="text-sm font-black text-[--text-primary]">
-              Relatórios e alertas por e-mail
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-              A interface está preparada, mas o serviço gratuito de notificações ainda não foi
-              ativado neste ambiente.
-            </p>
-          </div>
-        </div>
-      </Card>
+      <SummarySection
+        id="emails"
+        icon={Mail}
+        title="Relatórios e alertas por e-mail"
+        summary="Ainda não disponível"
+      >
+        <p className="text-xs leading-relaxed text-[--text-secondary]">
+          Enquanto isso, o Início avisa quando um limite do orçamento está perto do fim.
+        </p>
+      </SummarySection>
     )
   }
 
   return (
-    <Card className="overflow-hidden" padding={false}>
-      <div className="border-b border-[--border-subtle] bg-[--bg-subtle] p-5">
-        <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-600] text-[--on-primary] shadow-sm">
-            <Mail size={19} />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-black text-[--text-primary]">
-                Relatórios e alertas por e-mail
-              </h2>
-              <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-black uppercase tracking-wide text-yellow-800">
-                Premium
-              </span>
-            </div>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-              Receba resumos financeiros e avisos de orçamento ou metas no e-mail da sua conta.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-5 p-5">
+    <SummarySection
+      id="emails"
+      icon={Mail}
+      title="Relatórios e alertas por e-mail"
+      summary={loading ? '—' : settings.enabled ? 'Ativados' : 'Desativados'}
+    >
+      <div className="space-y-5">
         {loading ? (
           <div className="flex min-h-24 items-center justify-center">
             <RefreshCw size={21} className="animate-spin text-[--brand-600]" />
@@ -456,7 +435,7 @@ function EmailNotificationsContent() {
           </div>
         )}
       </div>
-    </Card>
+    </SummarySection>
   )
 }
 

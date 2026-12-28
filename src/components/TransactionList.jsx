@@ -1,29 +1,20 @@
 // src/components/TransactionList.jsx
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import {
   Plus,
   Search,
   Filter,
   Download,
   Upload,
-  Edit2,
-  Trash2,
   X,
   FileText,
   ArrowLeftRight,
-  PiggyBank,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  TrendingUp,
-  TrendingDown,
   ArrowUpDown,
-  CheckCircle2,
-  Clock3,
-  Paperclip,
-  FilePlus2,
 } from 'lucide-react'
 import {
   useCategories,
@@ -35,6 +26,7 @@ import {
 import { useAuth } from '../contexts/AuthContext'
 import { Button, EmptyState, Input, Modal } from './ui'
 import TransactionForm from './TransactionForm'
+import TransactionRow from './TransactionRow'
 import TransactionAttachmentManager from './TransactionAttachmentManager'
 import TransactionSeriesModal from './TransactionSeriesModal'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
@@ -47,12 +39,8 @@ import {
 } from './TransactionPageHeader'
 import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
-import CategoryIcon from './CategoryIcon'
 import { dateGroupMeta } from '../domain/dateGroups'
-import {
-  categoryAccentStyle,
-  categoryCompositionFromTransactions,
-} from '../domain/categoryComposition'
+import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
 import {
   formatCurrency,
   getPaymentLabel,
@@ -63,14 +51,10 @@ import {
 import { addMonths, endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { defaultDateRangeEnd, summarizeTransactions } from '../domain/finance'
-import {
-  formatTransactionIsoDate,
-  getTransactionLedgerDate,
-  getTransactionDateContext,
-} from '../domain/transactionDates'
+import { getTransactionLedgerDate } from '../domain/transactionDates'
 import { searchWords, transactionMatchesSearch } from '../domain/textSearch'
 import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
-import { resolveCreditTransactionInvoiceMonth } from '../domain/creditCardCenter'
+import { getKind, TRANSACTION_KIND } from '../domain/transactionKind'
 import { isTransactionSeries } from '../domain/transactionSeries'
 import {
   PAYMENT_BATCH_LIMIT,
@@ -81,7 +65,6 @@ import {
   canToggleTransactionPayment,
   getTransactionPaymentState,
   isPayableExpense,
-  isStructuredCreditTransaction,
   isTransactionPaid,
 } from '../domain/paymentControl'
 import {
@@ -160,365 +143,6 @@ function groupByDate(txs) {
     groups[ledgerDate].push(tx)
   })
   return Object.entries(groups).sort((a, b) => b[0].localeCompare(a[0]))
-}
-
-function manualPaymentPresentation(status) {
-  if (status === PAYMENT_STATUS.PAID) {
-    return {
-      label: 'Pago',
-      className: 'border-[--success-border] bg-[--success-bg] text-[--success-text]',
-    }
-  }
-
-  if (status === PAYMENT_STATUS.OVERDUE) {
-    return {
-      label: 'Atrasado',
-      className: 'border-[--danger-border] bg-[--danger-bg] text-[--danger-text]',
-    }
-  }
-
-  if (status === PAYMENT_STATUS.UNKNOWN) {
-    return {
-      label: 'A revisar',
-      className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
-    }
-  }
-
-  return {
-    label: 'Pendente',
-    className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
-  }
-}
-
-function invoicePaymentPresentation(paymentState = {}) {
-  if (paymentState.status === PAYMENT_STATUS.PAID) {
-    return {
-      label: 'Fatura paga',
-      className: 'border-[--success-border] bg-[--success-bg] text-[--success-text]',
-    }
-  }
-
-  if (paymentState.status === PAYMENT_STATUS.OVERDUE && paymentState.detail === 'overdue_partial') {
-    return {
-      label: 'Fatura parcial atrasada',
-      className: 'border-[--danger-border] bg-[--danger-bg] text-[--danger-text]',
-    }
-  }
-
-  if (paymentState.status === PAYMENT_STATUS.OVERDUE) {
-    return {
-      label: 'Fatura atrasada',
-      className: 'border-[--danger-border] bg-[--danger-bg] text-[--danger-text]',
-    }
-  }
-
-  if (paymentState.status === PAYMENT_STATUS.PARTIAL) {
-    return {
-      label: 'Fatura parcial',
-      className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
-    }
-  }
-
-  return {
-    label: 'Fatura pendente',
-    className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
-  }
-}
-
-function toDateTimeLabel(value) {
-  if (!value) return null
-  const date = value?.toDate?.() || new Date(value)
-  return Number.isNaN(date.getTime()) ? null : format(date, "dd/MM/yyyy 'às' HH:mm")
-}
-
-const TRANSACTION_KIND = {
-  income: ['Receita', TrendingUp],
-  expense: ['Despesa', TrendingDown],
-  transfer: ['Transferência', ArrowLeftRight],
-  savings: ['Aporte / reserva', PiggyBank],
-}
-
-const getKind = (transaction) =>
-  transaction.isSavings
-    ? 'savings'
-    : transaction.flowType === 'transfer' || transaction.kind === 'transfer'
-      ? 'transfer'
-      : transaction.type === 'income'
-        ? 'income'
-        : 'expense'
-
-function TxRow({
-  tx,
-  cat,
-  card,
-  onEdit,
-  onDelete,
-  onOpenAttachments,
-  onTogglePayment,
-  paymentUpdating,
-  paymentState,
-  paymentSelected,
-  onPaymentSelect,
-  categoryReview,
-}) {
-  const accounts = useAccounts()?.accounts || []
-  const linkedAccount = accounts.find((a) => a.id === tx.accountId)
-  const settlementState = accountSettlementState(tx)
-  const kind = getKind(tx)
-  // Compras históricas permanecem identificáveis mesmo se a categoria foi removida.
-  const resolvedCategory =
-    cat ||
-    (tx.categoryName
-      ? { id: tx.categoryId, name: tx.categoryName, color: tx.categoryColor, icon: tx.categoryIcon }
-      : null)
-  const categoryVisual =
-    kind === 'expense' && resolvedCategory ? categoryAccentStyle(resolvedCategory) : undefined
-  const isIncome = kind === 'income'
-  const isSavings = kind === 'savings'
-  const isTransfer = kind === 'transfer'
-  const dateContext = getTransactionDateContext(tx)
-  const protectedGroup = isTransactionSeries(tx)
-  const payableExpense = isPayableExpense(tx)
-  const structuredCredit = isStructuredCreditTransaction(tx)
-  const toggleablePayment = canToggleTransactionPayment(tx)
-  const paid = canLinkAccount(tx)
-    ? settlementState === 'confirmed'
-    : paymentState.status === PAYMENT_STATUS.PAID
-  const cancelled = paymentState.status === PAYMENT_STATUS.CANCELLED
-  const manualPresentation = manualPaymentPresentation(
-    canLinkAccount(tx) && settlementState === 'unknown'
-      ? PAYMENT_STATUS.UNKNOWN
-      : paymentState.status,
-  )
-  const invoicePresentation = invoicePaymentPresentation(paymentState)
-  const invoiceMonth = structuredCredit ? resolveCreditTransactionInvoiceMonth(tx, card) : ''
-  const createdAtLabel = toDateTimeLabel(tx.createdAt)
-  const paidAtLabel = toDateTimeLabel(tx.paidAt)
-  const [baseKindLabel, KindIcon] = TRANSACTION_KIND[kind]
-  const kindLabel =
-    isSavings && tx.savingsMovement === 'withdrawal' ? 'Retirada da reserva' : baseKindLabel
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, x: -16 }}
-      className="transaction-row transaction-row-refined group"
-      data-has-category={Boolean(categoryVisual)}
-      style={categoryVisual}
-    >
-      <div className="transaction-kind-icon" data-kind={kind} aria-hidden="true">
-        {categoryVisual && resolvedCategory ? (
-          <CategoryIcon category={resolvedCategory} size={18} />
-        ) : (
-          <KindIcon size={17} />
-        )}
-      </div>
-
-      <div className="transaction-row-main">
-        <div className="transaction-row-heading">
-          <p className="transaction-row-title">
-            {tx.description || cat?.name || kindLabel}
-            {tx.isInstallment && (
-              <span className="ml-1.5 whitespace-nowrap text-[--text-tertiary]">
-                {tx.installmentNum}/{tx.installmentOf}
-              </span>
-            )}
-          </p>
-          {tx.attachments?.length > 0 && (
-            <span
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[--border-default] bg-[--bg-subtle] px-1.5 py-0.5 text-xs font-bold tabular-nums text-[--text-brand]"
-              title={`${tx.attachments.length} comprovante(s) anexado(s)`}
-              aria-label={`${tx.attachments.length} comprovante(s) anexado(s)`}
-            >
-              <Paperclip size={12} aria-hidden="true" />
-              {tx.attachments.length}
-            </span>
-          )}
-        </div>
-
-        <div className="transaction-row-meta">
-          {resolvedCategory && !isSavings && !isTransfer && (
-            <span className="transaction-category-badge">
-              <CategoryIcon category={resolvedCategory} size={14} />
-              {resolvedCategory.name}
-            </span>
-          )}
-
-          {categoryReview && (
-            <button type="button" onClick={() => onEdit(tx)} className="transaction-review-action">
-              Revisar categoria
-            </button>
-          )}
-
-          {payableExpense && toggleablePayment && (
-            <button
-              type="button"
-              onClick={() => onTogglePayment(tx)}
-              disabled={paymentUpdating}
-              aria-pressed={paid}
-              aria-label={`${paid ? 'Marcar como pendente' : 'Marcar como paga'}: ${tx.description || cat?.name || 'despesa'}`}
-              className={`transaction-payment-status ${manualPresentation.className}`}
-            >
-              {paid ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}
-              {paymentUpdating ? 'Salvando…' : manualPresentation.label}
-            </button>
-          )}
-
-          {payableExpense && structuredCredit && !toggleablePayment && (
-            <Link
-              to={`/transactions?view=cards&month=${encodeURIComponent(invoiceMonth)}&card=${encodeURIComponent(tx.cardId || '')}`}
-              aria-label={`Abrir fatura de ${tx.cardName || card?.name || 'cartão'}`}
-              className={`transaction-payment-status ${invoicePresentation.className}`}
-            >
-              {paid ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}
-              {invoicePresentation.label}
-            </Link>
-          )}
-
-          {payableExpense && cancelled && !structuredCredit && (
-            <span className="transaction-cancelled-status">Cancelada</span>
-          )}
-        </div>
-
-        <details className="transaction-row-details">
-          <summary className="transaction-row-details-summary">
-            <ChevronDown size={12} />
-            Detalhes
-          </summary>
-          <div className="transaction-row-details-panel">
-            <span>Tipo: {kindLabel}</span>
-            <span>
-              Conta:{' '}
-              {tx.accountId
-                ? linkedAccount
-                  ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}`
-                  : 'Conta indisponível'
-                : 'Sem conta vinculada'}
-            </span>
-            {canLinkAccount(tx) && (
-              <span>
-                Realização:{' '}
-                {
-                  {
-                    unknown: 'Não confirmado',
-                    confirmed: 'Confirmado',
-                    pending: 'Pendente',
-                    partial: 'Parcial',
-                    cancelled: 'Cancelado',
-                  }[settlementState]
-                }
-              </span>
-            )}
-            {!payableExpense && canLinkAccount(tx) && settlementState !== 'partial' && (
-              <button type="button" disabled={paymentUpdating} onClick={() => onTogglePayment(tx)}>
-                {settlementState === 'confirmed'
-                  ? 'Desfazer confirmação'
-                  : isSavings
-                    ? tx.savingsMovement === 'withdrawal'
-                      ? 'Confirmar retirada'
-                      : 'Confirmar aporte'
-                    : 'Confirmar recebimento'}
-              </button>
-            )}
-            {tx.paymentMethod && !isSavings && !isTransfer && (
-              <span>Meio de pagamento: {getPaymentLabel(tx.paymentMethod)}</span>
-            )}
-            {(tx.cardId || tx.paymentMethod === 'credit_card') && (card?.name || tx.cardName) && (
-              <span>Cartão: {card?.name || tx.cardName}</span>
-            )}
-            <span>
-              {dateContext.structuredCredit ? 'Compra' : 'Movimentação'}:{' '}
-              {formatTransactionIsoDate(dateContext.activityDate)}
-            </span>
-            {!structuredCredit && tx.dueDate && tx.dueDate !== dateContext.activityDate && (
-              <span>Vencimento: {dateContext.accountingLabel}</span>
-            )}
-            {structuredCredit && dateContext.hasSeparateAccountingDate && (
-              <span>Fatura: {dateContext.accountingLabel}</span>
-            )}
-            {paidAtLabel && <span>Pago em: {paidAtLabel}</span>}
-            {createdAtLabel && <span>Cadastro: {createdAtLabel}</span>}
-            {protectedGroup && (
-              <span>{tx.isInstallment ? 'Série parcelada' : 'Série recorrente'}</span>
-            )}
-            {isSavings && tx.savingsInstitution && (
-              <span>Instituição: {tx.savingsInstitution}</span>
-            )}
-            {isSavings && tx.savingsDestination && <span>Destino: {tx.savingsDestination}</span>}
-            {tx.notes && <span className="transaction-row-note">Observação: {tx.notes}</span>}
-          </div>
-        </details>
-      </div>
-
-      <div className="transaction-row__aside transaction-row-aside-refined">
-        <span className="transaction-amount" data-kind={kind}>
-          {isSavings
-            ? tx.savingsMovement === 'withdrawal'
-              ? '−'
-              : '+'
-            : isIncome
-              ? '+'
-              : kind === 'expense'
-                ? '−'
-                : ''}
-          {formatCurrency(tx.amount)}
-        </span>
-
-        <div className="transaction-row-controls">
-          {payableExpense && toggleablePayment && (
-            <label className="transaction-select-control">
-              <input
-                type="checkbox"
-                checked={Boolean(paymentSelected)}
-                onChange={() => onPaymentSelect(tx)}
-                className="h-4 w-4 rounded accent-[--brand-600]"
-                aria-label={`Selecionar ${tx.description || cat?.name || 'transação'}`}
-              />
-              <span className="hidden xl:inline">Selecionar</span>
-            </label>
-          )}
-
-          <div className="transaction-row-actions">
-            <button
-              type="button"
-              onClick={() => onOpenAttachments(tx)}
-              className="transaction-row-action flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-lg border border-[--border-default] px-2 text-[--text-secondary] hover:bg-[--bg-hover]"
-              aria-label={
-                tx.attachments?.length
-                  ? `Ver ${tx.attachments.length} ${tx.attachments.length === 1 ? 'comprovante' : 'comprovantes'} de ${tx.description || 'transação'}`
-                  : `Anexar comprovante a ${tx.description || 'transação'}`
-              }
-              title={tx.attachments?.length ? 'Ver comprovantes anexados' : 'Anexar comprovante'}
-            >
-              {tx.attachments?.length ? (
-                <>
-                  <Paperclip size={15} className="text-[--text-brand]" aria-hidden="true" />
-                  <span className="text-xs font-bold tabular-nums">{tx.attachments.length}</span>
-                </>
-              ) : (
-                <FilePlus2 size={15} aria-hidden="true" />
-              )}
-            </button>
-            <button
-              onClick={() => onEdit(tx)}
-              className="transaction-row-action transaction-row-action--edit"
-              aria-label={`Editar transação ${tx.description || cat?.name || ''}`.trim()}
-            >
-              <Edit2 size={13} />
-            </button>
-            <button
-              onClick={() => onDelete(tx)}
-              className="transaction-row-action transaction-row-action--delete"
-              aria-label={`Excluir transação ${tx.description || cat?.name || ''}`.trim()}
-            >
-              <Trash2 size={13} />
-            </button>
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  )
 }
 
 function getMonthRouteRange(monthKey) {
@@ -1543,48 +1167,35 @@ export default function TransactionList() {
             <AnimatePresence>
               {grouped.map(([date, txs]) => {
                 const daily = summarizeTransactions(txs)
+                const meta = dateGroupMeta(date)
                 return (
                   <div key={date}>
-                    {(() => {
-                      const meta = dateGroupMeta(date)
-                      return (
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[--border-subtle] bg-[--bg-subtle] px-3 py-3 sm:px-4">
-                          <div className="flex min-w-0 items-center gap-3">
-                            <div className="flex h-11 w-11 flex-shrink-0 flex-col items-center justify-center rounded-2xl border border-[--border-default] bg-[--bg-surface]">
-                              <span className="text-base font-black leading-none text-[--text-primary]">
-                                {meta.day}
-                              </span>
-                              <span className="mt-0.5 text-xs font-black uppercase tracking-wider text-[--text-tertiary]">
-                                {meta.month}
-                              </span>
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black text-[--text-primary]">
-                                {meta.relative}
-                              </p>
-                              <p className="truncate text-xs text-[--text-tertiary]">
-                                {txs.length} {txs.length === 1 ? 'movimento' : 'movimentos'}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {daily.income > 0 && (
-                              <span className="rounded-full bg-[--success-bg] px-2 py-1 text-xs font-black text-[--success-text]">
-                                +{formatCurrency(daily.income)}
-                              </span>
-                            )}
-                            {daily.expenses > 0 && (
-                              <span className="rounded-full bg-[--danger-bg] px-2 py-1 text-xs font-black text-[--danger-text]">
-                                −{formatCurrency(daily.expenses)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    })()}
+                    <div className="flex items-center justify-between gap-3 border-b border-[--border-subtle] bg-[--bg-subtle] px-3 py-2 sm:px-4">
+                      <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-xs text-[--text-secondary]">
+                        <span className="text-sm font-black text-[--text-primary]">
+                          {meta.day} {meta.month}
+                        </span>
+                        <span>{meta.relative}</span>
+                      </p>
+                      {/* Com um lançamento só, o total do dia repetiria o valor da linha. */}
+                      {txs.length > 1 && (
+                        <p className="flex flex-wrap justify-end gap-x-2 text-xs font-bold tabular-nums">
+                          {daily.income > 0 && (
+                            <span className="text-[--success-text]">
+                              +{formatCurrency(daily.income)}
+                            </span>
+                          )}
+                          {daily.expenses > 0 && (
+                            <span className="text-[--danger-text]">
+                              −{formatCurrency(daily.expenses)}
+                            </span>
+                          )}
+                        </p>
+                      )}
+                    </div>
                     <div className="divide-y divide-[--border-subtle]">
                       {txs.map((tx) => (
-                        <TxRow
+                        <TransactionRow
                           key={tx.id}
                           tx={tx}
                           cat={categories.find((category) => category.id === tx.categoryId)}
@@ -1601,6 +1212,7 @@ export default function TransactionList() {
                           paymentUpdating={paymentUpdatingIds.has(tx.id)}
                           paymentState={getTransactionPaymentState(tx, paymentStatusIndex)}
                           paymentSelected={selectedPaymentIds.has(tx.id)}
+                          selecting={selectedPaymentTransactions.length > 0}
                           onPaymentSelect={togglePaymentSelection}
                           categoryReview={categoryReviewIndex.get(tx.id)}
                         />

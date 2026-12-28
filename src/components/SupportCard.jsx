@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, LifeBuoy, Send } from 'lucide-react'
 import { LEGAL_IDENTITY } from '../content/legal'
 import { SUPPORT_CATEGORIES, createSupportRequest, onMySupportRequests } from '../services/support'
-import { Button, Card, Input } from './ui'
+import SummarySection from './SummarySection'
+import { Button, Input } from './ui'
 
 const STATUS_LABELS = {
   open: 'Recebida',
@@ -60,22 +61,8 @@ export default function SupportCard() {
   }
 
   return (
-    <Card className="overflow-hidden" padding={false}>
-      <div className="border-b border-[--border-subtle] bg-[--bg-subtle] p-4">
-        <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[--brand-100] text-[--brand-600]">
-            <LifeBuoy size={17} />
-          </div>
-          <div>
-            <h2 className="text-sm font-black text-[--text-primary]">Suporte e atendimento</h2>
-            <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-              Protocolo imediato e resposta inicial em até 5 dias.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-4 p-4">
+    <SummarySection id="suporte" icon={LifeBuoy} title="Suporte" summary="Resposta em até 5 dias">
+      <div className="space-y-4">
         <a
           href={`mailto:${LEGAL_IDENTITY.contactEmail}`}
           className="flex min-h-11 items-center justify-between gap-3 rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-brand]"
@@ -157,6 +144,6 @@ export default function SupportCard() {
           </div>
         )}
       </div>
-    </Card>
+    </SummarySection>
   )
 }
