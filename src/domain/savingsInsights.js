@@ -77,7 +77,17 @@ export function buildSavingsInsights(transactions = [], goals = [], now = new Da
     })
     .filter((item) => item.remaining > 0)
     .sort((a, b) => b.remaining - a.remaining)
-    .slice(0, 4)
 
   return { institutions, history, projections }
+}
+
+export function formatMonths(total) {
+  const years = Math.floor(total / 12)
+  const months = total % 12
+  return [
+    years && `${years} ${years === 1 ? 'ano' : 'anos'}`,
+    months && `${months} ${months === 1 ? 'mês' : 'meses'}`,
+  ]
+    .filter(Boolean)
+    .join(' e ')
 }

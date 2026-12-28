@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage } from './support'
+import { openSection, prepareE2EPage } from './support'
 
 test.describe('Central de Poupança e Reservas', () => {
   test('mostra saldo, destino e meta vinculada', async ({ page }) => {
@@ -9,13 +9,11 @@ test.describe('Central de Poupança e Reservas', () => {
     await expect(page.getByRole('heading', { name: 'Reservas', level: 1 })).toBeVisible()
     await expect(page.getByText('Caixinha do carro').first()).toBeVisible()
     await expect(page.getByText('Nubank').first()).toBeVisible()
-    await expect(page.getByText(/Entrada do carro/).first()).toBeVisible()
     await expect(page.getByText('R$ 1.500,00').first()).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: 'Evolução do patrimônio reservado' }),
-    ).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Patrimônio por instituição' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Projeção das metas' })).toBeVisible()
+    for (const name of [/^Evolução em 6 meses/, /^Quando chego nas metas/]) {
+      await openSection(page, name)
+    }
+    await expect(page.getByText('Entrada do carro')).toBeVisible()
   })
 
   test('retirada rápida preserva o destino e reduz o total reservado', async ({ page }) => {
@@ -47,6 +45,7 @@ test.describe('Central de Poupança e Reservas', () => {
   test('edita um aporte existente sem sair da Central', async ({ page }) => {
     await prepareE2EPage(page, '/savings')
 
+    await openSection(page, /^Movimentos recentes/)
     await page
       .getByRole('button', { name: 'Editar movimento Aporte para entrada do carro' })
       .click()
@@ -67,6 +66,7 @@ test.describe('Central de Poupança e Reservas', () => {
   test('exclui um movimento de reserva por ação explícita', async ({ page }) => {
     await prepareE2EPage(page, '/savings')
 
+    await openSection(page, /^Movimentos recentes/)
     await page
       .getByRole('button', { name: 'Excluir movimento Aporte para entrada do carro' })
       .click()

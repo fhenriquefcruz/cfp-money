@@ -44,6 +44,7 @@ vi.mock('../services/notificationService', () => ({
 describe('EmailNotificationsCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    localStorage.setItem('meu-real-resumo-emails', 'aberto')
     mocks.getSettings.mockResolvedValue({ ...DEFAULT_EMAIL_NOTIFICATION_SETTINGS })
     mocks.saveSettings.mockResolvedValue(undefined)
     mocks.requestTest.mockResolvedValue('test-request')

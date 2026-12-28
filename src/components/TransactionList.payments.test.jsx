@@ -63,7 +63,7 @@ test('seleciona no máximo cinco pagamentos por ação', async () => {
 test('repetir a ação em massa após erro envia as mesmas chaves', async () => {
   mocks.commit.mockRejectedValueOnce(new Error('unavailable'))
   fireEvent.click(screen.getByRole('button', { name: 'Selecionar 5 de 7' }))
-  const pay = screen.getByRole('button', { name: 'Marcar como pagas' })
+  const pay = screen.getByRole('button', { name: 'Já paguei' })
 
   fireEvent.click(pay)
   await waitFor(() => expect(pay).toBeEnabled())

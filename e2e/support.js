@@ -195,3 +195,20 @@ export async function expectNavigationControlsInsideViewport(navigation) {
     )
   }
 }
+
+/** Abre um bloco resumido; no celular eles começam fechados, no computador já abertos. */
+export async function openSection(page, name) {
+  const section = page.getByRole('button', { name })
+  await expect(section).toBeVisible()
+  if ((await section.getAttribute('aria-expanded')) === 'false') await section.click()
+  await expect(section).toHaveAttribute('aria-expanded', 'true')
+}
+
+/** No celular, as ações do lançamento aparecem ao tocar na linha. */
+export async function openTransaction(page, name) {
+  const row = page
+    .locator('.transaction-list-surface')
+    .getByRole('button', { name, exact: false, expanded: false })
+    .first()
+  await row.click()
+}

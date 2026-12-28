@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, prepareE2EPage, newTransactionButton } from './support'
+import {
+  openTransaction,
+  expectNoHorizontalOverflow,
+  prepareE2EPage,
+  newTransactionButton,
+} from './support'
 
 test('cadastro, edição e arquivamento de uma conta fictícia no modo E2E', async ({ page }) => {
   await prepareE2EPage(page, '/dashboard')
@@ -90,6 +95,7 @@ test('vincula e desvincula despesa fictícia confirmada', async ({ page }) => {
   await page.evaluate(() => {
     location.hash = '/transactions'
   })
+  await openTransaction(page, 'Vínculo fictício E2E')
   await page.getByRole('button', { name: 'Editar transação Vínculo fictício E2E' }).click()
   await page.getByLabel('Conta vinculada (opcional)').selectOption('')
   await page.getByRole('button', { name: 'Salvar alterações' }).click()

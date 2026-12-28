@@ -7,7 +7,7 @@ for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
     test.skip(testInfo.project.name !== 'mobile-390', 'A largura é definida pelo próprio teste.')
     await page.setViewportSize({ width, height: 900 })
     await prepareE2EPage(page, '/dashboard')
-    await expect(page.getByRole('heading', { name: 'Quem lidera os gastos' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /Para onde foi o dinheiro/ })).toBeVisible()
 
     // A entrada animada desloca os cartões; mede quando ela termina.
     await page.waitForFunction(() =>
@@ -43,3 +43,27 @@ for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
     expect(new Set(boxes.map((box) => box.radius)).size).toBe(1)
   })
 }
+
+test('no celular o Início cabe em duas telas e abre o detalhe com um toque', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile-390', 'Vale para a largura do celular.')
+  await prepareE2EPage(page, '/dashboard')
+
+  const payments = page.getByRole('button', { name: /^Contas do mês/ })
+  await expect(payments).toHaveAttribute('aria-expanded', 'false')
+  await expect(payments).toContainText('para confirmar')
+  const screens = await page.evaluate(
+    () => document.querySelector('main').scrollHeight / window.innerHeight,
+  )
+  expect(screens).toBeLessThan(2)
+
+  await payments.click()
+  await expect(page.getByText('0 de 2 contas pagas')).toBeVisible()
+
+  await page.reload()
+  await expect(payments).toHaveAttribute('aria-expanded', 'true')
+
+  await page.getByRole('button', { name: /^Evolução dos meses/ }).click()
+  await expect(page.locator('.dashboard-finance-chart .recharts-area-area')).toHaveCount(2)
+})

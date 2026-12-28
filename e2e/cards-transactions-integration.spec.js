@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage } from './support'
+import { openTransaction, prepareE2EPage } from './support'
 
 test('Faturas em Transações consolida compras vinculadas', async ({ page }) => {
   await prepareE2EPage(page, '/transactions')
@@ -70,8 +70,9 @@ test('a fatura abre o registro de pagamento dentro de Transações', async ({ pa
   await expect(dialog.getByRole('button', { name: 'Registrar pagamento' })).toBeVisible()
 })
 
-test('o status de uma compra abre o cartão e o mês da fatura correta', async ({ page }) => {
+test('os detalhes de uma compra abrem o cartão e o mês da fatura correta', async ({ page }) => {
   await prepareE2EPage(page, '/transactions?scope=all')
+  await openTransaction(page, 'Compras do mercado')
   await page.getByRole('link', { name: 'Abrir fatura de Nubank' }).first().click()
 
   await expect(page).toHaveURL(/#\/transactions\?view=cards&month=\d{4}-\d{2}&card=card-nubank/)

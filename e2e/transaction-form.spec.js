@@ -15,11 +15,17 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
 }) => {
   await prepareE2EPage(page, '/transactions')
   await expect(page.getByRole('heading', { name: 'Transações' })).toBeVisible()
-  await expect(page.getByText(/Compras no cartão entram no mês em que você paga/)).toBeVisible()
+  // No celular a explicação some; o formulário pergunta quando a compra será paga.
+  const wide = page.viewportSize().width >= 640
+  await expect(page.getByText(/Compras no cartão entram no mês em que você paga/)).toBeVisible({
+    visible: wide,
+  })
   await expectNoHorizontalOverflow(page)
 
   await page.getByRole('button', { name: 'Faturas', exact: true }).click()
-  await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible()
+  await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible({
+    visible: wide,
+  })
   await expect(page.getByRole('heading', { name: 'Faturas por cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await page.getByRole('button', { name: 'Adicionar nova transação' }).click()

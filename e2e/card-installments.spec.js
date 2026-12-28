@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { expectNoHorizontalOverflow, prepareE2EPage, newTransactionButton } from './support'
+import {
+  openTransaction,
+  expectNoHorizontalOverflow,
+  prepareE2EPage,
+  newTransactionButton,
+} from './support'
 
 const month = (offset) => {
   const date = new Date()
@@ -46,6 +51,7 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   const edit = page.getByRole('button', { name: 'Editar transação Bike nova' })
+  await openTransaction(page, 'Bike nova')
   await edit.first().click()
   const series = page.getByRole('dialog', { name: 'Editar compra parcelada' })
   await expect(series.getByLabel('Quando você vai pagar?', { exact: true })).toHaveValue(month(2))
@@ -55,6 +61,7 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
   await expect(series).toBeHidden()
   await expect(edit).toHaveCount(0)
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
+  await openTransaction(page, 'Bike nova')
   await expect(edit.first()).toBeVisible()
 })
 

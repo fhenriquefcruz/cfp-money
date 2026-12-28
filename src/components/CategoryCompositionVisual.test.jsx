@@ -85,12 +85,10 @@ describe('Visualização categórica compartilhada', () => {
     ]
     render(
       <MemoryRouter>
-        <CategoryCompositionVisual items={five} showLeader maxVisible={5} />
+        <CategoryCompositionVisual items={five} maxVisible={5} />
       </MemoryRouter>,
     )
-    expect(screen.getByText('Categoria que mais consome')).toBeInTheDocument()
-    expect(screen.getByText('Ranking das categorias · Top 5')).toBeInTheDocument()
-    expect(screen.getByText(/60,0% do total/)).toBeInTheDocument()
+    expect(screen.getByText(/60,0% dos gastos/)).toBeInTheDocument()
     expect(screen.queryByText('Outros')).not.toBeInTheDocument()
   })
 
