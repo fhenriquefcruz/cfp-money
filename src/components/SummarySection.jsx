@@ -5,7 +5,8 @@ import { Card } from './ui'
 
 const storageKey = (id) => `meu-real-resumo-${id}`
 
-function startsOpen(id, startClosed) {
+function startsOpen(id, startClosed, startOpen) {
+  if (startOpen) return true
   try {
     const saved = localStorage.getItem(storageKey(id))
     if (saved) return saved === 'aberto'
@@ -26,11 +27,13 @@ export default function SummarySection({
   help,
   notice,
   startClosed = false,
+  startOpen = false,
+  action,
   className,
   children,
 }) {
   const contentId = useId()
-  const [open, setOpen] = useState(() => startsOpen(id, startClosed))
+  const [open, setOpen] = useState(() => startsOpen(id, startClosed, startOpen))
 
   const toggle = () => {
     try {
@@ -85,6 +88,7 @@ export default function SummarySection({
           />
         </button>
       </h2>
+      {action && <div className="mt-3">{action}</div>}
       <div id={contentId} hidden={!open} className="mt-4">
         {open && (
           <>

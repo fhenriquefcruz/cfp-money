@@ -26,7 +26,7 @@ test('transações e faturas explicam o período sem ultrapassar a largura da te
   await expect(page.getByText(/A fatura soma só as parcelas do período/)).toBeVisible({
     visible: wide,
   })
-  await expect(page.getByRole('heading', { name: 'Faturas por cartão' })).toBeVisible()
+  await expect(page.locator('.credit-cards-summary-grid')).toBeVisible()
   await expectNoHorizontalOverflow(page)
   await page.getByRole('button', { name: 'Adicionar nova transação' }).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })

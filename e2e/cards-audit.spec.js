@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { prepareE2EPage, expectNoHorizontalOverflow } from './support'
+import { expectNoHorizontalOverflow, openSection, prepareE2EPage } from './support'
 
 test('abre auditoria somente leitura dos dados já carregados e fecha sem alterar a fatura', async ({
   page,
@@ -10,6 +10,7 @@ test('abre auditoria somente leitura dos dados já carregados e fecha sem altera
 
   const summary = page.locator('.credit-cards-summary-grid')
   const before = await summary.innerText()
+  await openSection(page, /Cartões e conferência/)
   const auditButton = page.getByRole('button', { name: 'Auditar valores' })
   await expect(auditButton).toBeVisible()
   await auditButton.click()
@@ -33,6 +34,7 @@ test('abre auditoria somente leitura dos dados já carregados e fecha sem altera
 test('auditoria de cartões cabe na largura de celular sem alterar fatura', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await prepareE2EPage(page, '/transactions?view=cards')
+  await openSection(page, /Cartões e conferência/)
   await page.getByRole('button', { name: 'Auditar valores' }).click()
   const audit = page.getByRole('region', { name: 'Resultado da auditoria financeira' })
   await expect(audit).toBeVisible()
@@ -44,6 +46,7 @@ test('auditoria de cartões cabe na largura de celular sem alterar fatura', asyn
 
 test('trocar de mes encerra a auditoria do periodo anterior', async ({ page }) => {
   await prepareE2EPage(page, '/transactions?view=cards')
+  await openSection(page, /Cartões e conferência/)
   await page.getByRole('button', { name: 'Auditar valores' }).click()
 
   const audit = page.getByRole('region', { name: 'Resultado da auditoria financeira' })
