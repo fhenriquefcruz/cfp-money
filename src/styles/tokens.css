@@ -7,39 +7,15 @@
 :root {
   /* Typography */
   --font-sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', monospace;
-
-  /* Spacing Scale */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-16: 64px;
 
   /* Border Radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
   --radius-xl: 24px;
   --radius-full: 9999px;
 
   /* Transitions */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 150ms;
   --duration-normal: 250ms;
-  --duration-slow: 400ms;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
-  --shadow-xl: 0 24px 60px rgba(0, 0, 0, 0.16), 0 8px 24px rgba(0, 0, 0, 0.1);
 }
 
 /* ═══════════════════════════════════════
@@ -68,17 +44,14 @@
   --bg-app: #f3f7fd;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-overlay: rgba(248, 251, 255, 0.96);
   --bg-sidebar: #eaf0f9;
   --bg-hover: #e6effb;
-  --bg-active: #dbe9fc;
   --bg-subtle: #f0f5fc;
 
   /* Text */
   --text-primary: #10233e;
   --text-secondary: #506179;
   --text-tertiary: #596b84;
-  --text-inverse: #ffffff;
   --on-primary: #ffffff;
   --text-brand: #1256b5;
 
@@ -120,29 +93,6 @@
   --info-bg: #eef3f4;
   --info-text: #38565e;
   --info-border: #c5d4d7;
-  --info-icon: #527985;
-
-  /* Category Colors */
-  --cat-food: #0072b2;
-  --cat-transport: #286181;
-  --cat-leisure: #7356b3;
-  --cat-health: #b34f76;
-  --cat-education: #716600;
-  --cat-housing: #316f94;
-  --cat-investments: #6850a0;
-  --cat-other: #64748b;
-
-  /* Chart Colors */
-  --chart-1: #2769d2;
-  --chart-2: #21a3a4;
-  --chart-3: #7a68c6;
-  --chart-4: #4c90ca;
-  --chart-5: #7183b9;
-  --chart-6: #cc7d79;
-
-  /* Sidebar width */
-  --sidebar-width: 260px;
-  --topbar-height: 64px;
 
   /* Vidro */
   --aurora-border: #dbe5f2;
@@ -160,16 +110,13 @@
   --bg-app: #071222;
   --bg-surface: #102138;
   --bg-elevated: #162b46;
-  --bg-overlay: rgba(9, 24, 43, 0.96);
   --bg-sidebar: #0b1a2d;
   --bg-hover: #1b3554;
-  --bg-active: #214773;
   --bg-subtle: #132741;
 
   --text-primary: #f3f8ff;
   --text-secondary: #b6c8df;
   --text-tertiary: #9fb6d2;
-  --text-inverse: #0b0b0c;
   --on-primary: #07182c;
   --text-brand: #9dc4ff;
 
@@ -190,15 +137,6 @@
   --brand-800: #dceaff;
   --brand-900: #f2f7ff;
 
-  --cat-food: #56b4e9;
-  --cat-transport: #0072b2;
-  --cat-leisure: #a78bfa;
-  --cat-health: #e879a9;
-  --cat-education: #f0e442;
-  --cat-housing: #56b4e9;
-  --cat-investments: #a78bfa;
-  --cat-other: #94a3b8;
-
   --success-bg: #0d1c14;
   --success-text: #34d399;
   --success-border: #294e36;
@@ -217,14 +155,6 @@
   --info-bg: #101a1d;
   --info-text: #a5c1c8;
   --info-border: #38535a;
-  --info-icon: #77a1aa;
-
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.42), 0 1px 2px rgba(0, 0, 0, 0.32);
-  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.34), 0 2px 7px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 22px 58px rgba(0, 0, 0, 0.44), 0 6px 18px rgba(0, 0, 0, 0.34);
-
-  --sidebar-width: 260px;
-  --topbar-height: 64px;
 
   --aurora-border: #28415e;
   --aurora-surface: rgb(16 33 56 / 78%);
