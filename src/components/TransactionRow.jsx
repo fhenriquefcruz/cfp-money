@@ -383,6 +383,7 @@ export default function TransactionRow({
               <span>Instituição: {tx.savingsInstitution}</span>
             )}
             {isSavings && tx.savingsDestination && <span>Destino: {tx.savingsDestination}</span>}
+            {tx.origin === 'muse' && <span>Criado pelo Muse</span>}
             {tx.notes && <span className="transaction-row-note">Observação: {tx.notes}</span>}
           </>
         )}

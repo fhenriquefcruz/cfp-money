@@ -1,4 +1,4 @@
-// API de leitura (piloto): só consulta, só a conta configurada, só com a chave.
+// API do piloto: consulta com uma chave e, com outra, cria lançamentos. Só a conta configurada.
 // Usa as mesmas regras de cálculo das telas para devolver os mesmos números.
 import {
   accountSettlementState,
@@ -20,7 +20,20 @@ import {
 import { searchWords, transactionMatchesSearch } from '../../../src/domain/textSearch.js'
 import { getTransactionLedgerDate } from '../../../src/domain/transactionDates.js'
 import { hashKey, listCollection } from '../../email-notifications/src/firestore.js'
+import {
+  CODE_MINUTES,
+  DAILY_LIMIT,
+  EntryError,
+  METHODS,
+  buildEntry,
+  categoriesOf,
+  createCode,
+  describeEntry,
+  readCode,
+  similarEntries,
+} from './entries.js'
 import { handleMcp } from './mcp.js'
+import { createStore } from './store.js'
 
 const REQUIRED = [
   'FIREBASE_PROJECT_ID',
@@ -33,6 +46,7 @@ const MAX_RECORDS = 5000
 const DEFAULT_LIMIT = 50
 const MAX_LIMIT = 200
 const MAX_REPORT_MONTHS = 12
+const MAX_BODY = 10_000
 
 class ApiError extends Error {
   constructor(status, code) {
@@ -60,9 +74,11 @@ const json = (data, status = 200, headers = {}) =>
     },
   })
 
+const SHA256 = /^[0-9a-f]{64}$/
+
 const isReady = (env) =>
   REQUIRED.every((name) => String(env[name] || '').trim()) &&
-  /^[0-9a-f]{64}$/.test(env.API_KEY_SHA256) &&
+  SHA256.test(env.API_KEY_SHA256) &&
   /^[A-Za-z0-9_-]{1,128}$/.test(env.PILOT_UID)
 
 // Compara resumos de tamanho fixo sem parar na primeira diferença.
@@ -74,9 +90,14 @@ function sameDigest(left, right) {
   return difference === 0
 }
 
-async function authorized(request, env) {
+// 'read' consulta; 'write' só cadastra. Uma chave não faz o papel da outra.
+async function authorizedRole(request, env) {
   const [, key] = /^Bearer (\S{32,200})$/.exec(request.headers.get('authorization') || '') || []
-  return Boolean(key) && sameDigest(await hashKey(key), env.API_KEY_SHA256)
+  if (!key) return null
+  const digest = await hashKey(key)
+  if (sameDigest(digest, env.API_KEY_SHA256)) return 'read'
+  const writeDigest = String(env.WRITE_API_KEY_SHA256 || '')
+  return SHA256.test(writeDigest) && sameDigest(digest, writeDigest) ? 'write' : null
 }
 
 async function readAll(env, name, list) {
@@ -298,11 +319,108 @@ async function query(path, params, env, list) {
   }
 }
 
-export async function handleRequest(request, env, list = listCollection) {
+async function readBody(request) {
+  const text = await request.text()
+  if (text.length > MAX_BODY) throw new EntryError('invalid-body', 'O pedido é grande demais.')
+  try {
+    return JSON.parse(text)
+  } catch {
+    throw new EntryError('invalid-body', 'Envie um objeto JSON.')
+  }
+}
+
+// Meia-noite no Brasil, que não tem mais horário de verão.
+const startOfBrazilDay = (today) =>
+  new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate(), 3))
+
+async function requireDailyRoom(store) {
+  if ((await store.createdSince(startOfBrazilDay(brazilNow()))) >= DAILY_LIMIT) {
+    throw new EntryError(
+      'daily-limit',
+      `O limite é de ${DAILY_LIMIT} cadastros por dia. Use o app.`,
+    )
+  }
+}
+
+// Cadastro em dois passos: o rascunho não grava nada; só o código dele, confirmado, grava.
+const WRITE_ROUTES = {
+  'GET /v1/options': async (_request, _env, store) => {
+    const [categories, creditCards] = await Promise.all([store.categories(), store.creditCards()])
+    const names = (items) => items.map(({ name }) => name)
+    return {
+      incomeCategories: names(categoriesOf(categories, 'income')),
+      expenseCategories: names(categoriesOf(categories, 'expense')),
+      paymentMethods: METHODS,
+      cards: names(creditCards.filter(({ active }) => active !== false)),
+    }
+  },
+
+  // Percorre todo o caminho da gravação sem gravar: sessão, regras do banco e permissões.
+  'GET /v1/write-check': async (_request, _env, store) => {
+    await store.exists(`muse-${'0'.repeat(32)}`)
+    return { ok: true }
+  },
+
+  'POST /v1/drafts': async (request, env, store) => {
+    const input = await readBody(request)
+    const [categories, creditCards] = await Promise.all([
+      store.categories(),
+      input?.paymentMethod === 'credit_card' ? store.creditCards() : [],
+    ])
+    const entry = buildEntry(input, { categories, creditCards, today: brazilNow() })
+    const [sameDay] = await Promise.all([store.onDate(entry.date), requireDailyRoom(store)])
+    const similar = similarEntries(entry, sameDay)
+    return {
+      saved: false,
+      summary: describeEntry(entry),
+      similar,
+      nextStep: similar.length
+        ? 'Já existe lançamento com o mesmo valor e data. Mostre isso e o resumo, e pergunte se é outro.'
+        : 'Mostre o resumo e pergunte se pode salvar. Só envie o confirmCode depois do sim.',
+      confirmCode: await createCode(entry, env.GOOGLE_PRIVATE_KEY),
+      expiresInMinutes: CODE_MINUTES,
+    }
+  },
+
+  'POST /v1/transactions': async (request, env, store) => {
+    const { confirmCode } = (await readBody(request)) || {}
+    const { id, entry } = await readCode(confirmCode, env.GOOGLE_PRIVATE_KEY)
+    const summary = describeEntry(entry)
+    if (await store.exists(id)) return { saved: true, repeated: true, id, summary }
+    await requireDailyRoom(store)
+    const created = await store.create(id, entry)
+    return {
+      saved: true,
+      repeated: !created,
+      id,
+      summary,
+      ...(store.demo ? { demo: true, note: 'Ambiente de teste: nada foi gravado.' } : {}),
+    }
+  },
+}
+
+async function write(name, request, env, store) {
+  try {
+    return json(await WRITE_ROUTES[name](request, env, store))
+  } catch (error) {
+    if (error instanceof EntryError) {
+      const { code, message, options } = error
+      return json({ error: code, message, ...(options ? { options } : {}) }, 422)
+    }
+    if (error instanceof ApiError) return json({ error: error.code }, error.status)
+    // Só o código da resposta: a mensagem do banco pode trazer dados da conta.
+    console.error('[Meu Real] API de cadastro: falha.', /\(\d{3}\)/.exec(error?.message)?.[0])
+    return json({ error: 'upstream-error', message: 'Não foi possível salvar agora.' }, 502)
+  }
+}
+
+export async function handleRequest(request, env, list = listCollection, openStore = createStore) {
   const url = new URL(request.url)
   const isMcp = url.pathname === '/mcp'
+  const name = `${request.method} ${url.pathname}`
+  const isWrite = Object.hasOwn(WRITE_ROUTES, name)
   const method = isMcp ? 'POST' : 'GET'
-  if (request.method !== method) {
+  if (request.method !== method && !isWrite) {
     return json({ error: 'method-not-allowed' }, 405, { allow: method })
   }
 
@@ -316,9 +434,12 @@ export async function handleRequest(request, env, list = listCollection) {
   }
 
   // Sem chave válida, a resposta é a mesma para qualquer endereço.
-  if (!(await authorized(request, env))) {
-    return json({ error: 'unauthorized' }, 401, { 'www-authenticate': 'Bearer' })
+  const role = await authorizedRole(request, env)
+  if (!role) return json({ error: 'unauthorized' }, 401, { 'www-authenticate': 'Bearer' })
+  if (isWrite !== (role === 'write')) {
+    return json({ error: role === 'write' ? 'write-key-only-writes' : 'read-key-only-reads' }, 403)
   }
+  if (isWrite) return write(name, request, env, openStore(env))
 
   if (isMcp) {
     return handleMcp(request, {

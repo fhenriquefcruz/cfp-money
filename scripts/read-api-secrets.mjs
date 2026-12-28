@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
+
 export function buildReadApiSecrets(env) {
   let account
   try {
@@ -30,11 +32,27 @@ export function buildReadApiSecrets(env) {
   }
   if (key.startsWith('teste_')) throw new Error('READ_API_KEY não pode ser a chave de teste.')
 
+  // Cadastro é opcional. Sem a chave, "desligado" substitui o que já estiver no servidor.
+  const writeKey = String(env.WRITE_API_KEY || '').trim()
+  if (writeKey) {
+    if (!/^[A-Za-z0-9_-]{32,200}$/.test(writeKey)) {
+      throw new Error('WRITE_API_KEY precisa ter de 32 a 200 letras, números, "-" ou "_".')
+    }
+    if (writeKey === key || writeKey.startsWith('teste_')) {
+      throw new Error('WRITE_API_KEY precisa ser diferente da chave de consulta e da de teste.')
+    }
+    if (!String(env.VITE_FIREBASE_API_KEY || '').trim()) {
+      throw new Error('VITE_FIREBASE_API_KEY é necessária para ligar o cadastro.')
+    }
+  }
+
   return {
     GOOGLE_CLIENT_EMAIL: account.client_email,
     GOOGLE_PRIVATE_KEY: account.private_key,
     PILOT_UID: uid,
-    API_KEY_SHA256: createHash('sha256').update(key).digest('hex'),
+    API_KEY_SHA256: sha256(key),
+    WRITE_API_KEY_SHA256: writeKey ? sha256(writeKey) : 'desligado',
+    FIREBASE_WEB_API_KEY: writeKey ? String(env.VITE_FIREBASE_API_KEY).trim() : 'desligado',
   }
 }
 

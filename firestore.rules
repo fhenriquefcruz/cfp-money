@@ -3,8 +3,18 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // The assistant signs in as the owner with a `muse` claim. It is not a full session:
+    // every rule below ignores it, except creating its own transactions.
+    function assistantSession() {
+      return request.auth != null && 'muse' in request.auth.token;
+    }
+
     function signedIn() {
-      return request.auth != null;
+      return request.auth != null && !assistantSession();
+    }
+
+    function assistant(uid) {
+      return assistantSession() && request.auth.uid == uid && request.auth.token.muse == true;
     }
 
     function owner(uid) {
@@ -507,7 +517,37 @@ service cloud.firestore {
             || (at is string
               && timestamp.date(int(at[0:4]), int(at[5:7]), int(at[8:10])) <= request.time);
         }
+        function isoDate(value) {
+          return value is string && value.matches('20[0-9]{2}-[0-9]{2}-[0-9]{2}');
+        }
+        // Only a plain income, expense or single card purchase, marked with its origin.
+        function validAssistantTransaction(id, data) {
+          return id.matches('muse-[a-f0-9]{32}')
+            && data.keys().hasAll(['origin', 'type', 'amount', 'description', 'categoryId',
+              'categoryName', 'paymentMethod', 'date', 'createdAt'])
+            && data.keys().hasOnly(['origin', 'type', 'isSavings', 'amount', 'description', 'categoryId',
+              'categoryName', 'categoryColor', 'categoryIcon', 'paymentMethod', 'notes', 'isRecurring',
+              'date', 'dueDate', 'createdAt', 'paymentStatus', 'isPaid', 'paidAt', 'purchaseDate',
+              'originalPurchaseDate', 'cardId', 'cardName', 'cardLast4', 'cardMode', 'isCreditPurchase'])
+            && data.origin == 'muse' && data.createdAt == request.time
+            && data.type in ['income', 'expense'] && data.get('isSavings', false) == false
+            && data.amount is number && data.amount > 0 && data.amount <= 1000000
+            && data.description is string && data.description.size() > 0
+            && data.description.size() <= 120
+            && data.categoryId is string && data.categoryId.size() > 0
+            && data.categoryName is string && data.categoryName.size() <= 120
+            && data.paymentMethod in ['pix', 'credit_card', 'debit_card', 'cash', 'transfer', 'boleto']
+            && data.get('notes', '') == '' && data.get('isRecurring', false) == false
+            && isoDate(data.date) && (data.get('dueDate', '') == '' || isoDate(data.dueDate))
+            && data.get('paymentStatus', 'pending') in ['pending', 'paid']
+            && (data.get('paidAt', null) == null || data.paidAt == request.time)
+            && validSettlement(data);
+        }
         allow read, delete: if owner(uid);
+        // Reading back only what it created lets a repeated confirmation be recognized.
+        allow get: if assistant(uid) && transactionId.matches('muse-[a-f0-9]{32}');
+        allow create: if assistant(uid)
+          && validAssistantTransaction(transactionId, request.resource.data);
         allow create: if owner(uid) && validLink(request.resource.data) && validSettlement(request.resource.data)
           && notFuture(request.resource.data.get('paidAt', null))
           && (!request.resource.data.keys().hasAny(['settlementRevision', 'lastSettlementOperationId'])

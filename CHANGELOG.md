@@ -14,6 +14,7 @@ Todas as mudanças relevantes deste projeto são documentadas aqui.
 
 - app inteiro gratuito: saem o plano Premium, o período de teste e a cobrança por Pix; Termos na versão 1.2.0;
 - Faturas mostram um bloco por cartão, com valor, vencimento e pagamento à mão, e separam o que está em atraso do que ainda vai vencer;
+- cadastro de receitas, despesas e compras no cartão pelo assistente, com confirmação, chave própria e a marca "Criado pelo Muse";
 - relatório em PDF redesenhado com as cores do app, contas do período e gastos por categoria, sem tabela cortada nem códigos internos;
 - conta bloqueada pelo administrador passa a ter tela própria e mantém o acesso ao Perfil;
 - painel Admin homologado para busca, expansão, Premium, bloqueio e desbloqueio de usuários;

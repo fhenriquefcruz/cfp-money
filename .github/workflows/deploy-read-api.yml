@@ -42,6 +42,8 @@ jobs:
           READ_API_GOOGLE_CREDENTIALS: ${{ secrets.READ_API_GOOGLE_CREDENTIALS }}
           READ_API_PILOT_UID: ${{ secrets.READ_API_PILOT_UID }}
           READ_API_KEY: ${{ secrets.READ_API_KEY }}
+          WRITE_API_KEY: ${{ secrets.WRITE_API_KEY }}
+          VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           GOOGLE_CLIENT_EMAIL: ${{ secrets.GOOGLE_CLIENT_EMAIL }}
         run: node scripts/read-api-secrets.mjs "$RUNNER_TEMP/read-api-secrets.json"
 
@@ -79,4 +81,18 @@ jobs:
           done
           rm -f "$RUNNER_TEMP/curl.conf"
           echo "Consulta com a chave: $code"
+          test "$code" = 200
+
+      # Percorre sessão, regras e permissões do cadastro sem gravar nada.
+      - name: Check writing
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          WRITE_API_KEY: ${{ secrets.WRITE_API_KEY }}
+        run: |
+          if [ -z "$WRITE_API_KEY" ]; then echo "Cadastro desligado"; exit 0; fi
+          printf 'header = "Authorization: Bearer %s"\n' "$WRITE_API_KEY" > "$RUNNER_TEMP/curl.conf"
+          code="$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --config "$RUNNER_TEMP/curl.conf" "$URL/v1/write-check")"
+          rm -f "$RUNNER_TEMP/curl.conf"
+          echo "Cadastro pronto: $code"
           test "$code" = 200
