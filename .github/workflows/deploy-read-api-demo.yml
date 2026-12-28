@@ -1,0 +1,51 @@
+name: Deploy read API demo
+
+# Só dados inventados. A API com dados reais não tem publicação automática.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy and check demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            worker/email-notifications/package-lock.json
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          npm ci --prefix worker/email-notifications
+
+      - name: Test
+        run: npx vitest run worker/read-api
+
+      - name: Deploy
+        id: deploy
+        run: |
+          npx --prefix worker/email-notifications wrangler deploy \
+            --config worker/read-api/wrangler.demo.jsonc | tee deploy.log
+          url="$(grep -oE 'https://meu-real-read-api-teste\.[a-z0-9.-]+\.workers\.dev' deploy.log | head -1)"
+          test -n "$url"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Check
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          curl --fail --silent --retry 10 --retry-all-errors --retry-delay 5 "$URL/health"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' "$URL/v1/accounts")" = 401

@@ -153,3 +153,10 @@ test('recusa calcular com a lista cortada', async () => {
     body: { error: 'too-many-records' },
   })
 })
+
+test('acima do limite de requisições nada é lido', async () => {
+  const LIMITER = { limit: vi.fn(async () => ({ success: false })) }
+  const { status, reader } = await call('/v1/accounts', { env: { ...ENV, LIMITER } })
+  expect(status).toBe(429)
+  expect(reader).not.toHaveBeenCalled()
+})

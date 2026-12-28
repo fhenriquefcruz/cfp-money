@@ -1,7 +1,7 @@
 # API de leitura (piloto)
 
-**Situação: código pronto e testado, não publicado.** Nenhum workflow a publica, e a
-configuração não cria endereço público.
+**Situação: com dados reais, código pronto e não publicado.** Nenhum workflow publica essa
+versão, e a configuração dela não cria endereço público. Só o ambiente de teste é publicável.
 
 Serve para o próprio titular consultar seus dados por fora do app. É a base da futura
 integração com o WhatsApp (Julius).
@@ -55,6 +55,13 @@ página da web.
 categorias) passa para a empresa que o opera e segue a política dela. Conectar é escolha do
 titular; trocar a chave corta o acesso na hora.
 
+## Ambiente de teste
+
+`worker/read-api/src/demo.js` responde às mesmas consultas com lançamentos inventados, para
+provar a conexão com um assistente antes de expor qualquer dado. Não recebe credencial do
+Google. Publica-se pelo workflow **Deploy read API demo**; para retirar, exclua o Worker
+`meu-real-read-api-teste` na Cloudflare.
+
 ## Para ativar (exige decisão do titular)
 
 1. Criar uma conta de serviço do Google **exclusiva** desta API, com o papel
@@ -62,7 +69,8 @@ titular; trocar a chave corta o acesso na hora.
 2. Gerar uma chave aleatória de ao menos 32 caracteres e guardar só o SHA-256 em
    `API_KEY_SHA256`.
 3. Cadastrar os segredos na Cloudflare e definir o endereço público.
-4. Configurar um limite de requisições na Cloudflare antes de divulgar o endereço.
+
+O limite de 60 requisições por minuto, por endereço de origem, já está na configuração.
 
 Para desligar, troque `API_KEY_SHA256` ou remova o Worker. OAuth fica para quando houver
 mais de um usuário.
