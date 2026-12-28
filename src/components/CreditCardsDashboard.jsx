@@ -202,7 +202,10 @@ function TransactionRow({ transaction }) {
   )
 }
 
-export default function CreditCardsDashboard({ initialMonth, initialCardId, manageCards }) {
+export default function CreditCardsDashboard({ params }) {
+  const initialMonth = params.get('month')
+  const initialCardId = params.get('card')
+  const manageCards = params.get('manage') === 'cards'
   const { transactions, loading: transactionsLoading } = useTransactions()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
   const { invoiceEvents, loading: invoiceEventsLoading, createInvoiceEvent } = useInvoiceEvents()
@@ -459,7 +462,7 @@ export default function CreditCardsDashboard({ initialMonth, initialCardId, mana
                     : 'Nenhum cartão cadastrado'
                 }
                 startClosed
-                startOpen={Boolean(manageCards)}
+                startOpen={manageCards}
               >
                 <section aria-label="Gerenciamento de cartões">
                   <CreditCardsSettingsCard />

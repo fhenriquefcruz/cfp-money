@@ -695,12 +695,7 @@ export default function TransactionList() {
             </p>
           }
         >
-          <CreditCardsDashboard
-            key={searchParams.toString()}
-            initialMonth={searchParams.get('month')}
-            initialCardId={searchParams.get('card')}
-            manageCards={searchParams.get('manage') === 'cards'}
-          />
+          <CreditCardsDashboard key={searchParams.toString()} params={searchParams} />
         </React.Suspense>
         <TransactionMobileAction onNew={handleNew} />
         <TransactionForm
