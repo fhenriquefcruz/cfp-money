@@ -3,7 +3,7 @@
 ## Recursos principais
 
 - receitas, despesas, cartões, faturas, metas e orçamentos;
-- assistente financeiro com confirmação antes de gravar;
+- prioridades do mês no Início, calculadas a partir dos próprios lançamentos;
 - administração de acessos Premium;
 - exportação de dados, consentimento versionado e exclusão de conta;
 - métricas operacionais agregadas para administradores;

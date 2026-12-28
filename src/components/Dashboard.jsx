@@ -7,7 +7,6 @@ import {
   Plus,
   ArrowRight,
   Target,
-  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
@@ -27,12 +26,12 @@ import {
 import { Card, Button, ProgressBar, EmptyState } from './ui'
 import InfoTooltip from './InfoTooltip'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
+import BudgetAlertsSection from './BudgetAlertsSection'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import PrioritiesSection from './PrioritiesSection'
 import RecentTransaction from './RecentTransaction'
-import CategoryIcon from './CategoryIcon'
 import PageHeader from './PageHeader'
-import { categoryAccentStyle, decorateCategoryBreakdown } from '../domain/categoryComposition'
+import { decorateCategoryBreakdown } from '../domain/categoryComposition'
 import PaymentControlCard from './PaymentControlCard'
 import SummarySection from './SummarySection'
 import FinancialHealthScore from './FinancialHealthScore'
@@ -46,7 +45,7 @@ import {
 } from '../domain/dashboard'
 import { getTransactionLedgerDate } from '../domain/transactionDates'
 import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
-import { buildPaymentControlOverview } from '../domain/paymentControl'
+import { buildNearPayments, buildPaymentControlOverview } from '../domain/paymentControl'
 import { buildFinancialHealth } from '../domain/financialHealth'
 import { budgetMonthKey, buildMonthlyBudgetOverview } from '../domain/budgetPeriods'
 import { buildSavingsOverview, getGoalEffectiveCurrent } from '../domain/savings'
@@ -64,11 +63,11 @@ export default function Dashboard() {
     getCategoryTotals,
     getSpendingForecast,
   } = useTransactions()
-  const { budgets } = useBudgets()
-  const { categories } = useCategories()
-  const { creditCards } = useCreditCards()
-  const { goals } = useGoals()
-  const { invoiceEvents } = useInvoiceEvents()
+  const { budgets, loading: budgetsLoading } = useBudgets()
+  const { categories, loading: categoriesLoading } = useCategories()
+  const { creditCards, loading: creditCardsLoading } = useCreditCards()
+  const { goals, loading: goalsLoading } = useGoals()
+  const { invoiceEvents, loading: invoiceEventsLoading } = useInvoiceEvents()
 
   const [viewDate, setViewDate] = useState(new Date())
   const year = viewDate.getFullYear()
@@ -121,6 +120,11 @@ export default function Dashboard() {
         bounds: monthBounds,
       }),
     [transactions, creditCards, invoiceEvents, monthBounds],
+  )
+
+  const nearPayments = useMemo(
+    () => buildNearPayments({ transactions, creditCards, invoiceEvents }),
+    [transactions, creditCards, invoiceEvents],
   )
 
   const categoryReviews = useMemo(
@@ -203,6 +207,9 @@ export default function Dashboard() {
       },
     }
   }, [currentSummary, budgetOverview, paymentSummary.overdueCount, categoryReviewCount])
+
+  // A maior já está nas prioridades do mês atual.
+  const otherBudgetAlerts = isCurrentMonth ? budgetAlerts.slice(1) : budgetAlerts
 
   const greeting = () => {
     const h = new Date().getHours()
@@ -344,19 +351,28 @@ export default function Dashboard() {
         </Card>
       </motion.div>
 
+      {isCurrentMonth && (
+        <PrioritiesSection
+          transactions={transactions}
+          loading={
+            transactionsLoading ||
+            budgetsLoading ||
+            categoriesLoading ||
+            creditCardsLoading ||
+            goalsLoading ||
+            invoiceEventsLoading
+          }
+          paymentSummary={nearPayments}
+          budgetAlerts={budgetAlerts}
+          balance={currentSummary.balance}
+          healthReport={healthReport}
+          goals={goals}
+          categoryReviewCount={categoryReviewCount}
+        />
+      )}
+
       {/* Cada bloco responde a uma pergunta em uma linha; o detalhe abre com um toque. */}
       <motion.div className="dashboard-sections" {...fade} transition={{ delay: 0.1 }}>
-        {isCurrentMonth && (
-          <PrioritiesSection
-            transactions={transactions}
-            paymentSummary={paymentSummary}
-            budgetAlerts={budgetAlerts}
-            balance={currentSummary.balance}
-            healthReport={healthReport}
-            goals={goals}
-            categoryReviewCount={categoryReviewCount}
-          />
-        )}
         <PaymentControlCard
           month={budgetOverview.monthKey}
           summary={paymentSummary}
@@ -527,56 +543,7 @@ export default function Dashboard() {
           )}
         </SummarySection>
 
-        {budgetAlerts.length > 0 && (
-          <SummarySection
-            id="limites"
-            icon={AlertTriangle}
-            title="Orçamento"
-            tone={budgetAlerts[0].pct > 100 ? 'danger' : 'warning'}
-            summary={
-              budgetAlerts[0].pct > 100
-                ? `${budgetAlerts[0].cat?.name || 'Categoria'} passou ${formatCurrency(budgetAlerts[0].spent - budgetAlerts[0].budget.amount)} do limite`
-                : `${budgetAlerts[0].cat?.name || 'Categoria'} usou ${Math.floor(budgetAlerts[0].pct)}% do limite`
-            }
-          >
-            <div className="space-y-3">
-              {budgetAlerts.map(({ budget, cat, spent }) => (
-                <div key={budget.id} className="flex items-center gap-3">
-                  <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0"
-                    style={cat ? categoryAccentStyle(cat) : undefined}
-                  >
-                    <CategoryIcon category={cat} size={18} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="font-medium text-[--text-primary] truncate">
-                        {cat?.name}
-                      </span>
-                      <span
-                        className={
-                          spent > budget.amount
-                            ? 'text-[--danger-text] font-bold'
-                            : 'text-[--text-secondary]'
-                        }
-                      >
-                        {formatCurrency(spent, { compact: true })} /{' '}
-                        {formatCurrency(budget.amount, { compact: true })}
-                      </span>
-                    </div>
-                    <ProgressBar value={spent} max={budget.amount} animated />
-                  </div>
-                </div>
-              ))}
-            </div>
-            <Link
-              to="/budgets"
-              className="block mt-3 text-xs text-[--text-brand] hover:underline text-center"
-            >
-              Gerenciar orçamentos
-            </Link>
-          </SummarySection>
-        )}
+        {otherBudgetAlerts.length > 0 && <BudgetAlertsSection alerts={otherBudgetAlerts} />}
 
         {healthReport.score !== null && Number.isFinite(Number(healthReport.score)) && (
           <SummarySection

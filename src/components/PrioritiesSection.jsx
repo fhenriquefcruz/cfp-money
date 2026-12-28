@@ -8,10 +8,11 @@ import SummarySection from './SummarySection'
 const TONE = { critical: 'danger', warning: 'warning' }
 
 // O que pede atenção primeiro, no máximo três itens. Só faz sentido no mês atual.
-export default function PrioritiesSection({ transactions, ...signals }) {
+export default function PrioritiesSection({ transactions, loading, ...signals }) {
   const spendingLeakReport = useMemo(() => analyzeSpendingLeaks(transactions), [transactions])
   const { priorities } = buildPriorities({ ...signals, spendingLeakReport })
-  if (!priorities.length) return null
+  // Sem os dados completos, ou sem nenhum lançamento, qualquer conselho seria falso.
+  if (loading || !transactions.length || !priorities.length) return null
   const [first, ...others] = priorities
 
   return (
@@ -25,7 +26,9 @@ export default function PrioritiesSection({ transactions, ...signals }) {
       <ul className="divide-y divide-[--border-subtle]">
         {priorities.map((priority) => (
           <li key={priority.id} className="py-3 first:pt-0 last:pb-0">
-            <p className="text-sm font-bold text-[--text-primary]">{priority.title}</p>
+            {others.length > 0 && (
+              <p className="text-sm font-bold text-[--text-primary]">{priority.title}</p>
+            )}
             <p className="mt-0.5 text-xs text-[--text-secondary]">{priority.detail}</p>
             <Link
               to={priority.to}

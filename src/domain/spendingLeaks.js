@@ -121,7 +121,7 @@ function buildRepeatedDescriptionFinding(expenses, totalExpenses) {
     type: 'repeated_description',
     severity: 'warning',
     title: `${best.label} aparece com frequência`,
-    detail: `${best.items.length} lançamentos somam ${formatCurrency(best.total)} neste mês.`,
+    detail: `${best.items.length} lançamentos somam ${formatCurrency(best.total)} neste mês, até hoje.`,
     amount: best.total,
     count: best.items.length,
     shareOfExpenses: totalExpenses > 0 ? best.total / totalExpenses : 0,
@@ -206,7 +206,7 @@ function buildCategoryAccelerationFinding(
     title: `${best.categoryName} ganhou peso neste mês`,
     detail: `${formatCurrency(best.currentTotal)} nesta categoria representam ${(
       share * 100
-    ).toFixed(0)}% das despesas.${comparison}`,
+    ).toFixed(0)}% das despesas até hoje.${comparison}`,
     amount: best.currentTotal,
     difference: best.difference,
     shareOfExpenses: share,

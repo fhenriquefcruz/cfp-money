@@ -6,7 +6,8 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
-  Bot,
+  ListChecks,
+  PieChart,
   Check,
   ChevronRight,
   CircleDollarSign,
@@ -65,7 +66,7 @@ const PRODUCT_STEPS = [
     description: 'Receitas, despesas, cartões, metas e orçamentos em uma única visão.',
   },
   {
-    icon: Bot,
+    icon: PieChart,
     title: 'Compreenda',
     description: 'O Início mostra o que pede atenção e para onde o dinheiro foi.',
   },
@@ -157,9 +158,9 @@ const FLOW_STEPS = [
   {
     label: 'Decidir',
     title: 'Suas prioridades aparecem primeiro',
-    detail: 'Seu ritmo de gasto continua dentro do planejado.',
-    helper: 'A informação vira orientação para a próxima decisão.',
-    icon: Bot,
+    detail: '2 contas para confirmar',
+    helper: 'Você vê primeiro o que precisa resolver.',
+    icon: ListChecks,
   },
 ]
 
@@ -282,9 +283,9 @@ function ProductIntelligencePreview() {
 
       <div className="relative z-10 mt-3 grid grid-cols-3 gap-2">
         {[
-          ['Saldo do mês', 'R$ 4.280'],
+          ['Resultado do mês', 'R$ 4.280'],
           ['Orçamento', '68%'],
-          ['Próxima ação', 'Revisar'],
+          ['Próxima ação', 'Confirmar contas'],
         ].map(([label, value]) => (
           <div
             key={label}
@@ -520,7 +521,7 @@ export default function Login({ initialMode = 'login' }) {
           <div className="w-full max-w-[480px]">
             <div className="mb-7 lg:hidden">
               <BrandMark compact />
-              <div className="mt-6 rounded-3xl border border-[--brand-200] bg-gradient-to-br from-[--brand-50] to-[--bg-surface] p-4 shadow-sm">
+              <div className="mt-6 hidden rounded-3xl border border-[--brand-200] sm:block bg-gradient-to-br from-[--brand-50] to-[--bg-surface] p-4 shadow-sm">
                 <div className="flex items-start gap-3">
                   <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-600] text-[--on-primary] shadow-md">
                     <Sparkles size={17} />

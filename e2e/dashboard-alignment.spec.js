@@ -80,7 +80,7 @@ test('limite estourado aparece em primeiro lugar nas prioridades do Início', as
 
   await page.evaluate(() => (window.location.hash = '#/dashboard'))
   const priorities = page.getByRole('button', { name: /^Suas prioridades agora/ })
-  await expect(priorities).toContainText('Alimentação ultrapassou o orçamento')
+  await expect(priorities).toContainText(/Alimentação passou .* do limite/)
   if ((await priorities.getAttribute('aria-expanded')) === 'false') await priorities.click()
   await page.getByRole('link', { name: 'Revisar orçamento' }).click()
   await expect(page.getByRole('heading', { name: 'Orçamento', level: 1 })).toBeVisible()

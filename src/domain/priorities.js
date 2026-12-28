@@ -2,6 +2,7 @@ const LIMIT = 3
 const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const money = (value) => currency.format(number(value))
+const monthRoute = (month) => (month ? `/transactions?month=${month}` : '/transactions')
 
 export function buildPriorities({
   paymentSummary = {},
@@ -29,7 +30,7 @@ export function buildPriorities({
         paymentSummary.overdueAmount,
       )} em atraso.`,
       'Revisar pagamentos',
-      '/transactions',
+      monthRoute(paymentSummary.overdueMonth),
       'payment',
     )
   }
@@ -40,16 +41,15 @@ export function buildPriorities({
 
   if (overBudget) {
     const name = overBudget.cat?.name || 'Uma categoria'
-    const excess = Math.max(0, number(overBudget.spent) - number(overBudget.budget?.amount))
+    const limit = number(overBudget.budget?.amount)
+    const spent = number(overBudget.spent)
     add(
       `budget-over-${overBudget.budget?.categoryId || name}`,
       'budget',
       'critical',
       92,
-      `${name} ultrapassou o orçamento`,
-      excess
-        ? `${money(excess)} acima do limite definido para o período.`
-        : `${number(overBudget.pct).toFixed(0)}% do limite mensal utilizado.`,
+      `${name} passou ${money(spent - limit)} do limite`,
+      `Limite de ${money(limit)}, gasto de ${money(spent)}.`,
       'Revisar orçamento',
       '/budgets',
       'budget',
@@ -85,7 +85,7 @@ export function buildPriorities({
         paymentSummary.dueNext7DaysAmount,
       )}.`,
       'Ver vencimentos',
-      '/transactions',
+      monthRoute(paymentSummary.dueMonth),
       'payment',
     )
   }
@@ -101,8 +101,10 @@ export function buildPriorities({
       'budget',
       'warning',
       72,
-      `${name} está perto do limite`,
-      `${number(budgetAttention.pct).toFixed(0)}% do orçamento mensal já foi utilizado.`,
+      number(budgetAttention.pct) >= 100
+        ? `${name} chegou ao limite`
+        : `${name} está perto do limite`,
+      `${Math.floor(number(budgetAttention.pct))}% do limite do mês já foi usado.`,
       'Acompanhar orçamento',
       '/budgets',
       'budget',
@@ -128,7 +130,7 @@ export function buildPriorities({
   }
 
   const health = healthReport?.nextAction
-  if (health && number(health.missingPoints) > 0) {
+  if (health && healthReport.score !== null && number(health.missingPoints) > 0) {
     const areas = { budgets: 'budget' }
     const missing = number(health.missingPoints)
     add(
