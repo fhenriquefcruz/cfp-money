@@ -27,9 +27,8 @@ body {
   min-height: 100vh;
   min-width: 320px;
   overflow-x: hidden;
-  transition:
-    background-color var(--duration-normal) var(--ease-in-out),
-    color var(--duration-normal) var(--ease-in-out);
+  /* Sem animar a cor: o Safari pode manter a do tema antigo nos textos que a herdam. */
+  transition: background-color var(--duration-normal) var(--ease-in-out);
 }
 
 #root {

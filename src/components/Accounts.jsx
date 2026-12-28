@@ -146,7 +146,9 @@ function AccountsPage() {
             <h2 className="text-lg font-bold text-[--text-primary]">Ativas ({active.length})</h2>
             {active.length === 0 ? (
               <Card>
-                <p>Nenhuma conta ativa. Cadastre sua primeira conta.</p>
+                <p className="text-[--text-primary]">
+                  Nenhuma conta ativa. Cadastre sua primeira conta.
+                </p>
               </Card>
             ) : (
               <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">

@@ -9,7 +9,8 @@ import {
 } from '../services/privacyGateway'
 import { LEGAL_VERSIONS } from '../content/legalVersions'
 import LegalDocument from './LegalDocument'
-import { Button, Card, Modal } from './ui'
+import SummarySection from './SummarySection'
+import { Button, Modal } from './ui'
 
 const PHRASE = 'EXCLUIR MINHA CONTA'
 
@@ -70,22 +71,14 @@ export default function SparkPrivacyDataCard() {
 
   return (
     <>
-      <Card className="overflow-hidden" padding={false}>
-        <div className="border-b border-[--border-subtle] bg-[--bg-subtle] p-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[--brand-100] text-[--brand-600]">
-              <ShieldCheck size={17} />
-            </div>
-            <div>
-              <h2 className="text-sm font-black text-[--text-primary]">Privacidade e dados</h2>
-              <p className="mt-1 text-xs text-[--text-tertiary]">
-                Consulte, exporte e gerencie seus dados pessoais.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="space-y-4 p-4">
+      <SummarySection
+        startClosed
+        id="privacidade"
+        icon={ShieldCheck}
+        title="Privacidade e dados"
+        summary="Termos, exportação e exclusão"
+      >
+        <div className="space-y-4">
           <div className="rounded-2xl border border-[--border-default] p-3">
             <div className="flex items-center gap-2">
               <FileText size={15} />
@@ -174,7 +167,7 @@ export default function SparkPrivacyDataCard() {
 
           {message && <p className="rounded-xl border p-3 text-xs">{message}</p>}
         </div>
-      </Card>
+      </SummarySection>
 
       <Modal
         isOpen={Boolean(legalType)}

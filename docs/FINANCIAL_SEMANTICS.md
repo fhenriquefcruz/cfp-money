@@ -92,7 +92,7 @@ Depósitos menos retiradas de todas as transações efetivas marcadas com `isSav
 
 Depósitos menos retiradas das transações `isSavings=true` dentro do período selecionado.
 
-### Não alocado
+### Não alocado (na tela: "Sobra sem destino")
 
 Parte positiva do resultado ainda não destinada a reservas: `max(0, resultado - max(0, poupado))`. É uma classificação do resultado registrado, não saldo bancário nem movimentação automática.
 
@@ -114,13 +114,15 @@ O resumo de Orçamentos distingue:
 - **Gasto orçado:** despesas efetivas apenas das categorias que possuem limite no mês;
 - **Disponível nos limites:** `max(0, orçado - gasto_orçado)`;
 - **Gasto sem limite:** despesas efetivas do mês em categorias sem orçamento configurado;
-- **Excedente total:** soma de `max(0, gasto_categoria - limite_categoria)` nas categorias orçadas.
+- **Excedente total:** soma de `max(0, gasto_categoria - limite_categoria)` nas categorias orçadas. A tela diz quantas categorias passaram e o valor.
+
+As somas são feitas em centavos: gastar exatamente o limite não é excedente.
 
 O gasto total do mês é exibido separadamente para evitar a interpretação incorreta de que “gasto orçado” representa todas as despesas.
 
 Cada categoria pode abrir os lançamentos que compõem o gasto. Se houver classificação suspeita, o orçamento sinaliza a revisão antes de apresentar o alerta como conclusivo.
 
-### Comprometido
+### Comprometido (na tela, em Contas do mês: "Total")
 
 Fonte: `buildPaymentControlOverview`.
 

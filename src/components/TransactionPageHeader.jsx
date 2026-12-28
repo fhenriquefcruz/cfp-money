@@ -31,7 +31,7 @@ export function TransactionPageHeader({ invoiceView, onNew, children }) {
     <header className="operational-page__header flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
         <h1 className="text-2xl font-black text-[--text-primary]">Transações</h1>
-        <p className="text-sm text-[--text-tertiary]">
+        <p className="hidden text-sm text-[--text-tertiary] sm:block">
           {invoiceView
             ? 'A fatura soma só as parcelas do período.'
             : 'Compras no cartão entram no mês em que você paga.'}

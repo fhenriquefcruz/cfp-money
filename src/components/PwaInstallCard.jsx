@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Download, Share2, ShieldCheck, Smartphone, WifiOff } from 'lucide-react'
-import { Button, Card } from './ui'
+import SummarySection from './SummarySection'
+import { Button } from './ui'
 import { canPromptPwaInstall, isPwaInstalled, requestPwaInstall } from '../pwa/pwaInstall'
 
 const isIosDevice = () => /iphone|ipad|ipod/i.test(window.navigator.userAgent)
@@ -42,31 +43,15 @@ export default function PwaInstallCard() {
   }
 
   return (
-    <Card className="overflow-hidden">
-      <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-[--brand-100] text-[--brand-600]">
-          <Smartphone size={20} />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-bold text-[--text-primary]">Aplicativo Meu Real</h2>
-            <span
-              className={`rounded-full px-2 py-0.5 text-xs font-bold ${
-                online
-                  ? 'bg-[--success-bg] text-[--success-text]'
-                  : 'bg-[--warning-bg] text-[--warning-text]'
-              }`}
-            >
-              {online ? 'Online' : 'Sem conexão'}
-            </span>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-[--text-secondary]">
-            Instale para abrir em tela cheia e acessar a interface básica mesmo sem internet.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3">
+    <SummarySection
+      startClosed
+      id="aplicativo"
+      icon={Smartphone}
+      title="Aplicativo"
+      summary={installed ? 'Instalado neste aparelho' : 'Instalar no aparelho'}
+      help={online ? 'Abre em tela cheia, como um aplicativo.' : 'Você está sem conexão.'}
+    >
+      <div className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3">
         {installed ? (
           <div className="flex items-center gap-2 text-sm font-semibold text-[--success-text]">
             <CheckCircle2 size={16} />
@@ -110,6 +95,6 @@ export default function PwaInstallCard() {
           Modo offline seguro e limitado
         </div>
       </div>
-    </Card>
+    </SummarySection>
   )
 }
