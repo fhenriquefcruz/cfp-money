@@ -2,13 +2,14 @@ import React from 'react'
 import { CheckCircle2, Clock3, ReceiptText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatCurrency } from '../utils'
-import { Card, ProgressBar } from './ui'
+import SummarySection from './SummarySection'
+import { ProgressBar } from './ui'
 
 function comparisonLabel(comparison = {}) {
   const percent = comparison.committedDeltaPercent
 
   if (percent === null || percent === undefined) return null
-  if (percent === 0) return 'Mesmo comprometimento do mês anterior'
+  if (percent === 0) return 'Mesmo total do mês anterior'
 
   const absolute = Math.abs(percent).toLocaleString('pt-BR', {
     maximumFractionDigits: 2,
@@ -16,6 +17,9 @@ function comparisonLabel(comparison = {}) {
 
   return `${absolute}% ${percent > 0 ? 'acima' : 'abaixo'} do mês anterior`
 }
+
+const toConfirm = (count) =>
+  `${count} ${count === 1 ? 'conta para confirmar' : 'contas para confirmar'}`
 
 export default function PaymentControlCard({ summary, loading = false }) {
   const committedAmount = summary.committedAmount ?? summary.totalAmount ?? 0
@@ -25,124 +29,88 @@ export default function PaymentControlCard({ summary, loading = false }) {
   const overdueAmount = summary.overdueAmount ?? 0
   const dueNext7DaysAmount = summary.dueNext7DaysAmount ?? 0
   const unknownAmount = summary.unknownAmount ?? 0
-
-  const comparison = comparisonLabel(summary.comparison)
   const unknownCount = summary.unknownCount ?? 0
-  const toPayCount = summary.toPayCount ?? summary.pendingCount ?? 0
+  const comparison = comparisonLabel(summary.comparison)
+
+  // A linha fechada mostra o que mais precisa de atenção, nesta ordem.
+  const [headline, tone] = loading
+    ? ['—']
+    : overdueAmount > 0
+      ? [`${formatCurrency(overdueAmount)} em atraso`, 'danger']
+      : toPayAmount > 0
+        ? [`${formatCurrency(toPayAmount)} a pagar`]
+        : unknownCount > 0
+          ? [toConfirm(unknownCount), 'warning']
+          : summary.totalCount > 0
+            ? ['Tudo pago']
+            : ['Nenhuma conta neste mês']
+
+  const amounts = [
+    ['Total', committedAmount, 'text-[--text-primary]'],
+    ['Pago', paidAmount, 'text-[--success-text]', CheckCircle2],
+    ['A pagar', toPayAmount, 'text-[--warning-text]', Clock3],
+    ['Em atraso', overdueAmount, 'text-[--danger-text]'],
+  ]
 
   return (
-    <Card className="payment-control-card" variant="elevated">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <ReceiptText size={16} className="text-[--brand-600]" />
-            <h2 className="text-sm font-bold text-[--text-primary]">Controle de pagamentos</h2>
+    <SummarySection
+      id="contas"
+      icon={ReceiptText}
+      title="Contas do mês"
+      summary={headline}
+      tone={tone}
+      className="payment-control-card"
+    >
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        {amounts.map(([label, value, color, Icon]) => (
+          <div key={label} className="min-w-0">
+            <dt className={`flex items-center gap-1 text-xs ${color}`}>
+              {Icon && <Icon size={11} aria-hidden="true" />} {label}
+            </dt>
+            <dd className={`text-sm font-black tabular-nums [overflow-wrap:anywhere] ${color}`}>
+              {formatCurrency(value)}
+            </dd>
           </div>
+        ))}
+      </dl>
 
-          <p className="mt-1 text-xs text-[--text-tertiary]">
-            {summary.totalCount > 0
-              ? `${summary.paidCount} de ${summary.totalCount} obrigações pagas (por quantidade)`
-              : 'Nenhuma obrigação cadastrada neste mês'}
-          </p>
-
-          {summary.card?.itemCount > 0 && (
-            <p className="mt-1 text-xs text-[--text-tertiary]">
-              Cartões seguem automaticamente os pagamentos registrados nas faturas.
-            </p>
-          )}
-        </div>
-
-        <Link
-          to="/transactions"
-          className="inline-flex min-h-11 items-center text-xs font-semibold text-[--text-brand] hover:underline"
-        >
-          Gerenciar
-        </Link>
+      <div
+        className="mt-4"
+        role="progressbar"
+        aria-label="Progresso dos pagamentos do mês"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(summary.progress ?? 0)}
+      >
+        <ProgressBar value={paidAmount} max={committedAmount} animated />
       </div>
+      <p className="mt-1.5 text-xs text-[--text-tertiary]">
+        {summary.totalCount > 0
+          ? `${summary.paidCount} de ${summary.totalCount} contas pagas`
+          : 'Nenhuma conta cadastrada neste mês'}
+        {comparison && `. ${comparison}`}
+      </p>
 
-      {loading ? (
-        <div className="mt-4 h-24 animate-pulse rounded-2xl bg-[--bg-hover]" />
-      ) : (
-        <>
-          <div className="payment-control-columns mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div className="payment-control-column payment-control-column--committed min-w-0">
-              <p className="text-xs text-[--text-tertiary]">Comprometido</p>
-              <p className="break-words text-sm font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
-                {formatCurrency(committedAmount)}
-              </p>
-            </div>
-
-            <div className="payment-control-column payment-control-column--paid min-w-0">
-              <p className="flex items-center gap-1 text-xs text-[--success-text]">
-                <CheckCircle2 size={11} /> Pago
-              </p>
-              <p className="break-words text-sm font-black tabular-nums text-[--success-text] [overflow-wrap:anywhere]">
-                {formatCurrency(paidAmount)}
-              </p>
-            </div>
-
-            <div className="payment-control-column payment-control-column--pending min-w-0">
-              <p className="flex items-center gap-1 text-xs text-[--warning-text]">
-                <Clock3 size={11} /> A pagar
-              </p>
-              <p className="break-words text-sm font-black tabular-nums text-[--warning-text] [overflow-wrap:anywhere]">
-                {formatCurrency(toPayAmount)}
-              </p>
-            </div>
-
-            <div className="payment-control-column payment-control-column--late min-w-0">
-              <p className="text-xs font-semibold text-[--danger-text]">Atrasado</p>
-              <p className="break-words text-sm font-black tabular-nums text-[--danger-text] [overflow-wrap:anywhere]">
-                {formatCurrency(overdueAmount)}
-              </p>
-            </div>
-          </div>
-
-          <div className={`mt-4 grid grid-cols-1 gap-2 ${comparison ? 'sm:grid-cols-2' : ''}`}>
-            <div className="rounded-xl bg-[--bg-hover] px-3 py-2">
-              <p className="text-xs font-semibold text-[--text-secondary]">Próximos 7 dias</p>
-              <p className="mt-0.5 text-xs font-bold tabular-nums text-[--text-primary]">
-                {formatCurrency(dueNext7DaysAmount)}
-              </p>
-            </div>
-
-            {comparison && (
-              <div className="rounded-xl bg-[--bg-hover] px-3 py-2">
-                <p className="text-xs font-semibold text-[--text-secondary]">Comparação mensal</p>
-                <p className="mt-0.5 text-xs font-bold text-[--text-primary]">{comparison}</p>
-              </div>
-            )}
-          </div>
-
-          {unknownCount > 0 && (
-            <div className="mt-3 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2">
-              <p className="text-xs font-bold text-[--warning-text]">
-                {unknownCount}{' '}
-                {unknownCount === 1 ? 'conta para confirmar' : 'contas para confirmar'}
-              </p>
-              <p className="mt-0.5 text-xs text-[--warning-text]">
-                {formatCurrency(unknownAmount)} no total. Marque se você já pagou.
-              </p>
-            </div>
-          )}
-
-          <div
-            className="mt-4"
-            role="progressbar"
-            aria-label="Progresso dos pagamentos do mês"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(summary.progress ?? 0)}
-          >
-            <ProgressBar value={paidAmount} max={committedAmount} animated />
-
-            <div className="mt-1 flex flex-wrap justify-between gap-1 text-xs text-[--text-tertiary]">
-              <span>{(summary.progress ?? 0).toFixed(0)}% pago por valor</span>
-              <span>{toPayCount} a pagar</span>
-            </div>
-          </div>
-        </>
+      {dueNext7DaysAmount > 0 && (
+        <p className="mt-3 text-xs text-[--text-secondary]">
+          Vence nos próximos 7 dias:{' '}
+          <strong className="tabular-nums">{formatCurrency(dueNext7DaysAmount)}</strong>
+        </p>
       )}
-    </Card>
+
+      {unknownCount > 0 && (
+        <p className="mt-3 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2 text-xs text-[--warning-text]">
+          <strong>{toConfirm(unknownCount)}</strong>: {formatCurrency(unknownAmount)}. Marque se
+          você já pagou.
+        </p>
+      )}
+
+      <Link
+        to="/transactions"
+        className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[--text-brand] hover:underline"
+      >
+        Ver lançamentos e pagar
+      </Link>
+    </SummarySection>
   )
 }

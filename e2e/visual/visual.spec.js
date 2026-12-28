@@ -59,7 +59,7 @@ async function expectDashboardPremiumVisualization(page) {
   await expect(flowButton).toHaveAttribute('aria-pressed', 'true')
   await expect(chartAreas).toHaveCount(2)
 
-  await expect(page.getByText(/Média de gastos dos últimos 3 meses:/)).toBeVisible()
+  await expect(page.getByText(/A média considera os últimos 3 meses/)).toBeVisible()
   await expect(page.getByRole('link', { name: 'Money', exact: true })).toBeVisible()
 }
 
@@ -112,11 +112,16 @@ for (const [name, route, selector] of ROUTES) {
     })
 
     if (name === 'dashboard') {
+      // No celular as seções começam fechadas; abre as duas para conferir os gráficos.
+      for (const name of [/^Para onde foi o dinheiro/, /^Evolução dos meses/]) {
+        const section = page.getByRole('button', { name })
+        if ((await section.getAttribute('aria-expanded')) === 'false') await section.click()
+      }
       await expectDashboardPremiumVisualization(page)
 
-      const chartGrid = page.locator('.dashboard-chart-grid:has(.dashboard-finance-chart)')
+      const chartGrid = page.locator('.aurora-card:has(> div .dashboard-finance-chart)')
       if (testInfo.project.name.includes('mobile')) {
-        // O bloco é mais alto que o celular: sem isso, a metade de baixo sai vazia e a barra o cobre.
+        // Mais alto que o celular: sem isso, a metade de baixo sai vazia e a barra o cobre.
         const { height } = await chartGrid.boundingBox()
         await page.setViewportSize({ width: 390, height: Math.ceil(height) + 200 })
         await page.waitForTimeout(400)

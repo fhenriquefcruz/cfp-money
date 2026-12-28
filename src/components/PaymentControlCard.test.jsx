@@ -64,10 +64,10 @@ describe('PaymentControlCard', () => {
   it('exibe as métricas centrais do controle de pagamentos', () => {
     renderCard()
 
-    expect(screen.getByText('Comprometido')).toBeInTheDocument()
+    expect(screen.getByText('Total')).toBeInTheDocument()
     expect(screen.getByText('Pago')).toBeInTheDocument()
     expect(screen.getByText('A pagar')).toBeInTheDocument()
-    expect(screen.getByText('Atrasado')).toBeInTheDocument()
+    expect(screen.getByText('Em atraso')).toBeInTheDocument()
 
     expect(screen.getByText(/próximos 7 dias/i)).toBeInTheDocument()
     expect(screen.getByText(/para confirmar/i)).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe('PaymentControlCard', () => {
     renderCard()
 
     expect(screen.getByText(/1 conta para confirmar/i)).toBeInTheDocument()
-    expect(screen.getByText(/3.*pagar/i)).toBeInTheDocument()
+    expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('900,00')
   })
 
   it('não exibe alerta de revisão quando não existem itens desconhecidos', () => {
@@ -94,5 +94,16 @@ describe('PaymentControlCard', () => {
     })
 
     expect(screen.queryByText(/para confirmar/i)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    [{}, /400,00 em atraso/],
+    [{ overdueAmount: 0 }, /900,00 a pagar/],
+    [{ overdueAmount: 0, toPayAmount: 0 }, /1 conta para confirmar/],
+    [{ overdueAmount: 0, toPayAmount: 0, unknownCount: 0 }, /Tudo pago/],
+  ])('a linha de resumo mostra o que mais precisa de atenção: %o', (overrides, expected) => {
+    renderCard(overrides)
+
+    expect(screen.getByRole('button', { name: /^Contas do mês/ })).toHaveTextContent(expected)
   })
 })
