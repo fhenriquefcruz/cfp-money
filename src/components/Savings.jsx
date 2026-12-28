@@ -22,7 +22,7 @@ import {
   getSavingsSignedAmount,
   UNCLASSIFIED_SAVINGS_DESTINATION,
 } from '../domain/savings'
-import { buildSavingsInsights } from '../domain/savingsInsights'
+import { buildSavingsInsights, formatMonths } from '../domain/savingsInsights'
 import {
   getFinancialActivityDate,
   isFinanciallyEffectiveTransaction,
@@ -193,40 +193,38 @@ export default function Savings() {
               return (
                 <article
                   key={destination.label}
-                  className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-4"
+                  className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] px-4 pb-1 pt-3"
                 >
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-black text-[--text-primary]">
+                      <p className="text-sm font-black text-[--text-primary] [overflow-wrap:anywhere]">
                         {destination.destination}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[--text-tertiary]">
+                      <p className="text-xs text-[--text-tertiary] [overflow-wrap:anywhere]">
                         {destination.institution || 'Instituição não informada'}
                       </p>
                     </div>
-                    <div className="text-left sm:text-right">
-                      <p className="text-lg font-black tabular-nums text-[--text-primary]">
-                        {formatCurrency(destination.balance)}
-                      </p>
-                    </div>
+                    <p className="text-right text-base font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
+                      {formatCurrency(destination.balance)}
+                    </p>
                   </div>
-
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      aria-label={`Retirar de ${destination.destination}`}
-                      onClick={() => openMovement('withdrawal', destination)}
-                    >
-                      Retirar
-                    </Button>
-                    <Button
-                      size="sm"
+                  <div className="-mx-2 flex gap-1">
+                    <button
+                      type="button"
                       aria-label={`Guardar em ${destination.destination}`}
                       onClick={() => openMovement('deposit', destination)}
+                      className="min-h-11 rounded-xl px-2 text-xs font-bold text-[--text-brand] hover:bg-[--bg-hover]"
                     >
                       Guardar
-                    </Button>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Retirar de ${destination.destination}`}
+                      onClick={() => openMovement('withdrawal', destination)}
+                      className="min-h-11 rounded-xl px-2 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
+                    >
+                      Retirar
+                    </button>
                   </div>
                 </article>
               )
@@ -275,7 +273,7 @@ export default function Savings() {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-[--text-primary]">
+                      <p className="text-xs font-bold text-[--text-primary] [overflow-wrap:anywhere]">
                         {getSavingsDestinationLabel(movement)}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-[--text-tertiary]">
@@ -355,23 +353,16 @@ export default function Savings() {
           </p>
         </SummarySection>
 
-        <SummarySection
-          id="reservas-instituicoes"
-          icon={Landmark}
-          title="Por instituição"
-          summary={
-            institutionOverview.length === 0
-              ? 'Nenhuma informada'
-              : institutionOverview.length === 1
-                ? institutionOverview[0].institution
-                : `${institutionOverview.length} instituições`
-          }
-        >
-          {institutionOverview.length === 0 ? (
-            <p className="py-8 text-sm text-[--text-tertiary]">Nenhuma instituição informada.</p>
-          ) : (
+        {/* Com uma só, a lista acima já diz onde está. */}
+        {institutionOverview.length > 1 && (
+          <SummarySection
+            id="reservas-instituicoes"
+            icon={Landmark}
+            title="Por instituição"
+            summary={`${institutionOverview.length} instituições`}
+          >
             <div className="mt-4 divide-y divide-[--border-subtle]">
-              {institutionOverview.slice(0, 5).map((institution) => (
+              {institutionOverview.map((institution) => (
                 <div
                   key={institution.institution}
                   className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
@@ -385,8 +376,8 @@ export default function Savings() {
                 </div>
               ))}
             </div>
-          )}
-        </SummarySection>
+          </SummarySection>
+        )}
 
         <SummarySection
           id="reservas-projecao"
@@ -394,11 +385,13 @@ export default function Savings() {
           title="Quando chego nas metas"
           summary={
             activeGoalProjections.length === 0
-              ? 'Sem previsão ainda'
+              ? goals.length
+                ? 'Todas concluídas'
+                : 'Nenhuma meta criada'
               : activeGoalProjections.length > 1
                 ? `${activeGoalProjections.length} metas em andamento`
                 : activeGoalProjections[0].monthlyPace > 0
-                  ? `Em cerca de ${activeGoalProjections[0].projectedMonths} meses`
+                  ? `Em cerca de ${formatMonths(activeGoalProjections[0].projectedMonths)}`
                   : 'Sem ritmo recente'
           }
           help="Estimativa pelo que você guardou nos últimos 3 meses."
@@ -426,7 +419,7 @@ export default function Savings() {
                   </span>
                   <span className="text-xs text-[--text-tertiary] sm:text-right">
                     {projection.monthlyPace > 0
-                      ? `${formatCurrency(projection.monthlyPace)}/mês · ~${projection.projectedMonths} meses`
+                      ? `${formatCurrency(projection.monthlyPace)}/mês · cerca de ${formatMonths(projection.projectedMonths)}`
                       : 'Sem ritmo recente'}
                   </span>
                 </div>

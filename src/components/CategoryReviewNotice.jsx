@@ -7,6 +7,7 @@ export default function CategoryReviewNotice({
   onReview,
   reviewActive = false,
   compact = false,
+  to = '/transactions?review=categories&scope=all',
 }) {
   const missing = Number(summary?.missingCategory) || 0
   const suspected = Number(summary?.suspectedCategory) || 0
@@ -35,7 +36,7 @@ export default function CategoryReviewNotice({
         </button>
       ) : (
         <Link
-          to="/transactions?review=categories&scope=all"
+          to={to}
           className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[--warning-border] px-3 text-xs font-bold text-[--warning-text] hover:bg-[--bg-hover]"
         >
           Revisar agora <ArrowRight size={14} aria-hidden="true" />

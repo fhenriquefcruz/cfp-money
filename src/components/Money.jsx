@@ -540,6 +540,7 @@ function MoneyContent() {
           <MoneyPrioritiesCard report={priorityReport} />
 
           <SummarySection
+            startClosed
             id="money-ajuda"
             icon={Info}
             title="Como funciona"
@@ -667,7 +668,8 @@ function MoneyContent() {
               </Button>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[--text-tertiary]">
-              Enter envia · Shift + Enter quebra a linha · lançamentos sempre passam por revisão.
+              Lançamentos sempre passam pela sua revisão.
+              <span className="hidden sm:inline"> Enter envia, Shift + Enter quebra a linha.</span>
             </p>
           </form>
         </Card>

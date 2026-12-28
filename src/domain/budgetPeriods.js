@@ -1,3 +1,4 @@
+import { moneyToCents } from './finance'
 import { getTransactionLedgerDate } from './transactionDates'
 
 const MONTH = /^\d{4}-\d{2}/
@@ -56,11 +57,12 @@ export function getBudgetTransactions(transactions = [], categoryId, monthKey) {
   )
 }
 
+// Soma em centavos: em ponto flutuante, gastar exatamente o limite parecia estouro.
+const sumAmounts = (items, amountOf = (item) => item.amount) =>
+  items.reduce((total, item) => total + moneyToCents(amountOf(item)), 0) / 100
+
 export const getBudgetSpent = (transactions = [], categoryId, monthKey) =>
-  getBudgetTransactions(transactions, categoryId, monthKey).reduce(
-    (total, transaction) => total + (+transaction.amount || 0),
-    0,
-  )
+  sumAmounts(getBudgetTransactions(transactions, categoryId, monthKey))
 
 export function shiftBudgetMonth(monthKey, amount) {
   if (!MONTH.test(monthKey || '')) return ''
@@ -95,16 +97,13 @@ export function buildMonthlyBudgetOverview({
     }
   })
   const budgetedCategoryIds = new Set(items.map(({ categoryId }) => categoryId))
-  const totalBudgeted = items.reduce((total, item) => total + item.amount, 0)
-  const totalSpent = items.reduce((total, item) => total + item.spent, 0)
-  const totalExceeded = items.reduce(
-    (total, item) => total + Math.max(0, item.spent - item.amount),
-    0,
-  )
-  const totalUnbudgetedSpent = getBudgetTransactions(transactions, null, monthKey).reduce(
-    (total, transaction) =>
-      budgetedCategoryIds.has(transaction.categoryId) ? total : total + (+transaction.amount || 0),
-    0,
+  const totalBudgeted = sumAmounts(items)
+  const totalSpent = sumAmounts(items, (item) => item.spent)
+  const totalExceeded = sumAmounts(items, (item) => Math.max(0, item.spent - item.amount))
+  const totalUnbudgetedSpent = sumAmounts(
+    getBudgetTransactions(transactions, null, monthKey).filter(
+      (transaction) => !budgetedCategoryIds.has(transaction.categoryId),
+    ),
   )
 
   return {

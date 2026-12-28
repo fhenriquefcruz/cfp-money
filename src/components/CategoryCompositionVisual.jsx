@@ -42,20 +42,6 @@ export default function CategoryCompositionVisual({
 
   return (
     <div className="category-composition space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wide text-[--text-tertiary]">
-            Distribuição por categoria
-          </p>
-          <p className="mt-0.5 text-base font-black tabular-nums text-[--text-primary]">
-            {formatCurrency(total)}
-          </p>
-        </div>
-        <p className="text-right text-xs text-[--text-secondary]">
-          Top 3 <strong className="text-[--text-primary]">{formatPercent(topThree)}%</strong> dos
-          gastos
-        </p>
-      </div>
       <div
         className="category-composition-track"
         role="img"
@@ -74,13 +60,9 @@ export default function CategoryCompositionVisual({
         ))}
       </div>
       <div className="category-composition-list">
-        {visible.map((item, index) => {
+        {visible.map((item) => {
           const content = (
             <>
-              <span className="category-composition-dot" aria-hidden="true" />
-              <span className="category-composition-rank" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <span className="category-composition-copy">
                 <span className="category-composition-name">
                   <CategoryIcon name={item.categoryName} icon={item.icon} size={16} />{' '}

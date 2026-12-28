@@ -58,7 +58,7 @@ test('fechada mostra o essencial; o toque abre e fecha os detalhes', () => {
 test('marcar como paga, selecionar e editar não abrem a linha', () => {
   const handlers = renderRow()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Marcar como paga: Aluguel' }))
+  fireEvent.click(screen.getByRole('button', { name: /Marcar como paga: Aluguel$/ }))
   fireEvent.click(screen.getByRole('checkbox', { name: 'Selecionar Aluguel' }))
   fireEvent.click(screen.getByRole('button', { name: 'Editar transação Aluguel' }))
 

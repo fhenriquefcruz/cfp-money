@@ -72,6 +72,7 @@ export default function SparkPrivacyDataCard() {
   return (
     <>
       <SummarySection
+        startClosed
         id="privacidade"
         icon={ShieldCheck}
         title="Privacidade e dados"

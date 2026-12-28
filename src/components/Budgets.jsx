@@ -1,6 +1,9 @@
 // src/components/Budgets.jsx
 import React, { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
+import { ChevronDown } from 'lucide-react'
 import { useBudgets, useCategories, useTransactions } from '../contexts/AppContext'
 import { Button, Card, EmptyState, Input, Modal } from './ui'
 import { formatCurrency } from '../utils'
@@ -12,18 +15,25 @@ import {
   getBudgetTransactions,
   shiftBudgetMonth,
 } from '../domain/budgetPeriods'
-import { buildCategoryReviewQueue } from '../domain/categoryReview'
+import { moneyToCents } from '../domain/finance'
+import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
 import { getCategoryColor } from '../domain/categoryComposition'
 import PageHeader from './PageHeader'
 import CategoryIcon from './CategoryIcon'
+import CategoryReviewNotice from './CategoryReviewNotice'
 
-const monthLabel = (monthKey) => `${monthKey.slice(5, 7)}/${monthKey.slice(0, 4)}`
+const monthLabel = (monthKey) => {
+  const [year, month] = monthKey.split('-').map(Number)
+  const label = format(new Date(year, month - 1, 1), 'MMMM yyyy', { locale: ptBR })
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}
 
 // Mesma regra de cor em todas as barras: vermelho só quando passa do limite.
 const limitTone = (percent) => (percent > 100 ? 'danger' : percent >= 70 ? 'warning' : 'success')
 
 function LimitBar({ percent, tone, label }) {
-  const rounded = Math.round(percent)
+  // Arredondar 100,3% para 100% esconderia que o limite passou.
+  const rounded = percent > 100 ? Math.ceil(percent) : Math.floor(percent)
   return (
     <div className="mt-3 flex items-center gap-2">
       <div
@@ -47,15 +57,16 @@ function LimitBar({ percent, tone, label }) {
 }
 
 function BudgetCard({ category, budget, spent, monthKey, onEdit, onRemove }) {
+  const [open, setOpen] = useState(false)
   const amount = +budget?.amount || 0
   const percent = amount > 0 ? (spent / amount) * 100 : 0
-  const balance = amount - spent
+  const balance = (moneyToCents(amount) - moneyToCents(spent)) / 100
   const isOver = balance < 0
   const tone = limitTone(percent)
 
   return (
     <Card className={isOver ? 'ring-2 ring-[--danger-border]' : ''}>
-      <div className="flex items-center gap-3">
+      <div className="relative flex items-center gap-3">
         <div
           className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl"
           style={{
@@ -65,7 +76,21 @@ function BudgetCard({ category, budget, spent, monthKey, onEdit, onRemove }) {
           <CategoryIcon category={category} size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[--text-primary]">{category.name}</p>
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            className="card-toggle"
+          >
+            <span className="truncate text-sm font-semibold text-[--text-primary]">
+              {category.name}
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`shrink-0 text-[--text-tertiary] transition-transform ${open ? 'rotate-180' : ''}`}
+            />
+          </button>
           <p className="text-xs tabular-nums text-[--text-tertiary]">
             <span className="font-bold text-[--text-primary]">{formatCurrency(spent)}</span> de{' '}
             {formatCurrency(amount)}
@@ -79,31 +104,40 @@ function BudgetCard({ category, budget, spent, monthKey, onEdit, onRemove }) {
 
       <LimitBar percent={percent} tone={tone} label={`${category.name}: uso do limite`} />
 
-      <div className="mt-2 flex flex-wrap items-center gap-1">
-        <Link
-          to={`/transactions?category=${category.id}&month=${monthKey}`}
-          aria-label={`Ver lançamentos de ${category.name}`}
-          className="budget-card-action -ml-2"
-        >
-          Ver lançamentos
-        </Link>
-        <button
-          type="button"
-          onClick={() => onEdit({ categoryId: category.id, amount })}
-          aria-label={`Alterar limite de ${category.name}`}
-          className="budget-card-action"
-        >
-          Alterar
-        </button>
-        <button
-          type="button"
-          onClick={() => onRemove(category.id, monthKey, budget.id)}
-          className="budget-card-action ml-auto"
-          aria-label={`Remover limite de ${category.name}`}
-        >
-          Remover
-        </button>
-      </div>
+      {open && (
+        <>
+          {budget.monthKey && (
+            <p className="mt-2 text-xs text-[--text-tertiary]">
+              Limite vale desde {monthLabel(budget.monthKey).toLowerCase()}.
+            </p>
+          )}
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            <Link
+              to={`/transactions?category=${category.id}&month=${monthKey}`}
+              aria-label={`Ver lançamentos de ${category.name}`}
+              className="budget-card-action -ml-2"
+            >
+              Ver lançamentos
+            </Link>
+            <button
+              type="button"
+              onClick={() => onEdit({ categoryId: category.id, amount })}
+              aria-label={`Alterar limite de ${category.name}`}
+              className="budget-card-action"
+            >
+              Alterar
+            </button>
+            <button
+              type="button"
+              onClick={() => onRemove(category.id, monthKey, budget.id)}
+              className="budget-card-action ml-auto"
+              aria-label={`Remover limite de ${category.name}`}
+            >
+              Remover
+            </button>
+          </div>
+        </>
+      )}
     </Card>
   )
 }
@@ -136,10 +170,9 @@ export default function Budgets() {
     [budgets, transactions, selectedMonth, currentMonthKey],
   )
 
-  const categoryReviewCount = buildCategoryReviewQueue(
-    getBudgetTransactions(transactions, null, selectedMonth),
-    categories,
-  ).length
+  const categoryReviewSummary = summarizeCategoryReviews(
+    buildCategoryReviewQueue(getBudgetTransactions(transactions, null, selectedMonth), categories),
+  )
 
   const sortedCategories = useMemo(
     () =>
@@ -190,6 +223,13 @@ export default function Budgets() {
   const budgetedCategories = sortedCategories.filter((category) =>
     getBudgetForMonth(budgets, category.id, selectedMonth, currentMonthKey),
   )
+  const exceeded = overview.items
+    .filter((item) => item.spent > item.amount)
+    .map((item) => ({
+      name:
+        expenseCategories.find((category) => category.id === item.categoryId)?.name ||
+        'Uma categoria',
+    }))
   const unbudgetedCategories = sortedCategories.filter(
     (category) => !getBudgetForMonth(budgets, category.id, selectedMonth, currentMonthKey),
   )
@@ -240,43 +280,52 @@ export default function Budgets() {
 
       {(overview.totalBudgeted > 0 || monthSpent > 0) && (
         <Card>
-          <p className="text-xs font-semibold text-[--text-tertiary]">Gasto nos limites</p>
-          <p className="mt-0.5 text-xl font-black tabular-nums text-[--text-primary]">
-            {formatCurrency(overview.totalSpent)}{' '}
-            <span className="text-sm font-semibold text-[--text-tertiary]">
-              de {formatCurrency(overview.totalBudgeted)}
-            </span>
-          </p>
-          {overview.totalBudgeted > 0 && (
-            <LimitBar percent={usedPercent} tone={limitTone(usedPercent)} label="Uso dos limites" />
+          {overview.totalBudgeted > 0 ? (
+            <>
+              <p className="text-xs font-semibold text-[--text-tertiary]">Gasto nos limites</p>
+              <p className="mt-0.5 text-xl font-black tabular-nums text-[--text-primary]">
+                {formatCurrency(overview.totalSpent)}{' '}
+                <span className="text-sm font-semibold text-[--text-tertiary]">
+                  de {formatCurrency(overview.totalBudgeted)}
+                </span>
+              </p>
+              <LimitBar
+                percent={usedPercent}
+                tone={limitTone(usedPercent)}
+                label="Uso dos limites"
+              />
+              <p className="mt-2 text-xs text-[--text-secondary]">
+                Total do mês {formatCurrency(monthSpent)}
+                {overview.totalUnbudgetedSpent > 0 &&
+                  `, sendo ${formatCurrency(overview.totalUnbudgetedSpent)} sem limite definido`}
+                .
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-xs font-semibold text-[--text-tertiary]">Gasto do mês</p>
+              <p className="mt-0.5 text-xl font-black tabular-nums text-[--text-primary]">
+                {formatCurrency(monthSpent)}
+              </p>
+              <p className="mt-1 text-xs text-[--text-secondary]">
+                Defina um limite por categoria para saber quanto ainda pode gastar.
+              </p>
+            </>
           )}
-          <p className="mt-2 text-xs text-[--text-secondary]">
-            Total do mês {formatCurrency(monthSpent)}
-            {overview.totalUnbudgetedSpent > 0 &&
-              `, sendo ${formatCurrency(overview.totalUnbudgetedSpent)} sem limite definido`}
-            .
-          </p>
           {overview.totalExceeded > 0 && (
             <p className="mt-1 text-xs font-bold text-[--danger-text]">
-              Passou do limite em {formatCurrency(overview.totalExceeded)}
+              {exceeded.length === 1
+                ? `${exceeded[0].name} passou ${formatCurrency(overview.totalExceeded)} do limite`
+                : `${exceeded.length} categorias passaram do limite, ${formatCurrency(overview.totalExceeded)} no total`}
             </p>
           )}
         </Card>
       )}
 
-      {categoryReviewCount > 0 && (
-        <div className="budget-review-banner">
-          <p className="text-sm font-bold text-[--warning-text]">
-            Revisão de categoria: {categoryReviewCount}
-          </p>
-          <Link
-            to={`/transactions?month=${selectedMonth}&review=categories`}
-            className="budget-review-banner__action"
-          >
-            Revisar lançamentos
-          </Link>
-        </div>
-      )}
+      <CategoryReviewNotice
+        summary={categoryReviewSummary}
+        to={`/transactions?month=${selectedMonth}&review=categories`}
+      />
 
       {expenseCategories.length === 0 ? (
         <EmptyState
@@ -314,11 +363,10 @@ export default function Budgets() {
           {unbudgetedCategories.length > 0 && (
             <Card>
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-base font-bold text-[--text-primary]">
-                  Sem orçamento definido
-                </h2>
+                <h2 className="text-base font-bold text-[--text-primary]">Sem limite definido</h2>
                 <span className="text-xs text-[--text-tertiary]">
-                  {unbudgetedCategories.length} categorias
+                  {unbudgetedCategories.length}{' '}
+                  {unbudgetedCategories.length === 1 ? 'categoria' : 'categorias'}
                 </span>
               </div>
               <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
@@ -348,14 +396,14 @@ export default function Budgets() {
                       <Link
                         to={`/transactions?category=${category.id}&month=${selectedMonth}`}
                         aria-label={`Ver lançamentos de ${category.name}`}
-                        className="flex min-h-9 shrink-0 items-center rounded-lg px-2 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
+                        className="flex min-h-11 min-w-11 shrink-0 justify-center items-center rounded-lg px-2 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
                       >
                         Ver
                       </Link>
                       <button
                         type="button"
                         onClick={() => openEditor({ categoryId: category.id })}
-                        className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-bold text-[--text-brand] hover:bg-[--bg-hover]"
+                        className="min-h-11 shrink-0 rounded-lg px-2 text-xs font-bold text-[--text-brand] hover:bg-[--bg-hover]"
                         aria-label={`Definir limite para ${category.name}`}
                       >
                         Definir

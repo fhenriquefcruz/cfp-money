@@ -14,7 +14,6 @@ import {
   PiggyBank,
   PieChart,
   LineChart,
-  Paperclip,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import {
@@ -29,13 +28,14 @@ import { Card, Button, ProgressBar, EmptyState } from './ui'
 import InfoTooltip from './InfoTooltip'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
 import CategoryReviewNotice from './CategoryReviewNotice'
+import RecentTransaction from './RecentTransaction'
 import CategoryIcon from './CategoryIcon'
 import PageHeader from './PageHeader'
 import { categoryAccentStyle, decorateCategoryBreakdown } from '../domain/categoryComposition'
 import PaymentControlCard from './PaymentControlCard'
 import SummarySection from './SummarySection'
 import FinancialHealthScore from './FinancialHealthScore'
-import { formatCurrency, formatRelativeDate } from '../utils'
+import { formatCurrency } from '../utils'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import {
   buildCategoryBreakdown,
@@ -43,80 +43,16 @@ import {
   getCalendarMonthBounds,
   getRecentDashboardTransactions,
 } from '../domain/dashboard'
-import { getTransactionLedgerDate, getTransactionDateContext } from '../domain/transactionDates'
+import { getTransactionLedgerDate } from '../domain/transactionDates'
 import { buildCategoryReviewQueue, summarizeCategoryReviews } from '../domain/categoryReview'
 import { buildPaymentControlOverview } from '../domain/paymentControl'
 import { buildFinancialHealth } from '../domain/financialHealth'
 import { budgetMonthKey, buildMonthlyBudgetOverview } from '../domain/budgetPeriods'
-import {
-  buildSavingsOverview,
-  getGoalEffectiveCurrent,
-  getSavingsDestinationLabel,
-} from '../domain/savings'
+import { buildSavingsOverview, getGoalEffectiveCurrent } from '../domain/savings'
 import { format, subMonths, addMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 const DashboardEvolution = lazy(() => import('./DashboardEvolution'))
-
-const TxItem = ({ tx, categories }) => {
-  const cat = categories.find((c) => c.id === tx.categoryId)
-  const isIncome = tx.type === 'income' && !tx.isSavings
-  const dateContext = getTransactionDateContext(tx)
-  return (
-    <div className="flex items-center gap-3 py-3 border-b border-[--border-subtle] last:border-0">
-      <div
-        className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${cat && !tx.isSavings ? 'category-colored-avatar' : 'bg-[--brand-50]'}`}
-        style={cat && !tx.isSavings ? categoryAccentStyle(cat) : undefined}
-      >
-        {tx.isSavings ? (
-          <PiggyBank size={18} aria-hidden="true" />
-        ) : cat ? (
-          <CategoryIcon category={cat} size={18} />
-        ) : isIncome ? (
-          <Wallet size={18} aria-hidden="true" />
-        ) : (
-          <CategoryIcon name="Sem categoria" size={18} />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <p className="min-w-0 truncate text-sm font-semibold text-[--text-primary]">
-            {tx.description || (tx.isSavings ? 'Poupança' : cat?.name) || 'Sem descrição'}
-          </p>
-          {tx.attachments?.length > 0 && (
-            <span
-              title={`${tx.attachments.length} comprovante(s) anexado(s)`}
-              aria-label={`${tx.attachments.length} comprovante(s) anexado(s)`}
-              className="shrink-0 text-[--text-brand]"
-            >
-              <Paperclip size={13} aria-hidden="true" />
-            </span>
-          )}
-        </div>
-        <p className="text-xs text-[--text-tertiary]">
-          {formatRelativeDate(getTransactionLedgerDate(tx))}
-          {dateContext.hasSeparateAccountingDate ? ` · compra ${dateContext.purchaseLabel}` : ''}
-          {cat && !tx.isSavings ? ` · ${cat.name}` : ''}
-          {tx.isSavings ? ` · ${getSavingsDestinationLabel(tx)}` : ''}
-        </p>
-      </div>
-      <span
-        className={`max-w-[46%] flex-shrink-0 break-words text-right text-xs font-bold tabular-nums [overflow-wrap:anywhere] sm:text-sm ${
-          tx.isSavings
-            ? tx.savingsMovement === 'withdrawal'
-              ? 'text-[--danger-text]'
-              : 'text-[--text-brand]'
-            : isIncome
-              ? 'text-[--success-text]'
-              : 'text-[--danger-text]'
-        }`}
-      >
-        {tx.isSavings ? (tx.savingsMovement === 'withdrawal' ? '−' : '+') : isIncome ? '+' : '−'}
-        {formatCurrency(tx.amount)}
-      </span>
-    </div>
-  )
-}
 
 export default function Dashboard() {
   const { user } = useAuth()
@@ -204,7 +140,7 @@ export default function Dashboard() {
   )
 
   const monthTx = useMemo(
-    () => getRecentDashboardTransactions(transactions, monthBounds, 5),
+    () => getRecentDashboardTransactions(transactions, monthBounds, 3),
     [transactions, monthBounds],
   )
 
@@ -280,6 +216,7 @@ export default function Dashboard() {
   const freeAmount = Math.max(0, currentSummary.balance - Math.max(0, currentSummary.savings))
   const goalPercent = (goal) =>
     Math.min(100, (getGoalEffectiveCurrent(goal, transactions) / goal.targetAmount) * 100)
+  const openGoals = goals.filter((goal) => goalPercent(goal) < 100)
   const fade = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 } }
 
   return (
@@ -414,7 +351,11 @@ export default function Dashboard() {
 
       {/* Cada bloco responde a uma pergunta em uma linha; o detalhe abre com um toque. */}
       <motion.div className="dashboard-sections" {...fade} transition={{ delay: 0.1 }}>
-        <PaymentControlCard summary={paymentSummary} loading={isLoading} />
+        <PaymentControlCard
+          month={budgetOverview.monthKey}
+          summary={paymentSummary}
+          loading={isLoading}
+        />
 
         <SummarySection
           id="guardado"
@@ -481,6 +422,11 @@ export default function Dashboard() {
               ? `${topCategory.categoryName}, ${Math.round(topCategory.sharePercent)}% dos gastos`
               : 'Nenhuma despesa no mês'
           }
+          notice={
+            categoryReviewCount > 0
+              ? `${categoryReviewCount} ${categoryReviewCount === 1 ? 'lançamento' : 'lançamentos'} com categoria para conferir`
+              : undefined
+          }
           help="Parcelas contam no mês em que vencem."
           className="dashboard-spending-composition"
         >
@@ -522,9 +468,13 @@ export default function Dashboard() {
           summary={
             goals.length === 0
               ? 'Nenhuma meta criada'
-              : goals.length === 1
-                ? `${goals[0].name}, ${goalPercent(goals[0]).toFixed(0)}%`
-                : `${goals.length} em andamento`
+              : openGoals.length === 0
+                ? goals.length === 1
+                  ? 'Meta concluída'
+                  : `${goals.length} metas concluídas`
+                : openGoals.length === 1
+                  ? `${openGoals[0].name}, ${goalPercent(openGoals[0]).toFixed(0)}%`
+                  : `${openGoals.length} em andamento`
           }
         >
           {goals.length === 0 ? (
@@ -538,7 +488,7 @@ export default function Dashboard() {
             </div>
           ) : (
             <div className="space-y-4">
-              {goals.slice(0, 3).map((goal) => {
+              {(openGoals.length ? openGoals : goals).slice(0, 3).map((goal) => {
                 const effectiveCurrent = getGoalEffectiveCurrent(goal, transactions)
                 const pct = goalPercent(goal)
                 return (
@@ -577,7 +527,11 @@ export default function Dashboard() {
             icon={AlertTriangle}
             title="Orçamento"
             tone={budgetAlerts[0].pct > 100 ? 'danger' : 'warning'}
-            summary={`${budgetAlerts[0].cat?.name || 'Categoria'} usou ${Math.round(budgetAlerts[0].pct)}% do limite`}
+            summary={
+              budgetAlerts[0].pct > 100
+                ? `${budgetAlerts[0].cat?.name || 'Categoria'} passou ${formatCurrency(budgetAlerts[0].spent - budgetAlerts[0].budget.amount)} do limite`
+                : `${budgetAlerts[0].cat?.name || 'Categoria'} usou ${Math.floor(budgetAlerts[0].pct)}% do limite`
+            }
           >
             <div className="space-y-3">
               {budgetAlerts.map(({ budget, cat, spent }) => (
@@ -654,7 +608,7 @@ export default function Dashboard() {
               }
             />
           ) : (
-            monthTx.map((tx) => <TxItem key={tx.id} tx={tx} categories={categories} />)
+            monthTx.map((tx) => <RecentTransaction key={tx.id} tx={tx} categories={categories} />)
           )}
         </Card>
       </motion.div>

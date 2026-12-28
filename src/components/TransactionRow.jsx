@@ -23,7 +23,11 @@ import {
   isPayableExpense,
   isStructuredCreditTransaction,
 } from '../domain/paymentControl'
-import { formatTransactionIsoDate, getTransactionDateContext } from '../domain/transactionDates'
+import {
+  formatTransactionIsoDate,
+  getTransactionDateContext,
+  getTransactionLedgerDate,
+} from '../domain/transactionDates'
 import { getKind, TRANSACTION_KIND } from '../domain/transactionKind'
 import { isTransactionSeries } from '../domain/transactionSeries'
 import { formatCurrency, getPaymentLabel } from '../utils'
@@ -45,7 +49,7 @@ function manualPaymentPresentation(status) {
 
   if (status === PAYMENT_STATUS.UNKNOWN) {
     return {
-      label: 'A revisar',
+      label: 'Para confirmar',
       className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
     }
   }
@@ -60,34 +64,34 @@ function invoicePaymentPresentation(paymentState = {}) {
   if (paymentState.status === PAYMENT_STATUS.PAID) {
     return {
       label: 'Fatura paga',
-      className: 'border-[--success-border] bg-[--success-bg] text-[--success-text]',
+      tone: 'text-[--success-text]',
     }
   }
 
   if (paymentState.status === PAYMENT_STATUS.OVERDUE && paymentState.detail === 'overdue_partial') {
     return {
       label: 'Fatura parcial atrasada',
-      className: 'border-[--danger-border] bg-[--danger-bg] text-[--danger-text]',
+      tone: 'text-[--danger-text]',
     }
   }
 
   if (paymentState.status === PAYMENT_STATUS.OVERDUE) {
     return {
       label: 'Fatura atrasada',
-      className: 'border-[--danger-border] bg-[--danger-bg] text-[--danger-text]',
+      tone: 'text-[--danger-text]',
     }
   }
 
   if (paymentState.status === PAYMENT_STATUS.PARTIAL) {
     return {
       label: 'Fatura parcial',
-      className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
+      tone: 'text-[--warning-text]',
     }
   }
 
   return {
     label: 'Fatura pendente',
-    className: 'border-[--warning-border] bg-[--warning-bg] text-[--warning-text]',
+    tone: 'text-[--warning-text]',
   }
 }
 
@@ -146,7 +150,6 @@ export default function TransactionRow({
   )
   const invoicePresentation = invoicePaymentPresentation(paymentState)
   const invoiceMonth = structuredCredit ? resolveCreditTransactionInvoiceMonth(tx, card) : ''
-  const createdAtLabel = toDateTimeLabel(tx.createdAt)
   const paidAtLabel = toDateTimeLabel(tx.paidAt)
   const [baseKindLabel, KindIcon] = TRANSACTION_KIND[kind]
   const kindLabel =
@@ -229,7 +232,7 @@ export default function TransactionRow({
               onClick={() => onTogglePayment(tx)}
               disabled={paymentUpdating}
               aria-pressed={paid}
-              aria-label={`${paid ? 'Marcar como pendente' : 'Marcar como paga'}: ${tx.description || cat?.name || 'despesa'}`}
+              aria-label={`${manualPresentation.label}. ${paid ? 'Marcar como pendente' : 'Marcar como paga'}: ${tx.description || cat?.name || 'despesa'}`}
               className={`transaction-payment-status ${manualPresentation.className}`}
             >
               {paid ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}
@@ -238,14 +241,9 @@ export default function TransactionRow({
           )}
 
           {payableExpense && structuredCredit && !toggleablePayment && (
-            <Link
-              to={`/transactions?view=cards&month=${encodeURIComponent(invoiceMonth)}&card=${encodeURIComponent(tx.cardId || '')}`}
-              aria-label={`Abrir fatura de ${tx.cardName || card?.name || 'cartão'}`}
-              className={`transaction-payment-status ${invoicePresentation.className}`}
-            >
-              {paid ? <CheckCircle2 size={12} /> : <Clock3 size={12} />}
+            <span className={`text-xs font-semibold ${invoicePresentation.tone}`}>
               {invoicePresentation.label}
-            </Link>
+            </span>
           )}
 
           {payableExpense && cancelled && !structuredCredit && (
@@ -292,7 +290,7 @@ export default function TransactionRow({
           title={attachments ? 'Ver comprovantes anexados' : 'Anexar comprovante'}
         >
           {attachments ? <Paperclip size={15} /> : <FilePlus2 size={15} />}
-          <span className="sm:hidden">Comprovante</span>
+          <span className="sm:hidden">{attachments ? 'Comprovantes' : 'Anexar'}</span>
         </button>
         <button
           type="button"
@@ -317,18 +315,18 @@ export default function TransactionRow({
       <div id={panelId} hidden={!open} className="transaction-row-panel">
         {open && (
           <>
-            <span>Tipo: {kindLabel}</span>
-            <span>
-              Conta:{' '}
-              {tx.accountId
-                ? linkedAccount
-                  ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}`
-                  : 'Conta indisponível'
-                : 'Sem conta vinculada'}
-            </span>
-            {canLinkAccount(tx) && (
+            {(isSavings || isTransfer) && <span>Tipo: {kindLabel}</span>}
+            {tx.accountId && (
               <span>
-                Realização:{' '}
+                Conta:{' '}
+                {linkedAccount
+                  ? `${linkedAccount.name}${linkedAccount.archived ? ' (arquivada)' : ''}`
+                  : 'Conta indisponível'}
+              </span>
+            )}
+            {!payableExpense && canLinkAccount(tx) && (
+              <span>
+                Situação:{' '}
                 {
                   {
                     unknown: 'Não confirmado',
@@ -357,10 +355,12 @@ export default function TransactionRow({
             {(tx.cardId || tx.paymentMethod === 'credit_card') && (card?.name || tx.cardName) && (
               <span>Cartão: {card?.name || tx.cardName}</span>
             )}
-            <span>
-              {dateContext.structuredCredit ? 'Compra' : 'Movimentação'}:{' '}
-              {formatTransactionIsoDate(dateContext.activityDate)}
-            </span>
+            {dateContext.activityDate !== getTransactionLedgerDate(tx) && (
+              <span>
+                {dateContext.structuredCredit || payableExpense ? 'Compra' : 'Movimentação'}:{' '}
+                {formatTransactionIsoDate(dateContext.activityDate)}
+              </span>
+            )}
             {!structuredCredit && tx.dueDate && tx.dueDate !== dateContext.activityDate && (
               <span>Vencimento: {dateContext.accountingLabel}</span>
             )}
@@ -368,7 +368,14 @@ export default function TransactionRow({
               <span>Fatura: {dateContext.accountingLabel}</span>
             )}
             {paidAtLabel && <span>Pago em: {paidAtLabel}</span>}
-            {createdAtLabel && <span>Cadastro: {createdAtLabel}</span>}
+            {payableExpense && structuredCredit && (
+              <Link
+                to={`/transactions?view=cards&month=${encodeURIComponent(invoiceMonth)}&card=${encodeURIComponent(tx.cardId || '')}`}
+                aria-label={`Abrir fatura de ${tx.cardName || card?.name || 'cartão'}`}
+              >
+                Abrir fatura
+              </Link>
+            )}
             {protectedGroup && (
               <span>{tx.isInstallment ? 'Série parcelada' : 'Série recorrente'}</span>
             )}

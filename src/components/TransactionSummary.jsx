@@ -37,7 +37,11 @@ export function SpendingByCategory({ items, selectedCategoryId, onSelect }) {
         id="transacoes-gastos"
         icon={PieChart}
         title="Onde estão os gastos"
-        summary={`${leader.categoryName}, ${Math.round(leader.sharePercent)}% dos gastos`}
+        summary={
+          selectedCategoryId === 'all'
+            ? `${leader.categoryName}, ${Math.round(leader.sharePercent)}% dos gastos`
+            : `Mostrando só ${leader.categoryName}`
+        }
         help="Toque em uma categoria para ver só os lançamentos dela."
       >
         {selectedCategoryId !== 'all' && (

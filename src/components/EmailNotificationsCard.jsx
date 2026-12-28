@@ -24,7 +24,6 @@ import {
   requestEmailNotificationTest,
   saveEmailNotificationSettings,
 } from '../services/notificationService'
-import { emailNotificationsEnabled } from '../config/runtimeFeatures'
 import PremiumGate from './PremiumGate'
 import SummarySection from './SummarySection'
 import { Button, Card } from './ui'
@@ -193,23 +192,9 @@ function EmailNotificationsContent() {
     }
   }
 
-  if (!emailNotificationsEnabled) {
-    return (
-      <SummarySection
-        id="emails"
-        icon={Mail}
-        title="Relatórios e alertas por e-mail"
-        summary="Ainda não disponível"
-      >
-        <p className="text-xs leading-relaxed text-[--text-secondary]">
-          Enquanto isso, o Início avisa quando um limite do orçamento está perto do fim.
-        </p>
-      </SummarySection>
-    )
-  }
-
   return (
     <SummarySection
+      startClosed
       id="emails"
       icon={Mail}
       title="Relatórios e alertas por e-mail"

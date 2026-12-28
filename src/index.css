@@ -1440,7 +1440,7 @@ textarea {
   grid-template-areas:
     'icon main amount'
     'panel panel panel'
-    'select actions actions';
+    'actions actions select';
   grid-template-columns: 2.5rem minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 0.75rem;
@@ -1457,27 +1457,32 @@ textarea {
   min-width: 0;
 }
 
-.transaction-row-toggle {
+.transaction-row-toggle,
+.card-toggle {
   display: flex;
   min-height: 1.75rem;
   min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 0.25rem;
   text-align: left;
 }
 
 /* A linha inteira abre os detalhes; os outros botões ficam por cima. */
-.transaction-row-toggle::after {
+.transaction-row-toggle::after,
+.card-toggle::after {
   position: absolute;
   inset: 0;
   content: '';
 }
 
-.transaction-row-toggle:focus-visible {
+.transaction-row-toggle:focus-visible,
+.card-toggle:focus-visible {
   outline: none;
 }
 
-.transaction-row-toggle:focus-visible::after {
+.transaction-row-toggle:focus-visible::after,
+.card-toggle:focus-visible::after {
   border-radius: 0.75rem;
   outline: 2px solid var(--brand-500);
   outline-offset: -2px;
@@ -1538,6 +1543,14 @@ textarea {
   color: var(--warning-text);
 }
 
+/* A área de toque chega a 44 px sem engordar a linha. */
+.transaction-payment-status::after,
+.transaction-review-action::after {
+  position: absolute;
+  inset: -0.375rem 0;
+  content: '';
+}
+
 .transaction-payment-status {
   gap: 0.25rem;
   border-width: 1px;
@@ -1569,7 +1582,10 @@ textarea {
   font-size: 0.75rem;
 }
 
-.transaction-row-panel button {
+.transaction-row-panel button,
+.transaction-row-panel a {
+  display: inline-flex;
+  align-items: center;
   min-height: 2.75rem;
   color: var(--text-brand);
   font-weight: 700;
@@ -1580,6 +1596,10 @@ textarea {
   grid-area: actions;
   display: flex;
   gap: 0.25rem;
+}
+
+.transaction-row-action svg {
+  flex-shrink: 0;
 }
 
 .transaction-row-action {
@@ -1707,33 +1727,6 @@ textarea {
 }
 
 /* Orçamentos auditáveis */
-.budget-review-banner__action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-}
-
-.budget-review-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border: 1px solid var(--warning-border);
-  border-radius: 1rem;
-  padding: 0.75rem 1rem;
-  background: var(--warning-bg);
-}
-
-.budget-review-banner__action {
-  min-height: 2.5rem;
-  border: 1px solid var(--warning-border);
-  border-radius: 0.75rem;
-  padding-inline: 0.75rem;
-  color: var(--warning-text);
-  font-size: 0.75rem;
-}
 
 .budget-month-nav-button {
   display: inline-flex;
@@ -1770,7 +1763,8 @@ textarea {
 }
 
 .budget-balance {
-  flex-shrink: 0;
+  max-width: 45%;
+  overflow-wrap: anywhere;
   font-size: 0.875rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -2057,21 +2051,6 @@ button.category-composition-item[aria-pressed='true'] {
 .category-composition-expand:focus-visible {
   outline: 2px solid var(--brand-600);
   outline-offset: 2px;
-}
-.category-composition-dot {
-  height: 0.75rem;
-  width: 0.75rem;
-  flex: 0 0 auto;
-  border-radius: 0.25rem;
-  background: var(--category-visual-accent);
-  border: 1px solid color-mix(in srgb, var(--category-visual-accent) 65%, var(--text-primary));
-}
-.category-composition-rank {
-  flex: 0 0 auto;
-  color: var(--text-tertiary);
-  font-size: 0.75rem;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 .category-composition-copy {
   display: grid;

@@ -146,6 +146,7 @@ export default function PrivacyDataCard() {
   return (
     <>
       <SummarySection
+        startClosed
         id="privacidade"
         icon={ShieldCheck}
         title="Privacidade e dados"

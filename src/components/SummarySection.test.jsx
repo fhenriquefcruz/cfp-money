@@ -36,6 +36,24 @@ describe('SummarySection', () => {
     expect(screen.getByText('Detalhe')).toBeVisible()
   })
 
+  test('bloco de consulta rara começa fechado até no computador, com o aviso à vista', () => {
+    onScreen(true)
+    render(
+      <SummarySection
+        id="ajuda"
+        icon={Target}
+        title="Ajuda"
+        summary="Dúvidas"
+        notice="1 aviso"
+        startClosed
+      >
+        <p>Detalhe</p>
+      </SummarySection>,
+    )
+    expect(screen.queryByText('Detalhe')).not.toBeInTheDocument()
+    expect(screen.getByText('1 aviso')).toBeVisible()
+  })
+
   test('lembra a escolha da pessoa', () => {
     onScreen(true)
     const { unmount } = show()

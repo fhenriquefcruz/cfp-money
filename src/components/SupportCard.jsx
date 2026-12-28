@@ -61,7 +61,13 @@ export default function SupportCard() {
   }
 
   return (
-    <SummarySection id="suporte" icon={LifeBuoy} title="Suporte" summary="Resposta em até 5 dias">
+    <SummarySection
+      startClosed
+      id="suporte"
+      icon={LifeBuoy}
+      title="Suporte"
+      summary="Resposta em até 5 dias"
+    >
       <div className="space-y-4">
         <a
           href={`mailto:${LEGAL_IDENTITY.contactEmail}`}

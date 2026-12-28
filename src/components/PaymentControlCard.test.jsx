@@ -70,7 +70,7 @@ describe('PaymentControlCard', () => {
     expect(screen.getByText('Em atraso')).toBeInTheDocument()
 
     expect(screen.getByText(/próximos 7 dias/i)).toBeInTheDocument()
-    expect(screen.getByText(/para confirmar/i)).toBeInTheDocument()
+    expect(screen.getByText('Falta confirmar')).toBeInTheDocument()
   })
 
   it('mostra a comparação com o mês anterior', () => {
@@ -83,7 +83,7 @@ describe('PaymentControlCard', () => {
   it('não trata itens desconhecidos como pendência confirmada', () => {
     renderCard()
 
-    expect(screen.getByText(/1 conta para confirmar/i)).toBeInTheDocument()
+    expect(screen.getByText('Falta confirmar')).toBeInTheDocument()
     expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('900,00')
   })
 
@@ -93,7 +93,27 @@ describe('PaymentControlCard', () => {
       unknownCount: 0,
     })
 
-    expect(screen.queryByText(/para confirmar/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/confirmar/i)).not.toBeInTheDocument()
+  })
+
+  it('esconde valores zerados que contradizem as contas sem confirmação', () => {
+    renderCard({ overdueAmount: 0, toPayAmount: 0 })
+
+    expect(screen.queryByText('A pagar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Em atraso')).not.toBeInTheDocument()
+  })
+
+  it('o link abre os lançamentos do mês mostrado', () => {
+    render(
+      <MemoryRouter>
+        <PaymentControlCard summary={summary} month="2026-11" />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Ver lançamentos e pagar' })).toHaveAttribute(
+      'href',
+      '/transactions?month=2026-11',
+    )
   })
 
   it.each([

@@ -31,6 +31,7 @@ import PrivacyDataCardRouter from './PrivacyDataCardRouter'
 import EmailNotificationsCard from './EmailNotificationsCard'
 import PwaInstallCard from './PwaInstallCard'
 import SupportCard from './SupportCard'
+import { emailNotificationsEnabled } from '../config/runtimeFeatures'
 import PageHeader from './PageHeader'
 import { COMMERCIAL_OFFER, PREMIUM_FEATURES } from '../content/commercial'
 
@@ -384,7 +385,7 @@ export default function Profile() {
 
       <PwaInstallCard />
 
-      <EmailNotificationsCard />
+      {emailNotificationsEnabled && <EmailNotificationsCard />}
 
       <SupportCard />
 

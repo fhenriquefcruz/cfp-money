@@ -65,7 +65,7 @@ test('ações em massa acompanham a rolagem e não ficam atrás da barra', async
   // No celular, a caixa de seleção aparece ao abrir a linha.
   await openTransaction(page, 'Aluguel')
   await page.getByRole('checkbox', { name: 'Selecionar Aluguel' }).check()
-  const pay = page.getByRole('button', { name: 'Marcar como pagas' })
+  const pay = page.getByRole('button', { name: 'Já paguei' })
   await expect(pay).toBeInViewport({ ratio: 1 })
   await pay.click({ trial: true })
 })

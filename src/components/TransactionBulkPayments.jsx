@@ -43,7 +43,7 @@ export default function TransactionBulkPayments({
               onClick={onClear}
               className="min-h-11 px-2 text-xs text-[--text-tertiary] hover:text-[--text-primary]"
             >
-              Limpar seleção
+              Limpar
             </button>
           ) : (
             candidateCount > 0 && (
@@ -87,7 +87,7 @@ export default function TransactionBulkPayments({
             onClick={() => onMark(PAYMENT_STATUS.PAID)}
             className={`${BUTTON} flex-1 border-[--success-border] bg-[--success-bg] text-[--success-text] sm:flex-none`}
           >
-            Marcar como pagas
+            Já paguei
           </button>
           <button
             type="button"
@@ -95,7 +95,7 @@ export default function TransactionBulkPayments({
             onClick={() => onMark(PAYMENT_STATUS.PENDING)}
             className={`${BUTTON} flex-1 border-[--warning-border] bg-[--warning-bg] text-[--warning-text] sm:flex-none`}
           >
-            Marcar como pendentes
+            Não paguei
           </button>
         </div>
       )}

@@ -402,7 +402,7 @@ export default function TransactionList() {
     paymentStatusFilter !== 'all' && [
       'status',
       {
-        unknown: 'A revisar',
+        unknown: 'Para confirmar',
         to_pay: 'A pagar',
         pending: 'Pendente',
         partial: 'Parcial',
@@ -1073,7 +1073,7 @@ export default function TransactionList() {
                     className="w-full bg-[--bg-surface] border border-[--border-default] rounded-xl px-2.5 py-2 text-xs text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
                   >
                     <option value="all">Todos</option>
-                    <option value="unknown">A revisar</option>
+                    <option value="unknown">Para confirmar</option>
                     <option value="to_pay">A pagar</option>
                     <option value="pending">Pendentes</option>
                     <option value="partial">Parciais</option>

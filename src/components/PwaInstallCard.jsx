@@ -44,6 +44,7 @@ export default function PwaInstallCard() {
 
   return (
     <SummarySection
+      startClosed
       id="aplicativo"
       icon={Smartphone}
       title="Aplicativo"

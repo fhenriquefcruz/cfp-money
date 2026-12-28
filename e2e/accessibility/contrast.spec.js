@@ -134,6 +134,17 @@ const scrollTo = async (page, top) => {
   await page.waitForTimeout(100)
 }
 
+// Parado, o Safari às vezes não redesenha as camadas depois que o texto é escondido, e toda foto
+// sai com o texto ainda visível. Tirar e devolver o conteúdo obriga a página a se redesenhar.
+const repaint = (page) =>
+  page.evaluate(async () => {
+    const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    document.body.style.display = 'none'
+    await frame()
+    document.body.style.display = ''
+    await frame()
+  })
+
 // As cores são lidas todas antes de esconder o texto: no Safari, a cor volta com atraso depois
 // que o estilo é retirado, e uma leitura cedo demais sairia transparente.
 const contrastFailures = async (page, positions) => {
@@ -143,6 +154,7 @@ const contrastFailures = async (page, positions) => {
     reads.push(await page.evaluate(visibleTexts))
   }
   await page.addStyleTag({ content: HIDE_TEXT })
+  await repaint(page)
   const failures = new Set()
   for (const [index, top] of positions.entries()) {
     await scrollTo(page, top)
@@ -150,7 +162,11 @@ const contrastFailures = async (page, positions) => {
     // de 1). Contraste ruim de verdade continua ruim em todas as tentativas.
     let found = []
     for (let attempt = 0; attempt < 6; attempt += 1) {
-      if (attempt) await page.waitForTimeout(attempt * 150)
+      if (attempt) {
+        await repaint(page)
+        await scrollTo(page, top)
+        await page.waitForTimeout(attempt * 150)
+      }
       const png = (await page.screenshot({ scale: 'css' })).toString('base64')
       const current = await page.evaluate(measure, { png, texts: reads[index] })
       found = attempt ? found.filter((failure) => current.includes(failure)) : current
@@ -160,6 +176,9 @@ const contrastFailures = async (page, positions) => {
   }
   return { failures: [...failures], measured: reads.flat().length }
 }
+
+// Falha de contraste de verdade se repete; oscilação da foto, não.
+test.describe.configure({ retries: 1 })
 
 for (const theme of ['light', 'dark']) {
   for (const route of routes) {

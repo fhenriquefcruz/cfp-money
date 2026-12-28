@@ -5,13 +5,14 @@ import { Card } from './ui'
 
 const storageKey = (id) => `meu-real-resumo-${id}`
 
-function startsOpen(id) {
+function startsOpen(id, startClosed) {
   try {
     const saved = localStorage.getItem(storageKey(id))
     if (saved) return saved === 'aberto'
   } catch {
     // Sem armazenamento local, vale o padrão da tela.
   }
+  if (startClosed) return false
   return window.matchMedia?.('(min-width: 1024px)')?.matches ?? true
 }
 
@@ -23,11 +24,13 @@ export default function SummarySection({
   summary,
   tone,
   help,
+  notice,
+  startClosed = false,
   className,
   children,
 }) {
   const contentId = useId()
-  const [open, setOpen] = useState(() => startsOpen(id))
+  const [open, setOpen] = useState(() => startsOpen(id, startClosed))
 
   const toggle = () => {
     try {
@@ -66,6 +69,11 @@ export default function SummarySection({
             >
               {summary}
             </span>
+            {!open && notice && (
+              <span className="mt-0.5 block text-xs font-semibold text-[--warning-text]">
+                {notice}
+              </span>
+            )}
           </span>
           <ChevronDown
             size={18}

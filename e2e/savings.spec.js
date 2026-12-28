@@ -10,7 +10,7 @@ test.describe('Central de Poupança e Reservas', () => {
     await expect(page.getByText('Caixinha do carro').first()).toBeVisible()
     await expect(page.getByText('Nubank').first()).toBeVisible()
     await expect(page.getByText('R$ 1.500,00').first()).toBeVisible()
-    for (const name of [/^Evolução em 6 meses/, /^Por instituição/, /^Quando chego nas metas/]) {
+    for (const name of [/^Evolução em 6 meses/, /^Quando chego nas metas/]) {
       await openSection(page, name)
     }
     await expect(page.getByText('Entrada do carro')).toBeVisible()

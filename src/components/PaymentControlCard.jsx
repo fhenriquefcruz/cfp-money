@@ -21,7 +21,7 @@ function comparisonLabel(comparison = {}) {
 const toConfirm = (count) =>
   `${count} ${count === 1 ? 'conta para confirmar' : 'contas para confirmar'}`
 
-export default function PaymentControlCard({ summary, loading = false }) {
+export default function PaymentControlCard({ summary, month, loading = false }) {
   const committedAmount = summary.committedAmount ?? summary.totalAmount ?? 0
   const paidAmount = summary.paidAmount ?? 0
   const toPayAmount =
@@ -40,7 +40,7 @@ export default function PaymentControlCard({ summary, loading = false }) {
       : toPayAmount > 0
         ? [`${formatCurrency(toPayAmount)} a pagar`]
         : unknownCount > 0
-          ? [toConfirm(unknownCount), 'warning']
+          ? [`${toConfirm(unknownCount)}, ${formatCurrency(unknownAmount)}`, 'warning']
           : summary.totalCount > 0
             ? ['Tudo pago']
             : ['Nenhuma conta neste mês']
@@ -50,7 +50,9 @@ export default function PaymentControlCard({ summary, loading = false }) {
     ['Pago', paidAmount, 'text-[--success-text]', CheckCircle2],
     ['A pagar', toPayAmount, 'text-[--warning-text]', Clock3],
     ['Em atraso', overdueAmount, 'text-[--danger-text]'],
-  ]
+    ['Falta confirmar', unknownAmount, 'text-[--warning-text]'],
+    // Zero em "A pagar" ao lado de contas sem confirmação parecia dizer que nada é devido.
+  ].filter(([label, value]) => value > 0 || label === 'Total' || label === 'Pago')
 
   return (
     <SummarySection
@@ -98,15 +100,8 @@ export default function PaymentControlCard({ summary, loading = false }) {
         </p>
       )}
 
-      {unknownCount > 0 && (
-        <p className="mt-3 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2 text-xs text-[--warning-text]">
-          <strong>{toConfirm(unknownCount)}</strong>: {formatCurrency(unknownAmount)}. Marque se
-          você já pagou.
-        </p>
-      )}
-
       <Link
-        to="/transactions"
+        to={month ? `/transactions?month=${month}` : '/transactions'}
         className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[--text-brand] hover:underline"
       >
         Ver lançamentos e pagar
