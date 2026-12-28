@@ -1,0 +1,16 @@
+{
+  "$schema": "../email-notifications/node_modules/wrangler/config-schema.json",
+  // Ambiente de teste: só dados inventados, sem nenhum acesso ao banco.
+  "name": "meu-real-read-api-teste",
+  "account_id": "985715fac917490c0a3102d4e261bfc7",
+  "main": "src/demo.js",
+  "compatibility_date": "2026-07-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "7102", "simple": { "limit": 60, "period": 60 } },
+  ],
+  // Resumo da chave de teste, que só abre os dados inventados.
+  "vars": { "API_KEY_SHA256": "27977189f26933ea9406d002c6fcc96139b07bf54cb6bac9bc11aadd83563622" },
+}
