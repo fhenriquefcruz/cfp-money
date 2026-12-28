@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { Paperclip, X } from 'lucide-react'
 import { ATTACHMENT_ACCEPT } from '../services/transactionAttachments'
 
@@ -11,6 +11,8 @@ export default function TransactionFilesField({
   onSelect,
   onRemove,
 }) {
+  const inputRef = useRef(null)
+
   return (
     <section className="rounded-xl border border-[--border-default] bg-[--bg-subtle] p-3">
       <p className="flex items-center gap-2 text-xs font-bold text-[--text-primary]">
@@ -23,9 +25,10 @@ export default function TransactionFilesField({
           ? ' Em séries, os arquivos ficam vinculados à primeira parcela ou ocorrência.'
           : ''}
       </p>
-      <label className="mt-2 flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[--border-strong] px-3 text-xs font-semibold text-[--text-brand] hover:bg-[--bg-hover]">
+      <label className="mt-2 flex min-h-10 cursor-pointer items-center justify-center rounded-lg border border-dashed border-[--border-strong] px-3 text-xs font-semibold text-[--text-brand] focus-within:ring-2 focus-within:ring-[--brand-500] hover:bg-[--bg-hover]">
         Selecionar arquivos
         <input
+          ref={inputRef}
           type="file"
           multiple
           accept={ATTACHMENT_ACCEPT}
@@ -48,7 +51,10 @@ export default function TransactionFilesField({
                 type="button"
                 aria-label={`Remover ${file.name}`}
                 disabled={disabled}
-                onClick={() => onRemove(index)}
+                onClick={() => {
+                  onRemove(index)
+                  inputRef.current?.focus()
+                }}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg hover:bg-[--bg-hover]"
               >
                 <X size={14} />

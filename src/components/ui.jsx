@@ -205,9 +205,16 @@ export const Modal = ({
       )
 
     const handleKeyDown = (event) => {
+      const dialog = dialogRef.current
+      // O elemento com foco pode ter saído da tela; a janela de cima continua fechando com Esc.
+      const lostFocus = document.activeElement === document.body
+      if (event.key === 'Escape' && closeOnEscape && lostFocus) {
+        if ([...document.querySelectorAll('[role="dialog"]')].at(-1) === dialog)
+          onCloseRef.current()
+        return
+      }
       if (event.key !== 'Tab') return
 
-      const dialog = dialogRef.current
       const focusableElements = getFocusableElements()
 
       if (!dialog || focusableElements.length === 0) {
