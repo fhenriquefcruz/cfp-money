@@ -115,7 +115,13 @@ for (const [name, route, selector] of ROUTES) {
       await expectDashboardPremiumVisualization(page)
 
       const chartGrid = page.locator('.dashboard-chart-grid:has(.dashboard-finance-chart)')
-      await chartGrid.scrollIntoViewIfNeeded()
+      if (testInfo.project.name.includes('mobile')) {
+        // O bloco é mais alto que o celular: sem isso, a metade de baixo sai vazia e a barra o cobre.
+        const { height } = await chartGrid.boundingBox()
+        await page.setViewportSize({ width: 390, height: Math.ceil(height) + 200 })
+        await page.waitForTimeout(400)
+      }
+      await chartGrid.evaluate((element) => element.scrollIntoView({ block: 'start' }))
       await expect(chartGrid).toHaveScreenshot('dashboard-charts.png', {
         animations: 'disabled',
         caret: 'hide',

@@ -44,6 +44,7 @@ import MonthAttentionCard from './MonthAttentionCard'
 import PaymentControlCard from './PaymentControlCard'
 import FinancialHealthScore from './FinancialHealthScore'
 import { formatCurrency, formatRelativeDate } from '../utils'
+import { lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import {
   buildCategoryBreakdown,
@@ -741,35 +742,29 @@ export default function Dashboard() {
                   {trendView === 'flow' ? (
                     <>
                       <Area
-                        type="monotone"
+                        {...lineSeries()}
                         dataKey="income"
                         name="Receitas"
                         stroke="var(--success-icon)"
                         strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 4, strokeWidth: 2 }}
                         fill="url(#dashboardIncomeGradient)"
                       />
                       <Area
-                        type="monotone"
+                        {...lineSeries()}
                         dataKey="expenses"
                         name="Despesas"
                         stroke="var(--danger-icon)"
                         strokeWidth={2.5}
-                        dot={false}
-                        activeDot={{ r: 4, strokeWidth: 2 }}
                         fill="url(#dashboardExpenseGradient)"
                       />
                     </>
                   ) : (
                     <Area
-                      type="monotone"
+                      {...lineSeries()}
                       dataKey="balance"
                       name="Resultado"
                       stroke="var(--brand-500)"
                       strokeWidth={2.75}
-                      dot={false}
-                      activeDot={{ r: 4, strokeWidth: 2 }}
                       fill="url(#dashboardResultGradient)"
                     />
                   )}

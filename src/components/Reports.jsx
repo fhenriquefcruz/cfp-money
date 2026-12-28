@@ -29,6 +29,7 @@ import MoneyValue from './MoneyValue'
 import MonthPicker from './MonthPicker'
 import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
 import { formatCurrency, exportToCSV, exportToPDF } from '../utils'
+import { barSeries, lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import PremiumGate from './PremiumGate'
 import InfoTooltip from './InfoTooltip'
@@ -399,13 +400,13 @@ function ReportsContent() {
                       dataKey="income"
                       name="Receitas"
                       fill="var(--success-icon)"
-                      radius={[4, 4, 0, 0]}
+                      {...barSeries()}
                     />
                     <Bar
                       dataKey="expenses"
                       name="Despesas"
                       fill="var(--danger-icon)"
-                      radius={[4, 4, 0, 0]}
+                      {...barSeries()}
                     />
                   </BarChart>
                 </ResponsiveContainer>
@@ -444,7 +445,7 @@ function ReportsContent() {
                     />
                     <Tooltip content={<ChartTooltip />} />
                     <Area
-                      type="monotone"
+                      {...lineSeries()}
                       dataKey="balance"
                       name="Resultado"
                       stroke="var(--brand-500)"
@@ -645,7 +646,7 @@ function ReportsContent() {
                           dataKey="value"
                           name="Poupança"
                           fill="var(--brand-500)"
-                          radius={[4, 4, 0, 0]}
+                          {...barSeries()}
                         />
                       </BarChart>
                     </ResponsiveContainer>

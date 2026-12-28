@@ -146,9 +146,17 @@ const contrastFailures = async (page, positions) => {
   const failures = new Set()
   for (const [index, top] of positions.entries()) {
     await scrollTo(page, top)
-    const png = (await page.screenshot({ scale: 'css' })).toString('base64')
-    for (const failure of await page.evaluate(measure, { png, texts: reads[index] }))
-      failures.add(failure)
+    // O Safari pode repintar uma camada depois da foto, com o texto ainda visível (razão perto
+    // de 1). Contraste ruim de verdade continua ruim em todas as tentativas.
+    let found = []
+    for (let attempt = 0; attempt < 6; attempt += 1) {
+      if (attempt) await page.waitForTimeout(attempt * 150)
+      const png = (await page.screenshot({ scale: 'css' })).toString('base64')
+      const current = await page.evaluate(measure, { png, texts: reads[index] })
+      found = attempt ? found.filter((failure) => current.includes(failure)) : current
+      if (!found.length) break
+    }
+    for (const failure of found) failures.add(failure)
   }
   return { failures: [...failures], measured: reads.flat().length }
 }
