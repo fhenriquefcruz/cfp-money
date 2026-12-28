@@ -14,7 +14,6 @@ const files = {
   sidebar: await read('src/components/Sidebar.jsx'),
   ui: await read('src/components/ui.jsx'),
   dashboard: await read('src/components/Dashboard.jsx'),
-  money: await read('src/components/Money.jsx'),
   transactionForm: await read('src/components/TransactionForm.jsx'),
   main: await read('src/main.jsx'),
   mobileCss: await read('src/styles/mobile-phase-20-4-fixes.css'),
@@ -88,13 +87,11 @@ requireLayerAbove('modal global', files.ui, 'navegação inferior', files.sideba
 requireToken('ui', files.ui, 'min-h-0 flex-1 overflow-y-auto overscroll-contain')
 requireToken('dashboard', files.dashboard, 'dashboard-month-nav')
 requireToken('dashboard', files.dashboard, 'dashboard-sections')
-requireToken('money', files.money, 'money-chat-input')
-requireToken('money', files.money, 'money-chat-composer')
 requireToken('transactionForm', files.transactionForm, 'min-[430px]:grid-cols-2')
 requireToken('main', files.main, "import './styles/mobile-phase-20-4-fixes.css'")
 requireToken('main', files.main, 'initializeMobileViewportExperience()')
 requireToken('mobileCss', files.mobileCss, '--app-visual-viewport-height')
-requireToken('mobileCss', files.mobileCss, 'font-size: 16px !important')
+requireToken('indexCss', await read('src/index.css'), 'font-size: 16px !important')
 requireToken('mobileCss', files.mobileCss, 'min-height: 2.75rem')
 requireToken('mobileCss', files.mobileCss, 'safe-area-inset-top')
 requireToken('mobileViewport', files.mobileViewport, 'window.visualViewport')

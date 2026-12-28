@@ -13,7 +13,6 @@ const tx = (overrides = {}) => ({
 test('não força alerta quando ainda não há dados suficientes', () => {
   const report = analyzeSpendingLeaks(
     [tx({ amount: 40 }), tx({ amount: 30 }), tx({ amount: 20 }), tx({ amount: 10 })],
-    {},
     new Date(2026, 8, 20),
   )
 
@@ -56,7 +55,6 @@ test('identifica repetição material de uma mesma descrição', () => {
       }),
       tx({ type: 'income', amount: 4000, description: 'Salário' }),
     ],
-    {},
     new Date(2026, 8, 20),
   )
 
@@ -89,7 +87,6 @@ test('identifica acúmulo de pequenos gastos quando o total se torna relevante',
       }),
       tx({ type: 'income', amount: 3000, description: 'Salário' }),
     ],
-    {},
     new Date(2026, 8, 20),
   )
 
@@ -159,7 +156,6 @@ test('sinaliza categoria que ganhou peso material em relação ao período anter
         categoryName: 'Transporte',
       }),
     ],
-    {},
     new Date(2026, 8, 20),
   )
 
@@ -179,7 +175,6 @@ test('ignora recorrências e parcelas no vazamento repetido', () => {
       tx({ description: 'Parcela notebook', amount: 150, isInstallment: true }),
       tx({ description: 'Parcela notebook', amount: 150, isInstallment: true }),
     ],
-    {},
     new Date(2026, 8, 20),
   )
 
@@ -220,7 +215,6 @@ test('não sinaliza categoria sem histórico anterior suficiente', () => {
         categoryName: 'Lazer',
       }),
     ],
-    {},
     new Date(2026, 8, 20),
   )
 

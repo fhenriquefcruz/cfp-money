@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Meu Real — Money",
+  "name": "Meu Real",
   "short_name": "Meu Real",
-  "description": "Controle financeiro pessoal com o assistente Money",
+  "description": "Controle financeiro pessoal",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "./#/dashboard",
@@ -41,9 +41,9 @@
       ]
     },
     {
-      "name": "Falar com o Money",
-      "short_name": "Money",
-      "url": "./#/money",
+      "name": "Transações",
+      "short_name": "Transações",
+      "url": "./#/transactions",
       "icons": [
         {
           "src": "./icon-192.png",

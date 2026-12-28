@@ -13,7 +13,6 @@ const routes = [
   'reports',
   'investments',
   'accounts',
-  'money',
   'categories',
   'profile',
 ]

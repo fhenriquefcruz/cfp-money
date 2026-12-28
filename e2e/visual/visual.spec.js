@@ -6,7 +6,6 @@ const FIXED_TIME = new Date('2026-09-15T12:00:00-04:00')
 const ROUTES = [
   ['dashboard', '/dashboard', '.dashboard-premium'],
   ['accounts', '/accounts', 'main section[aria-label="Contas ativas"]'],
-  ['money', '/money', '.money-premium'],
   ['cards', '/transactions?view=cards', '.credit-cards-premium'],
   ['transactions', '/transactions', '.transactions-premium'],
   ['categories', '/categories', '.categories-premium'],
@@ -60,7 +59,6 @@ async function expectDashboardPremiumVisualization(page) {
   await expect(chartAreas).toHaveCount(2)
 
   await expect(page.getByText(/A média considera os últimos 3 meses/)).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Money', exact: true })).toBeVisible()
 }
 
 async function prepareVisualPage(page, route, selector) {

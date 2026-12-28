@@ -28,6 +28,7 @@ import { Card, Button, ProgressBar, EmptyState } from './ui'
 import InfoTooltip from './InfoTooltip'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
 import CategoryReviewNotice from './CategoryReviewNotice'
+import PrioritiesSection from './PrioritiesSection'
 import RecentTransaction from './RecentTransaction'
 import CategoryIcon from './CategoryIcon'
 import PageHeader from './PageHeader'
@@ -261,12 +262,6 @@ export default function Dashboard() {
           }
           actions={
             <>
-              <Link
-                to="/money"
-                className="inline-flex min-h-11 items-center rounded-xl border border-[--border-default] px-3 text-xs font-bold text-[--text-secondary] hover:bg-[--bg-hover]"
-              >
-                Money
-              </Link>
               <Link to="/transactions" className="dashboard-quick-add w-auto flex-shrink-0">
                 <Button
                   variant="primary"
@@ -351,6 +346,17 @@ export default function Dashboard() {
 
       {/* Cada bloco responde a uma pergunta em uma linha; o detalhe abre com um toque. */}
       <motion.div className="dashboard-sections" {...fade} transition={{ delay: 0.1 }}>
+        {isCurrentMonth && (
+          <PrioritiesSection
+            transactions={transactions}
+            paymentSummary={paymentSummary}
+            budgetAlerts={budgetAlerts}
+            balance={currentSummary.balance}
+            healthReport={healthReport}
+            goals={goals}
+            categoryReviewCount={categoryReviewCount}
+          />
+        )}
         <PaymentControlCard
           month={budgetOverview.monthKey}
           summary={paymentSummary}

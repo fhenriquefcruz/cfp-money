@@ -9,7 +9,6 @@ import {
 
 const routes = [
   ['/dashboard', '.dashboard-premium'],
-  ['/money', '.money-premium'],
   ['/transactions?view=cards', '.credit-cards-premium'],
   ['/transactions', '.transactions-premium'],
   ['/categories', '.categories-premium'],

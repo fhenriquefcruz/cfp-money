@@ -61,11 +61,11 @@ const indexPath = join(distRoot, 'index.html')
 // compartilhado entre rotas eleva o JS inicial para 254770 bytes e o
 // total para 772198 bytes. Tetos sobem para 249 KiB (inicial) e
 // 755 KiB (total), sem ampliar rota Money, maior chunk ou CSS.
+// Saída da conversa do Money: 19,9 KiB a menos no total (medido antes e depois na mesma
+// máquina). O teto agregado desce 19 KiB, para 736 KiB, e a rota deixa de ter limite próprio.
 const limits = {
   initialJavaScriptGzipBytes: 249 * 1024,
-  totalJavaScriptGzipBytes: 755 * 1024,
-  // O controle de preferências acessível acrescenta menos de 0,5 KiB à rota.
-  moneyRouteGzipBytes: 19 * 1024,
+  totalJavaScriptGzipBytes: 736 * 1024,
   largestJavaScriptGzipBytes: 140 * 1024,
   initialCssGzipBytes: 24 * 1024 + 512,
 }
@@ -135,21 +135,15 @@ const initialCss = css.filter((asset) => asset.initial)
 const largestJavaScript = [...javascript].sort(
   (first, second) => second.gzipBytes - first.gzipBytes,
 )[0]
-const moneyRoute = javascript.find((asset) => /^assets\/Money-.*\.js$/i.test(asset.file))
 
 const metrics = {
   initialJavaScriptGzipBytes: sum(initialJavaScript, 'gzipBytes'),
   totalJavaScriptGzipBytes: sum(javascript, 'gzipBytes'),
-  moneyRouteGzipBytes: moneyRoute?.gzipBytes || 0,
   largestJavaScriptGzipBytes: largestJavaScript?.gzipBytes || 0,
   initialCssGzipBytes: sum(initialCss, 'gzipBytes'),
 }
 
 const failures = []
-
-if (!moneyRoute) {
-  failures.push('O chunk dedicado do Money não foi encontrado no build.')
-}
 
 for (const [metric, limit] of Object.entries(limits)) {
   const tolerance = measurementToleranceBytes[metric] || 0
@@ -197,11 +191,6 @@ console.table([
     métrica: 'JavaScript total gzip',
     atual: kib(metrics.totalJavaScriptGzipBytes),
     limite: kib(limits.totalJavaScriptGzipBytes),
-  },
-  {
-    métrica: 'Rota Money gzip',
-    atual: kib(metrics.moneyRouteGzipBytes),
-    limite: kib(limits.moneyRouteGzipBytes),
   },
   {
     métrica: 'Maior JavaScript gzip',

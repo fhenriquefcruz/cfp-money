@@ -19,7 +19,7 @@ describe('PremiumGate', () => {
 
     render(
       <MemoryRouter>
-        <PremiumGate feature="Money">
+        <PremiumGate feature="Relatórios">
           <div>Conteúdo protegido</div>
         </PremiumGate>
       </MemoryRouter>,
@@ -36,14 +36,14 @@ describe('PremiumGate', () => {
 
     render(
       <MemoryRouter>
-        <PremiumGate variant="card" feature="Análise do Money">
+        <PremiumGate variant="card" feature="Análise de cartões">
           <div>Conteúdo protegido</div>
         </PremiumGate>
       </MemoryRouter>,
     )
 
     expect(screen.queryByText('Conteúdo protegido')).not.toBeInTheDocument()
-    expect(screen.getByText('Análise do Money')).toBeInTheDocument()
+    expect(screen.getByText('Análise de cartões')).toBeInTheDocument()
     expect(
       screen.getByText('Seus dados e preferências permanecem preservados.'),
     ).toBeInTheDocument()

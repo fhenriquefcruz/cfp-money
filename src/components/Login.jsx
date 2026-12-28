@@ -34,7 +34,7 @@ const MODES = {
   login: {
     eyebrow: 'Acesso ao seu espaço financeiro',
     title: 'Continue com clareza.',
-    description: 'Entre para acompanhar seu dinheiro, revisar decisões e conversar com o Money.',
+    description: 'Entre para acompanhar seu dinheiro e ver o que pede atenção.',
     action: 'Entrar no Meu Real',
   },
   register: {
@@ -67,7 +67,7 @@ const PRODUCT_STEPS = [
   {
     icon: Bot,
     title: 'Compreenda',
-    description: 'O Money transforma seus registros em explicações e comparações úteis.',
+    description: 'O Início mostra o que pede atenção e para onde o dinheiro foi.',
   },
   {
     icon: BarChart3,
@@ -156,7 +156,7 @@ const FLOW_STEPS = [
   },
   {
     label: 'Decidir',
-    title: 'Money interpreta o cenário',
+    title: 'Suas prioridades aparecem primeiro',
     detail: 'Seu ritmo de gasto continua dentro do planejado.',
     helper: 'A informação vira orientação para a próxima decisão.',
     icon: Bot,
@@ -530,7 +530,7 @@ export default function Login({ initialMode = 'login' }) {
                       Clareza financeira em uma experiência simples
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-[--text-secondary]">
-                      Organize, analise com o Money e planeje os próximos passos no mesmo lugar.
+                      Organize, entenda e planeje os próximos passos no mesmo lugar.
                     </p>
                   </div>
                 </div>
@@ -599,7 +599,7 @@ export default function Login({ initialMode = 'login' }) {
                           </span>
                         </div>
                         <p className="mt-1 text-xs leading-relaxed text-[--brand-600]">
-                          Teste Money, projeções, cartões, parcelamentos e relatórios completos.
+                          Teste faturas dos cartões e relatórios completos.
                         </p>
                       </div>
                     </div>

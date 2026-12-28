@@ -1,7 +1,7 @@
-import { buildMoneyPriorities } from './moneyPriorities'
+import { buildPriorities } from './priorities'
 
 test('prioriza atrasos, orçamento estourado e saldo negativo', () => {
-  const report = buildMoneyPriorities({
+  const report = buildPriorities({
     paymentSummary: {
       overdueCount: 2,
       overdueAmount: 350,
@@ -29,7 +29,7 @@ test('prioriza atrasos, orçamento estourado e saldo negativo', () => {
 })
 
 test('não repete área de pagamentos quando já existe atraso mais urgente', () => {
-  const report = buildMoneyPriorities({
+  const report = buildPriorities({
     paymentSummary: {
       overdueCount: 1,
       overdueAmount: 100,
@@ -44,7 +44,7 @@ test('não repete área de pagamentos quando já existe atraso mais urgente', ()
 })
 
 test('inclui diagnóstico de vazamento quando ele é relevante', () => {
-  const report = buildMoneyPriorities({
+  const report = buildPriorities({
     spendingLeakReport: {
       status: 'attention',
       findings: [
@@ -68,7 +68,7 @@ test('inclui diagnóstico de vazamento quando ele é relevante', () => {
 })
 
 test('usa a oportunidade de saúde sem duplicar um orçamento já em atenção', () => {
-  const report = buildMoneyPriorities({
+  const report = buildPriorities({
     budgetAlerts: [
       {
         pct: 90,
@@ -94,7 +94,7 @@ test('usa a oportunidade de saúde sem duplicar um orçamento já em atenção',
 })
 
 test('quando não há alertas, sugere meta como oportunidade em vez de inventar urgência', () => {
-  const report = buildMoneyPriorities({
+  const report = buildPriorities({
     healthReport: { nextAction: null },
     spendingLeakReport: { status: 'clear', findings: [] },
     goals: [],
@@ -107,4 +107,17 @@ test('quando não há alertas, sugere meta como oportunidade em vez de inventar 
       level: 'opportunity',
     }),
   ])
+})
+
+test('com categoria por conferir, não aponta aumento por categoria', () => {
+  const report = buildPriorities({
+    spendingLeakReport: {
+      status: 'attention',
+      findings: [{ id: 'food', type: 'category_acceleration', title: 'Alimentação', detail: '' }],
+    },
+    goals: [{ id: 'g1' }],
+    categoryReviewCount: 1,
+  })
+
+  expect(report.priorities).toEqual([])
 })

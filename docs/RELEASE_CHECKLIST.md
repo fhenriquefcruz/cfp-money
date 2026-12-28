@@ -34,7 +34,6 @@
 - [x] login;
 - [x] lançamentos;
 - [x] cartões e faturas;
-- [x] Money;
 - [x] exportação;
 - [x] solicitação e cancelamento de exclusão;
 - [x] painel Admin.

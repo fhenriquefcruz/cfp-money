@@ -4,7 +4,7 @@
 
 `users/{uid}`
 
-Contém cadastro, plano, preferências do Money, versões jurídicas aceitas e metadados da conta.
+Contém cadastro, plano, preferências do antigo assistente Money (guardadas, sem uso), versões jurídicas aceitas e metadados da conta.
 
 ## Subcoleções do usuário
 

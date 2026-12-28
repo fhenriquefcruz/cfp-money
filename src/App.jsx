@@ -21,7 +21,6 @@ import {
 import { AccountsProvider } from './contexts/AccountsContext'
 import { ThemeProvider } from './contexts/ThemeContext'
 import { PlanProvider } from './contexts/PlanContext'
-import { MoneyProvider } from './contexts/MoneyContext'
 import Sidebar from './components/Sidebar'
 import PlanAlert from './components/PlanAlert'
 import Onboarding from './components/Onboarding'
@@ -35,7 +34,6 @@ import NotFound from './components/NotFound'
 const Dashboard = lazy(() => import('./components/Dashboard'))
 const Landing = lazy(() => import('./components/Landing'))
 const Login = lazy(() => import('./components/Login'))
-const Money = lazy(() => import('./components/Money'))
 const TransactionList = lazy(() => import('./components/TransactionList'))
 const Accounts = lazy(() => import('./components/Accounts'))
 const Categories = lazy(() => import('./components/Categories'))
@@ -101,7 +99,8 @@ const AppRoutes = () => {
                       <Route path="/apresentacao" element={<Navigate to="/dashboard" replace />} />
                       <Route path="/entrar" element={<Navigate to="/dashboard" replace />} />
                       <Route path="/criar-conta" element={<Navigate to="/dashboard" replace />} />
-                      <Route path="/money" element={<Money />} />
+                      {/* Atalhos antigos do Money ainda chegam aqui. */}
+                      <Route path="/money" element={<Navigate to="/dashboard" replace />} />
                       <Route
                         path="/cards"
                         element={<Navigate to="/transactions?view=cards" replace />}
@@ -150,9 +149,7 @@ export default function App() {
               <BudgetsProvider>
                 <TransactionsProvider>
                   <PlanProvider>
-                    <MoneyProvider>
-                      <AppRoutes />
-                    </MoneyProvider>
+                    <AppRoutes />
                   </PlanProvider>
                 </TransactionsProvider>
               </BudgetsProvider>

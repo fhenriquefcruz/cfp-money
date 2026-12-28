@@ -10,7 +10,7 @@ const PIX_KEY = 'fhenriquefcruz@gmail.com'
 const PIX_AMOUNT = 'R$ 19,90'
 
 const DEFAULT_BENEFITS = [
-  'Money, seu assistente financeiro pessoal',
+  'Faturas dos seus cartões, com limite, vencimento e parcelas',
   'Dashboard avançado com previsões',
   'Relatórios completos e exportação em PDF',
   'Alertas inteligentes de orçamento',

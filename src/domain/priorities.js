@@ -3,13 +3,14 @@ const number = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0)
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const money = (value) => currency.format(number(value))
 
-export function buildMoneyPriorities({
+export function buildPriorities({
   paymentSummary = {},
   budgetAlerts = [],
   balance = 0,
   healthReport = {},
   spendingLeakReport = {},
   goals = [],
+  categoryReviewCount = 0,
 } = {}) {
   const priorities = []
   const alerts = Array.isArray(budgetAlerts) ? budgetAlerts : []
@@ -108,7 +109,10 @@ export function buildMoneyPriorities({
     )
   }
 
-  const leak = spendingLeakReport?.findings?.[0]
+  // Com categoria por conferir, comparar categorias poderia apontar o gasto errado.
+  const leak = spendingLeakReport?.findings?.find(
+    (finding) => !categoryReviewCount || finding.type !== 'category_acceleration',
+  )
   if (spendingLeakReport?.status === 'attention' && leak) {
     add(
       `leak-${leak.id}`,
@@ -165,5 +169,3 @@ export function buildMoneyPriorities({
     hasCritical: ordered.some((item) => item.level === 'critical'),
   }
 }
-
-export { LIMIT as MONEY_PRIORITY_LIMIT }

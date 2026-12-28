@@ -32,13 +32,6 @@ export const e2ePlanData = {
   blocked: false,
 }
 
-export const e2eMoneySettings = {
-  cycleType: 'calendar_month',
-  cycleStartDay: 1,
-  comparisonMode: 'elapsed_days',
-  excludeSavings: true,
-}
-
 export function createE2EAppState() {
   const categories = [
     {

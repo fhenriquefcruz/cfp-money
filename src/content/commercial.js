@@ -17,7 +17,7 @@ export const SUPPORT_POLICY = Object.freeze({
 })
 
 export const PREMIUM_FEATURES = Object.freeze([
-  'Money, seu assistente financeiro pessoal',
+  'Faturas dos seus cartões, com limite, vencimento e parcelas',
   'Dashboard avançado com previsões',
   'Relatórios completos + exportação PDF e CSV',
   'Alertas inteligentes de orçamento',

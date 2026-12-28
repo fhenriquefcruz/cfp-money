@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este documento define as fórmulas e as datas usadas pelos cálculos financeiros do Meu Real. A regra principal é evitar que a mesma transação seja interpretada de formas diferentes entre Dashboard, Orçamentos, Money, Relatórios e Transações.
+Este documento define as fórmulas e as datas usadas pelos cálculos financeiros do Meu Real. A regra principal é evitar que a mesma transação seja interpretada de formas diferentes entre Dashboard, Orçamentos, Relatórios e Transações.
 
 ## Datas
 
@@ -20,7 +20,7 @@ Preserva quando a compra foi feita. Serve para o detalhe e para análises de com
 - compra estruturada no cartão: vencimento da fatura (`dueDate`); se ausente, `date`;
 - demais transações: `date`, com `dueDate` apenas como fallback legado.
 
-Receitas, despesas, resultado, gastos por categoria, orçamentos, Money, relatórios e a lista de Transações usam a mesma competência. Uma compra de R$ 1.200 em três parcelas com vencimentos em 05/12, 05/01 e 05/02 entra como R$ 400 em cada mês. A data original continua visível no detalhe.
+Receitas, despesas, resultado, gastos por categoria, orçamentos, relatórios e a lista de Transações usam a mesma competência. Uma compra de R$ 1.200 em três parcelas com vencimentos em 05/12, 05/01 e 05/02 entra como R$ 400 em cada mês. A data original continua visível no detalhe.
 
 ### Data de vencimento / compromisso
 
@@ -222,7 +222,7 @@ A revisão é não destrutiva:
 
 As regras são heurísticas de apoio, não uma fonte de verdade.
 
-O Money também sinaliza a existência de classificações suspeitas antes de destacar aumentos por categoria. Enquanto houver revisão pendente, diagnósticos que dependem da categoria são ocultados.
+As prioridades do Início não destacam aumento por categoria enquanto houver classificação para conferir.
 
 ## Orçamento de performance da Phase 42A
 

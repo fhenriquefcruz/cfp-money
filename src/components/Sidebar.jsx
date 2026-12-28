@@ -16,7 +16,6 @@ import {
   X,
   ChevronRight,
   Shield,
-  Bot,
   Crown,
   PiggyBank,
   Search,
@@ -52,10 +51,7 @@ const NAV_GROUPS = [
   },
   {
     label: 'Análise',
-    items: [
-      { to: '/reports', icon: BarChart3, label: 'Relatórios' },
-      { to: '/money', icon: Bot, label: 'Money', premium: true },
-    ],
+    items: [{ to: '/reports', icon: BarChart3, label: 'Relatórios' }],
   },
   {
     label: 'Configurações',

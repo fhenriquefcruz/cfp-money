@@ -132,10 +132,8 @@ textarea {
   -webkit-overflow-scrolling: touch;
   scrollbar-gutter: stable;
 }
-
 .dashboard-premium,
-.reports-premium,
-.money-premium {
+.reports-premium {
   container-type: inline-size;
 }
 
@@ -180,16 +178,6 @@ textarea {
 
 .reports-saving-rate {
   box-shadow: var(--aurora-shadow-soft);
-}
-
-.money-premium__hero {
-  position: relative;
-  isolation: isolate;
-}
-
-.money-chat-surface {
-  border-radius: var(--radius-xl);
-  box-shadow: var(--aurora-shadow);
 }
 
 .aurora-bottom-nav__label {
@@ -267,16 +255,10 @@ textarea {
   .reports-saving-rate {
     align-items: flex-start;
   }
-
-  .money-premium__hero,
-  .money-chat-surface {
-    border-radius: var(--radius-xl);
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .report-kpi,
-  .money-chat-surface {
+  .report-kpi {
     transition:
       transform 180ms var(--ease-out),
       box-shadow 180ms var(--ease-out),
@@ -290,8 +272,7 @@ textarea {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .report-kpi,
-  .money-chat-surface {
+  .report-kpi {
     transition: none;
     transform: none !important;
   }
@@ -448,8 +429,6 @@ textarea {
 
 /* ── AURORA MOBILE UX AUDIT · FASE 20.4 ── */
 .dashboard-month-nav,
-.money-message-bubble,
-.money-assistant-response,
 .credit-cards-summary-grid,
 .categories-card-grid,
 .transaction-date-payment-grid {
@@ -504,86 +483,6 @@ textarea {
   .dashboard-health-copy p {
     font-size: 0.75rem;
     line-height: 1.2;
-  }
-
-  .money-premium__hero {
-    padding: 0.75rem;
-  }
-
-  .money-premium__hero > div {
-    gap: 0.65rem;
-  }
-
-  .money-premium__hero > div > div:first-child {
-    gap: 0.65rem;
-  }
-
-  .money-premium__hero > div > div:first-child > div:first-child {
-    width: 2.5rem;
-    height: 2.5rem;
-    border-radius: 0.9rem;
-  }
-
-  .money-premium__hero h1 {
-    font-size: 1.35rem !important;
-  }
-
-  .money-premium__hero p {
-    display: none;
-  }
-
-  .money-premium__hero > div > div:last-child {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.45rem;
-  }
-
-  .money-premium__hero > div > div:last-child > * {
-    width: 100%;
-    min-width: 0;
-    padding-inline: 0.55rem;
-    font-size: 0.75rem;
-  }
-
-  .money-chat-surface {
-    border-radius: var(--radius-xl);
-  }
-
-  .money-chat-surface > div:first-child {
-    padding: 0.6rem 0.75rem;
-  }
-
-  .money-chat-surface > div:nth-child(2) {
-    gap: 0.65rem;
-    padding: 0.65rem;
-  }
-
-  .money-message-bubble {
-    border-radius: 16px;
-  }
-
-  .money-assistant-response {
-    gap: 0.55rem;
-  }
-
-  .money-assistant-response > div:first-child > p:first-child {
-    font-size: 0.78rem;
-  }
-
-  .money-assistant-response > div:first-child > p:nth-child(2) {
-    font-size: 0.75rem;
-    line-height: 1.45;
-  }
-
-  .money-assistant-response button,
-  .money-assistant-response a {
-    font-size: 0.75rem;
-  }
-
-  .money-chat-composer > p {
-    margin-top: 0.4rem;
-    font-size: 0.75rem;
-    line-height: 1.3;
   }
 
   .credit-cards-premium {
@@ -721,10 +620,6 @@ textarea {
   .credit-cards-period > :last-child {
     grid-column: 1 / -1;
   }
-
-  .money-premium__hero > div > div:last-child {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -735,7 +630,7 @@ textarea {
   }
 }
 
-/* Busca global e prioridades do Money — estilos fora do bundle JS */
+/* Busca global: estilos fora do bundle JS */
 .global-search-input {
   width: 100%;
   min-height: 3rem;
@@ -829,93 +724,6 @@ textarea {
 
 .global-search-favorite:hover {
   background: var(--bg-hover);
-}
-
-.money-priorities-card {
-  overflow: hidden;
-  box-shadow: var(--aurora-shadow-soft);
-}
-
-.money-priorities-header {
-  border-bottom: 1px solid var(--border-subtle);
-  padding: 1rem;
-}
-
-.money-priorities-title {
-  color: var(--text-primary);
-  font-size: 0.875rem;
-  font-weight: 900;
-}
-
-.money-priority-detail {
-  margin-top: 0.25rem;
-  font-size: 0.75rem;
-}
-
-.money-priorities-list {
-  display: grid;
-  gap: 0.5rem;
-  padding: 1rem;
-}
-
-.money-priorities-clear,
-.money-priority-item {
-  border-radius: 0.75rem;
-  padding: 0.75rem;
-}
-
-.money-priorities-clear {
-  background: var(--success-bg);
-  color: var(--success-text);
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.money-priority-item {
-  border: 1px solid var(--border-default);
-}
-
-.money-priority--critical {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-}
-
-.money-priority--warning {
-  border-color: var(--warning-border);
-  background: var(--warning-bg);
-}
-
-.money-priority--opportunity {
-  border-color: var(--brand-200);
-  background: var(--brand-50);
-}
-
-.money-priority-level {
-  color: var(--text-tertiary);
-  font-size: 0.75rem;
-  font-weight: 900;
-  text-transform: uppercase;
-}
-
-.money-priority-title {
-  margin-top: 0.25rem;
-  color: var(--text-primary);
-  font-size: 0.75rem;
-  font-weight: 900;
-}
-
-.money-priority-detail {
-  color: var(--text-secondary);
-}
-
-.money-priority-action {
-  display: inline-flex;
-  min-height: 2rem;
-  align-items: center;
-  margin-top: 0.5rem;
-  color: var(--text-brand);
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .transaction-import-undo {
