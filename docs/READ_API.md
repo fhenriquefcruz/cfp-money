@@ -105,6 +105,8 @@ Garantias:
 - a gravação entra no Firestore como o titular, com a marca `muse` na sessão. As regras ignoram essa
   sessão em tudo, menos em criar um lançamento válido com `origin: 'muse'`; ela não altera, não
   apaga, não lê o resto e não herda o papel de administrador;
+- o App Check do projeto continua exigido: o servidor obtém o próprio token pela conta de serviço,
+  pelo mesmo caminho do Admin SDK (`exchangeCustomToken`);
 - o rascunho viaja assinado dentro do código, então não dá para trocar valor nem categoria depois;
 - são até 30 cadastros por dia. O limite contém repetição em sequência; confirmações simultâneas podem
   passar um pouco dele.
