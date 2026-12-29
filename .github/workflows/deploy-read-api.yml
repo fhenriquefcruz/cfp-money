@@ -44,6 +44,7 @@ jobs:
           READ_API_KEY: ${{ secrets.READ_API_KEY }}
           WRITE_API_KEY: ${{ secrets.WRITE_API_KEY }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           GOOGLE_CLIENT_EMAIL: ${{ secrets.GOOGLE_CLIENT_EMAIL }}
         run: node scripts/read-api-secrets.mjs "$RUNNER_TEMP/read-api-secrets.json"
 
@@ -91,8 +92,14 @@ jobs:
         run: |
           if [ -z "$WRITE_API_KEY" ]; then echo "Cadastro desligado"; exit 0; fi
           printf 'header = "Authorization: Bearer %s"\n' "$WRITE_API_KEY" > "$RUNNER_TEMP/curl.conf"
-          code="$(curl --silent --output /dev/null --write-out '%{http_code}' \
-            --config "$RUNNER_TEMP/curl.conf" "$URL/v1/write-check")"
+          # Servidores que ainda têm a versão anterior podem responder por alguns segundos.
+          for _ in 1 2 3 4; do
+            # O corpo só traz a etapa e o código, nunca dados da conta.
+            code="$(curl --silent --output check.json --write-out '%{http_code}' \
+              --config "$RUNNER_TEMP/curl.conf" "$URL/v1/write-check")"
+            [ "$code" = 200 ] && break
+            sleep 5
+          done
           rm -f "$RUNNER_TEMP/curl.conf"
-          echo "Cadastro pronto: $code"
+          echo "Cadastro pronto: $code $(cat check.json)"
           test "$code" = 200

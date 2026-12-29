@@ -28,18 +28,19 @@ test('envia ao servidor só o resumo da chave', () => {
     API_KEY_SHA256: createHash('sha256').update(KEY).digest('hex'),
     WRITE_API_KEY_SHA256: 'desligado',
     FIREBASE_WEB_API_KEY: 'desligado',
+    FIREBASE_APP_ID: 'desligado',
   })
   expect(JSON.stringify(secrets)).not.toContain(KEY)
 })
 
 test('liga o cadastro só com uma chave própria', () => {
   const WRITE_API_KEY = `gravar-${KEY}`
-  const web = { VITE_FIREBASE_API_KEY: 'publica' }
+  const web = { VITE_FIREBASE_API_KEY: 'publica', VITE_FIREBASE_APP_ID: 'app' }
   const secrets = buildReadApiSecrets(env({ WRITE_API_KEY, ...web }))
   expect(secrets.WRITE_API_KEY_SHA256).toBe(
     createHash('sha256').update(WRITE_API_KEY).digest('hex'),
   )
-  expect(secrets.FIREBASE_WEB_API_KEY).toBe('publica')
+  expect([secrets.FIREBASE_WEB_API_KEY, secrets.FIREBASE_APP_ID]).toEqual(['publica', 'app'])
   expect(JSON.stringify(secrets)).not.toContain(WRITE_API_KEY)
 })
 

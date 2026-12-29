@@ -7,7 +7,7 @@ import { createStore } from '../src/store.js'
 const HOST = process.env.FIRESTORE_EMULATOR_HOST
 const PROJECT = 'demo-cfp-money-store'
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url')
-const session = async (claims) => {
+const idToken = (claims) => {
   const now = Math.floor(Date.now() / 1000)
   const payload = {
     iss: `https://securetoken.google.com/${PROJECT}`,
@@ -23,7 +23,7 @@ const session = async (claims) => {
 const store = (claims = { muse: true, admin: false }) =>
   createStore(
     { FIRESTORE_URL: `http://${HOST}`, FIREBASE_PROJECT_ID: PROJECT, PILOT_UID: 'piloto' },
-    { token: () => session(claims) },
+    { session: async () => ({ authorization: `Bearer ${idToken(claims)}` }) },
   )
 const documentUrl = (id) =>
   `http://${HOST}/v1/projects/${PROJECT}/databases/(default)/documents/users/piloto/transactions/${id}`

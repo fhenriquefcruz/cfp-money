@@ -41,8 +41,8 @@ export function buildReadApiSecrets(env) {
     if (writeKey === key || writeKey.startsWith('teste_')) {
       throw new Error('WRITE_API_KEY precisa ser diferente da chave de consulta e da de teste.')
     }
-    if (!String(env.VITE_FIREBASE_API_KEY || '').trim()) {
-      throw new Error('VITE_FIREBASE_API_KEY é necessária para ligar o cadastro.')
+    for (const name of ['VITE_FIREBASE_API_KEY', 'VITE_FIREBASE_APP_ID']) {
+      if (!String(env[name] || '').trim()) throw new Error(`${name} falta para ligar o cadastro.`)
     }
   }
 
@@ -53,6 +53,7 @@ export function buildReadApiSecrets(env) {
     API_KEY_SHA256: sha256(key),
     WRITE_API_KEY_SHA256: writeKey ? sha256(writeKey) : 'desligado',
     FIREBASE_WEB_API_KEY: writeKey ? String(env.VITE_FIREBASE_API_KEY).trim() : 'desligado',
+    FIREBASE_APP_ID: writeKey ? String(env.VITE_FIREBASE_APP_ID).trim() : 'desligado',
   }
 }
 
