@@ -53,7 +53,9 @@ test('compra parcelada vira despesas com valor, data e pagamento próprios', asy
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   await page.getByRole('button', { name: 'Ver próximo mês' }).click()
   const edit = page.getByRole('button', { name: 'Editar transação Bike nova' })
-  // Espera a lista trocar de mês, senão o toque cai na parcela anterior.
+  // Espera a lista trocar de mês: a parcela anterior ainda aparece enquanto some com a animação,
+  // e o toque cairia nela.
+  await expect(page.getByText('1/2', { exact: true })).toHaveCount(0)
   await expect(page.getByText('2/2', { exact: true })).toBeVisible()
   await openTransaction(page, 'Bike nova')
   await edit.first().click()
