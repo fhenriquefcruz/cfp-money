@@ -28,21 +28,19 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
 
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
-  // Vale a última ação: número reconhecido troca a bandeira; o não reconhecido só apaga um palpite.
+  // O palpite só vale enquanto os 6 números estão ali; a escolha da pessoa continua por baixo.
   const changeFirstSix = (value) => {
     const digits = value.replace(/\D/g, '').slice(0, 6)
+    if (digits === firstSix) return
     setFirstSix(digits)
-    if (digits.length < 6) return
-    const network = detectNetwork(digits)
-    if (network || guess) set('network', network)
-    setGuess(network)
+    setGuess(detectNetwork(digits))
   }
-  const networkHint =
-    firstSix.length === 6 && guess
-      ? `Parece ser ${networkName(guess)}. Se não for, troque em Bandeira.`
-      : firstSix.length === 6 && !form.network
-        ? 'Não reconhecemos esses números. Escolha em Bandeira.'
-        : 'Com eles descobrimos a bandeira, como Visa, Mastercard ou Elo. Não ficam salvos.'
+  const network = guess || form.network || ''
+  const networkHint = guess
+    ? `Parece ser ${networkName(guess)}. Se não for, troque em Bandeira.`
+    : firstSix.length === 6 && !network
+      ? 'Não reconhecemos esses números. Escolha em Bandeira.'
+      : 'Com eles descobrimos a bandeira, como Visa, Mastercard ou Elo. Não ficam salvos.'
 
   const submit = () => {
     if (!checkAll()) return
@@ -50,6 +48,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
     onSave(
       normalizeCreditCard({
         ...form,
+        network,
         ...(card?.closingDay ? { payDay: day } : { dueDay: day }),
         limit: parseCurrency(form.limit) || 0,
       }),
@@ -71,7 +70,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
         preview
         name={form.name.trim() || 'Seu cartão'}
         last4={form.last4}
-        network={form.network}
+        network={network}
         className="mx-auto max-w-[220px]"
       />
       <Input
@@ -107,9 +106,16 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
                 aria-describedby="card-network-hint"
                 autoFocus={!card}
               />
+              <p
+                id="card-network-hint"
+                role="status"
+                className="-mt-1.5 text-xs sm:order-last sm:col-span-2 text-[--text-tertiary]"
+              >
+                {networkHint}
+              </p>
               <Select
                 label="Bandeira"
-                value={form.network || ''}
+                value={network}
                 onChange={(event) => {
                   setGuess('')
                   set('network', event.target.value)
@@ -123,13 +129,6 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
                 ))}
               </Select>
             </div>
-            <p
-              id="card-network-hint"
-              role="status"
-              className="mt-1.5 text-xs text-[--text-tertiary]"
-            >
-              {networkHint}
-            </p>
           </div>
           <div className="grid grid-cols-2 items-start gap-3">
             <Input

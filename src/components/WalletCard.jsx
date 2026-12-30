@@ -74,7 +74,7 @@ export default function WalletCard({
           <span
             className={clsx(
               'min-w-0 font-extrabold tracking-tight',
-              preview ? 'line-clamp-2 text-base leading-tight' : 'truncate',
+              preview ? 'line-clamp-2 break-words text-base leading-tight' : 'truncate',
               !preview && (compact ? 'text-sm' : 'text-xl'),
             )}
           >
