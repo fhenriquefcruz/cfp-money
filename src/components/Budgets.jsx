@@ -218,7 +218,7 @@ export default function Budgets() {
     saving.run(
       () => saveBudget(form.categoryId, readMoney(form.amount) / 100, selectedMonth),
       'Não foi possível salvar o orçamento. Confira a conexão e tente de novo.',
-      'o limite do orçamento',
+      `limite de “${expenseCategories.find(({ id }) => id === form.categoryId)?.name}”`,
     )
   }
 
@@ -426,7 +426,7 @@ export default function Budgets() {
 
       <Modal
         isOpen={modalOpen}
-        onClose={saving.close}
+        {...saving.modal}
         title={`Limite a partir de ${selectedLabel.toLowerCase()}`}
       >
         <form

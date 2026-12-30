@@ -625,11 +625,10 @@ export default function TransactionForm({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={saving.close}
+      {...saving.modal}
       title={isEditing ? 'Editar transação' : 'Nova transação'}
       size="sm"
       closeOnBackdrop={false}
-      closeOnEscape={!saving.locked}
       footer={
         <div className="grid grid-cols-2 gap-2">
           <div className="col-span-2 empty:hidden">

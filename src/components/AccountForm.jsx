@@ -62,13 +62,7 @@ export default function AccountForm({ account, onClose, onSave }) {
   }
 
   return (
-    <Modal
-      isOpen
-      title={account ? 'Editar conta' : 'Nova conta'}
-      onClose={saving.close}
-      closeOnBackdrop={!saving.locked}
-      closeOnEscape={!saving.locked}
-    >
+    <Modal isOpen title={account ? 'Editar conta' : 'Nova conta'} {...saving.modal}>
       <form ref={check.formRef} className="space-y-4" onSubmit={submit} noValidate>
         <Input
           label="Nome da conta"

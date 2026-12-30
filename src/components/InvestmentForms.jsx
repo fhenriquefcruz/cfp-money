@@ -47,13 +47,7 @@ function useSubmit(check, prepare, onSave, onClose, name) {
 function FormModal({ title, form, submitLabel, children }) {
   const { saving, submit, formRef } = form
   return (
-    <Modal
-      isOpen
-      title={title}
-      onClose={saving.close}
-      closeOnBackdrop={false}
-      closeOnEscape={!saving.locked}
-    >
+    <Modal isOpen title={title} {...saving.modal} closeOnBackdrop={false}>
       <form ref={formRef} className="space-y-4" onSubmit={submit} noValidate>
         <fieldset disabled={saving.busy} className="min-w-0 space-y-4">
           {children}

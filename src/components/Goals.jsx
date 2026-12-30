@@ -294,6 +294,7 @@ export default function Goals() {
     deleteSaving.run(
       () => removeGoal(deleteCandidate.id),
       'Não foi possível excluir a meta. Confira a conexão e tente de novo.',
+      `exclusão da meta “${deleteCandidate.name}”`,
     )
 
   // Ordenar: não concluídas primeiro, depois por prazo
@@ -404,11 +405,7 @@ export default function Goals() {
         </div>
       )}
 
-      <Modal
-        isOpen={modalOpen}
-        onClose={goalSaving.close}
-        title={editing ? 'Editar meta' : 'Nova meta'}
-      >
+      <Modal isOpen={modalOpen} {...goalSaving.modal} title={editing ? 'Editar meta' : 'Nova meta'}>
         <form
           ref={check.formRef}
           onSubmit={submitWith(handleSave)}
@@ -491,7 +488,7 @@ export default function Goals() {
 
       <Modal
         isOpen={Boolean(contributing)}
-        onClose={contributionSaving.close}
+        {...contributionSaving.modal}
         title={contributing ? `Aporte em ${contributing.name}` : 'Registrar aporte'}
       >
         {contributing && (
@@ -578,7 +575,7 @@ export default function Goals() {
         )}
       </Modal>
 
-      <Modal isOpen={Boolean(deleteCandidate)} onClose={deleteSaving.close} title="Excluir meta">
+      <Modal isOpen={Boolean(deleteCandidate)} {...deleteSaving.modal} title="Excluir meta">
         {deleteCandidate && (
           <div className="space-y-4">
             <div className="rounded-2xl border border-[--danger-border] bg-[--danger-bg] p-4">

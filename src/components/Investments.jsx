@@ -119,13 +119,7 @@ function InvestmentCard({ investment, today, onAction }) {
 function DeleteDialog({ investment, onConfirm, onClose }) {
   const saving = useSaving(onClose)
   return (
-    <Modal
-      isOpen
-      title="Excluir investimento"
-      onClose={saving.close}
-      closeOnBackdrop={!saving.locked}
-      closeOnEscape={!saving.locked}
-    >
+    <Modal isOpen title="Excluir investimento" {...saving.modal}>
       <div className="space-y-4">
         <p>
           Excluir {investment.name}? O registro sai do app e não pode ser recuperado. Nada muda na
@@ -139,6 +133,7 @@ function DeleteDialog({ investment, onConfirm, onClose }) {
               saving.run(
                 onConfirm,
                 'Não foi possível excluir. Confira a conexão e tente novamente.',
+                `exclusão do investimento “${investment.name}”`,
               )
             }
           >

@@ -88,13 +88,7 @@ function AccountRow({ account, onEdit, onArchive }) {
 function ArchiveDialog({ account, onArchive, onClose }) {
   const saving = useSaving(onClose)
   return (
-    <Modal
-      isOpen
-      title="Arquivar conta"
-      onClose={saving.close}
-      closeOnBackdrop={!saving.locked}
-      closeOnEscape={!saving.locked}
-    >
+    <Modal isOpen title="Arquivar conta" {...saving.modal}>
       <div className="space-y-4">
         <p>
           Arquivar {account.name}? A conta será preservada no histórico, sem excluir dados. A
@@ -107,6 +101,7 @@ function ArchiveDialog({ account, onArchive, onClose }) {
               saving.run(
                 onArchive,
                 'Não foi possível arquivar. Verifique a conexão e atualize a lista.',
+                `arquivamento da conta “${account.name}”`,
               )
             }
           >

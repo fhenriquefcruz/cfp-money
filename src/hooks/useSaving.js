@@ -65,5 +65,7 @@ export function useSaving(onClose, { announce = true } = {}) {
     }
   }
 
-  return { busy, error, setError, wait, locked, close, run }
+  // O que a janela precisa para só fechar quando pode: `<Modal {...saving.modal}>`.
+  const modal = { onClose: close, closeOnBackdrop: !locked, closeOnEscape: !locked }
+  return { busy, error, setError, wait, locked, close, modal, run }
 }

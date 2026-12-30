@@ -197,7 +197,9 @@ export const GoalsProvider = ({ children, userId }) => {
       setGoals((current) => e2eMutation(current ?? []))
     } else {
       await action()
-      setGoals(await getGoals(userId))
+      // A meta já está salva: falhar só ao reler a lista não pode parecer que ela se perdeu.
+      const saved = await getGoals(userId).catch(() => null)
+      if (saved) setGoals(saved)
     }
     showNotification(message, type)
   }
