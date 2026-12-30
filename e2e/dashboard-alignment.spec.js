@@ -115,3 +115,16 @@ test('o endereço antigo do Money leva ao Início', async ({ page }) => {
   await prepareE2EPage(page, '/money')
   await expect(page).toHaveURL(/#\/dashboard$/)
 })
+
+test('o botão Relatório diz o mês: sempre no toque, ao apontar com o mouse', async ({ page }) => {
+  await prepareE2EPage(page, '/dashboard')
+  const report = page.getByRole('link', { name: /^Relatório de/ })
+  const month = report.getByText(/^de /)
+  const touch = await page.evaluate(() => matchMedia('(hover: none)').matches)
+  if (!touch) {
+    await expect(month).toBeHidden()
+    await report.hover()
+  }
+  await expect(month).toBeVisible()
+  expect((await month.boundingBox()).height).toBeGreaterThan(12)
+})
