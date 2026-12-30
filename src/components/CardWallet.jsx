@@ -63,6 +63,7 @@ export default function CardWallet({ blocks, selectedId, mainId, onSelect }) {
                 <WalletCard
                   name={nameOf(block)}
                   last4={block.invoice?.card.last4}
+                  network={block.invoice?.card.network}
                   main={block.id === mainId}
                   compact={!selected}
                   footer={

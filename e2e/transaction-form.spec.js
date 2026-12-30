@@ -45,7 +45,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
     dialog.getByRole('region', { name: 'Cadastrar cartão durante a transação' }),
   ).toBeVisible()
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Final do cartão, dia e limite' }).click()
+  await dialog.getByRole('button', { name: 'Mais dados do cartão (opcional)' }).click()
   await expect(dialog.getByLabel('Dia do pagamento')).toBeVisible()
   await expect(dialog.getByLabel('Quando você vai pagar?', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
@@ -161,5 +161,18 @@ test('nova transação é salva no modo E2E sem acessar o Firebase', async ({ pa
 
   await expect(dialog).toBeHidden()
   await expect(page.getByText('Transação E2E confirmada', { exact: true })).toBeVisible()
+  await expectNoHorizontalOverflow(page)
+})
+
+test('os 6 primeiros números descobrem a bandeira do cartão', async ({ page }) => {
+  const dialog = await openTransactionForm(page)
+  await dialog.getByLabel('Pagamento', { exact: true }).selectOption('credit_card')
+  await dialog.getByRole('button', { name: 'Cadastrar um cartão meu' }).click()
+  await dialog.getByLabel('Nome do cartão').fill('Inter')
+  await dialog.getByRole('button', { name: 'Mais dados do cartão (opcional)' }).click()
+  await dialog.getByLabel('6 primeiros números').pressSequentially('650031')
+
+  await expect(dialog.getByLabel('Bandeira', { exact: true })).toHaveValue('elo')
+  await expect(dialog.getByText('Parece ser Elo.')).toBeVisible()
   await expectNoHorizontalOverflow(page)
 })

@@ -1,6 +1,7 @@
 import React from 'react'
 import { clsx } from 'clsx'
 import { cardBrand } from '../domain/cardWallet'
+import { networkName } from '../domain/cardNetwork'
 
 const DARK_INK = new Set(['inter', 'bb'])
 
@@ -35,7 +36,16 @@ function Rosette({ name }) {
 }
 
 // O cartão de plástico: a cor vem do nome, o contorno separa cartões parecidos.
-export default function WalletCard({ name, last4, main, compact, preview, footer, className }) {
+export default function WalletCard({
+  name,
+  last4,
+  network,
+  main,
+  compact,
+  preview,
+  footer,
+  className,
+}) {
   const brand = cardBrand(name)
   return (
     <span
@@ -52,37 +62,52 @@ export default function WalletCard({ name, last4, main, compact, preview, footer
       <span
         className={clsx(
           'relative flex min-w-0',
-          compact ? 'items-baseline justify-between gap-3' : 'flex-col gap-1',
+          compact ? 'items-center gap-3' : 'items-start justify-between gap-3',
         )}
       >
         <span
           className={clsx(
-            'min-w-0 font-extrabold tracking-tight',
-            preview ? 'line-clamp-2 text-base leading-tight' : 'truncate',
-            !preview && (compact ? 'text-sm' : 'text-xl'),
+            'flex min-w-0 flex-1',
+            compact ? 'items-center justify-between gap-3' : 'flex-col gap-1',
           )}
         >
-          {name}
-        </span>
-        {last4 && (
-          <span className="shrink-0 text-sm font-semibold tabular-nums tracking-wider">
-            <span aria-hidden="true">•• </span>
-            <span className="sr-only">final </span>
-            {last4}
+          <span
+            className={clsx(
+              'min-w-0 font-extrabold tracking-tight',
+              preview ? 'line-clamp-2 break-words text-base leading-tight' : 'truncate',
+              !preview && (compact ? 'text-sm' : 'text-xl'),
+            )}
+          >
+            {name}
           </span>
-        )}
+          {last4 && (
+            <span className="shrink-0 text-sm font-semibold tabular-nums tracking-wider">
+              <span aria-hidden="true">•• </span>
+              <span className="sr-only">final </span>
+              {last4}
+            </span>
+          )}
+        </span>
       </span>
       {!compact && (
         <span className="relative flex items-end justify-between gap-3">
           {footer}
-          {main && (
-            <span
-              className="shrink-0 rounded-full border border-current px-2.5 py-0.5 text-xs font-bold"
-              style={{ backgroundColor: `var(--card-${brand})` }}
-            >
-              Principal
-            </span>
-          )}
+          <span className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+            {main && (
+              <span
+                className="shrink-0 rounded-full border border-current px-2.5 py-0.5 text-xs font-bold"
+                style={{ backgroundColor: `var(--card-${brand})` }}
+              >
+                Principal
+              </span>
+            )}
+            {network && (
+              <span className="text-sm font-extrabold leading-5">
+                <span className="sr-only">{networkName(network)}</span>
+                <span aria-hidden="true">{network === 'amex' ? 'Amex' : networkName(network)}</span>
+              </span>
+            )}
+          </span>
         </span>
       )}
     </span>
