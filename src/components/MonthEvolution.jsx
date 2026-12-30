@@ -147,7 +147,7 @@ export default function MonthEvolution({ getMonths, monthCount }) {
             </button>
           ))}
         </div>
-        <dl className="grid grid-cols-3 gap-2 text-xs text-[--text-tertiary]">
+        <dl className="grid gap-1 text-xs sm:grid-cols-3 sm:gap-2 text-[--text-tertiary]">
           {[
             ['Recebido', selected.income, 'text-[--success-text]'],
             ['Gasto', selected.expenses, 'text-[--danger-text]'],
@@ -157,13 +157,10 @@ export default function MonthEvolution({ getMonths, monthCount }) {
               selected.balance < 0 ? 'text-[--danger-text]' : 'text-[--text-brand]',
             ],
           ].map(([label, value, color]) => (
-            <div key={label} className="min-w-0">
+            <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
               <dt>{label}</dt>
               <dd
-                className={clsx(
-                  'text-[clamp(0.75rem,3.6vw,0.875rem)] font-black tabular-nums [overflow-wrap:anywhere]',
-                  color,
-                )}
+                className={clsx('text-sm font-black tabular-nums [overflow-wrap:anywhere]', color)}
               >
                 {formatCurrency(value)}
               </dd>
