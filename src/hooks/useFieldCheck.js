@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
-import { afterTap } from './afterTap'
+import { useAfterTap } from './useAfterTap'
 
 // Confere cada campo quando a pessoa sai dele. Campo vazio só é cobrado ao enviar.
 // `rules` tem uma função por campo, que devolve a frase do problema ou vazio.
 export function useFieldCheck(values, rules) {
   const formRef = useRef(null)
+  const afterTap = useAfterTap()
   const [seen, setSeen] = useState({})
   const errors = Object.fromEntries(
     Object.keys(rules).map((name) => [name, (seen[name] && rules[name](values[name])) || '']),
