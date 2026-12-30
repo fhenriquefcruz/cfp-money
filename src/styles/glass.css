@@ -16,10 +16,6 @@
   outline-offset: 3px;
 }
 
-.aurora-app-shell .dashboard-hero :where(button, a):focus-visible {
-  outline-color: white;
-}
-
 .aurora-main {
   position: relative;
   scroll-behavior: smooth;

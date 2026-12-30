@@ -36,7 +36,7 @@ export default function DashboardHero({
   const ratio = insight.expenseIncomeRatio
 
   return (
-    <Card variant="hero" className="dashboard-hero !p-5 sm:!p-8">
+    <Card variant="hero" className="!p-5 sm:!p-8 [&_:focus-visible]:!outline-white">
       <div className="grid gap-x-12 gap-y-5 lg:grid-cols-2 lg:grid-rows-[1fr_auto]">
         <div className="min-w-0">
           <p className="text-[15px] font-medium text-[--hero-text]">{greeting}</p>
