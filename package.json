@@ -104,14 +104,14 @@
   },
   "overrides": {
     "undici": "6.29.1",
-    "@grpc/grpc-js": "1.14.5",
+    "@grpc/grpc-js": "1.14.7",
     "dompurify": "3.5.1",
-    "basic-ftp": "6.2.1",
+    "basic-ftp": "6.2.8",
     "zod": "4.6.7",
     "cross-spawn": "7.1.2",
     "protobufjs": "7.6.6",
     "websocket-driver": "0.8.3",
     "ws": "8.23.1",
-    "tar": "8.0.5"
+    "tar": "8.2.3"
   }
 }
