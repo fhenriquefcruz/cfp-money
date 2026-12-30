@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 import { cleanEmail, isEmail, suggestEmail } from '../domain/tolerantInput'
-import { afterTap } from '../hooks/afterTap'
+import { useAfterTap } from '../hooks/useAfterTap'
 import { useFieldCheck } from '../hooks/useFieldCheck'
 import { Button, Input } from './ui'
 
@@ -56,6 +56,7 @@ export default function LoginForm({
   const [form, setForm] = useState({ name: '', email, password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const showRest = !isRegister || emailDone
+  const afterTap = useAfterTap()
   const [emailLeft, setEmailLeft] = useState(false)
   // Só depois de sair do campo: durante a digitação todo e-mail parece errado.
   const suggestion = emailLeft && suggestEmail(form.email)

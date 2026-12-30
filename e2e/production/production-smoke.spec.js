@@ -19,7 +19,9 @@ test('produção pública apresenta o Meu Real, abre login e carrega PWA', async
   await expect(page).toHaveTitle(/Meu Real/)
   const presentation = page.getByRole('heading', { name: /Seu dinheiro faz mais sentido/ })
   await expect(
-    page.getByRole('heading', { name: /Seu dinheiro faz mais sentido|Entre na sua conta/ }),
+    page.getByRole('heading', {
+      name: /Seu dinheiro faz mais sentido|Entre na sua conta|Continue com clareza/,
+    }),
   ).toBeVisible()
   if (await presentation.isVisible()) {
     await expect(page.getByText('Exemplo ilustrativo')).toBeVisible()
@@ -27,7 +29,10 @@ test('produção pública apresenta o Meu Real, abre login e carrega PWA', async
     await page.getByRole('link', { name: 'Entrar', exact: true }).click()
     await expect(page).toHaveURL(/#\/entrar$/)
   }
-  await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible()
+  // O teste também roda no PR, contra o site ainda não atualizado: o título antigo vale até lá.
+  await expect(
+    page.getByRole('heading', { name: /Entre na sua conta|Continue com clareza/ }),
+  ).toBeVisible()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await expect(page.getByRole('textbox', { name: 'Senha', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Entrar no Meu Real' })).toBeVisible()
