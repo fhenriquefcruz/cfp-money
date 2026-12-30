@@ -26,13 +26,15 @@ export default function ThemeToggle({ compact = false, fullWidth = false, classN
       <span
         className={clsx(
           'flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-colors',
-          isDark
-            ? 'bg-[--brand-100] text-[--text-brand]'
-            : 'bg-[--bg-hover] text-[--text-secondary]',
+          compact
+            ? ''
+            : isDark
+              ? 'bg-[--brand-100] text-[--text-brand]'
+              : 'bg-[--bg-hover] text-[--text-secondary]',
         )}
         aria-hidden="true"
       >
-        {isDark ? <Moon size={16} /> : <Sun size={16} />}
+        {isDark ? <Moon size={compact ? 18 : 16} /> : <Sun size={compact ? 18 : 16} />}
       </span>
 
       {!compact && (

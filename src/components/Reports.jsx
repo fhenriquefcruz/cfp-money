@@ -68,9 +68,9 @@ const ChartTooltip = ({ active, payload, label }) => {
 
 function KPI({ label, value, sub, color, icon, tooltip }) {
   return (
-    <div className="aurora-card report-kpi flex min-w-0 items-center gap-3 rounded-3xl p-4">
+    <div className="aurora-card report-kpi flex min-w-0 items-center gap-3 rounded-3xl p-3 sm:p-4">
       <div
-        className="w-10 h-10 rounded-2xl flex items-center justify-center flex-shrink-0"
+        className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-2xl min-[390px]:flex"
         style={{ background: `color-mix(in srgb, ${color} 14%, transparent)`, color }}
       >
         {icon}
@@ -230,9 +230,8 @@ export default function Reports() {
             Escolha de que mês até que mês quer ver.
           </p>
         </div>
-        <div className="reports-premium__filters grid w-full min-w-0 gap-3 xl:w-[560px]">
-          <ReportPeriodPicker period={period} onChange={show} />
-          <div className="grid grid-cols-2 gap-2">
+        <div className="reports-premium__filters grid w-full min-w-0 gap-3 xl:w-[600px]">
+          <ReportPeriodPicker period={period} onChange={show}>
             <Button
               variant="secondary"
               size="sm"
@@ -250,7 +249,7 @@ export default function Reports() {
               className="w-full"
               disabled={!hasTx}
             />
-          </div>
+          </ReportPeriodPicker>
         </div>
       </div>
 
@@ -273,7 +272,7 @@ export default function Reports() {
       ) : (
         <>
           {/* KPIs */}
-          <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2 xl:grid-cols-4">
+          <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
             <KPI
               label="Receitas"
               value={formatCurrency(periodTotals.income)}

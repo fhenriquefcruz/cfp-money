@@ -105,7 +105,6 @@
     0 8px 18px -10px var(--brand-600);
 }
 
-.aurora-sidebar a[aria-current='page'],
 .aurora-bottom-nav [aria-current] {
   color: var(--text-brand);
   background: var(--aurora-surface-elevated);
@@ -137,7 +136,7 @@
 }
 
 @media (forced-colors: active) {
-  .aurora-sidebar [aria-current],
+  .aurora-top-nav [aria-current],
   .aurora-bottom-nav [aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -2px;

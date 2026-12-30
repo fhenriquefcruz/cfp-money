@@ -1,12 +1,14 @@
 import React from 'react'
-import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+const LINK =
+  'inline-flex min-h-11 items-center text-xs font-bold text-[--warning-text] underline decoration-[--warning-border] underline-offset-4 hover:decoration-current'
+
+// Uma linha de texto, sem faixa: diz quantos faltam conferir e leva até eles.
 export default function CategoryReviewNotice({
   summary,
   onReview,
   reviewActive = false,
-  compact = false,
   to = '/transactions?review=categories&scope=all',
 }) {
   const missing = Number(summary?.missingCategory) || 0
@@ -20,28 +22,19 @@ export default function CategoryReviewNotice({
     .filter(Boolean)
     .join(' e ')
 
+  if (!onReview) {
+    return (
+      <Link to={to} className={LINK}>
+        {message}
+      </Link>
+    )
+  }
+
   return (
-    <div
-      className={`flex items-center justify-between gap-2 rounded-xl border border-[--warning-border] bg-[--warning-bg] px-3 py-2 ${compact ? 'mb-3' : ''}`}
-    >
-      <p className="min-w-0 flex-1 text-xs font-bold text-[--warning-text]">{message}</p>
-      {onReview ? (
-        <button
-          type="button"
-          onClick={onReview}
-          aria-pressed={reviewActive}
-          className="min-h-10 rounded-xl border border-[--warning-border] px-3 text-xs font-bold text-[--warning-text] hover:bg-[--bg-hover]"
-        >
-          {reviewActive ? 'Mostrar todas' : 'Revisar agora'}
-        </button>
-      ) : (
-        <Link
-          to={to}
-          className="inline-flex min-h-10 items-center gap-1 rounded-xl border border-[--warning-border] px-3 text-xs font-bold text-[--warning-text] hover:bg-[--bg-hover]"
-        >
-          Revisar agora <ArrowRight size={14} aria-hidden="true" />
-        </Link>
-      )}
-    </div>
+    <p className="text-center">
+      <button type="button" onClick={onReview} aria-pressed={reviewActive} className={LINK}>
+        {reviewActive ? 'Mostrar todos os lançamentos' : `${message} no total`}
+      </button>
+    </p>
   )
 }

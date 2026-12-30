@@ -1,7 +1,6 @@
-// src/components/Sidebar.jsx
 import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
   LayoutDashboard,
   ArrowLeftRight,
@@ -14,7 +13,6 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronRight,
   Shield,
   PiggyBank,
   Search,
@@ -25,99 +23,52 @@ import { useAccounts } from '../contexts/AccountsContext'
 import { useCategories, useCreditCards, useGoals, useTransactions } from '../contexts/AppContext'
 import { Button } from './ui'
 import ThemeToggle from './ThemeToggle'
+import TopNavigation from './TopNavigation'
 import { clsx } from 'clsx'
 
 const GlobalSearchPalette = React.lazy(() => import('./GlobalSearchPalette'))
 
-const NAV_GROUPS = [
-  { label: 'Início', items: [{ to: '/dashboard', icon: LayoutDashboard, label: 'Início' }] },
-  {
-    label: 'Movimentações',
-    items: [
-      { to: '/accounts', icon: Landmark, label: 'Contas' },
-      { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
-      { to: '/savings', icon: PiggyBank, label: 'Reservas' },
-      { to: '/investments', icon: TrendingUp, label: 'Investimentos' },
-    ],
-  },
-  {
-    label: 'Planejamento',
-    items: [
-      { to: '/budgets', icon: PieChart, label: 'Orçamentos' },
-      { to: '/goals', icon: Target, label: 'Metas' },
-    ],
-  },
-  {
-    label: 'Análise',
-    items: [{ to: '/reports', icon: BarChart3, label: 'Relatórios' }],
-  },
-  {
-    label: 'Configurações',
-    items: [
-      { to: '/categories', icon: Tags, label: 'Categorias' },
-      { to: '/profile', icon: User, label: 'Perfil' },
-    ],
-  },
+const NAV_ITEMS = [
+  { to: '/dashboard', icon: LayoutDashboard, label: 'Início' },
+  { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
+  { to: '/accounts', icon: Landmark, label: 'Contas' },
+  { to: '/budgets', icon: PieChart, label: 'Orçamentos' },
+  { to: '/goals', icon: Target, label: 'Metas' },
+  { to: '/savings', icon: PiggyBank, label: 'Reservas' },
+  { to: '/investments', icon: TrendingUp, label: 'Investimentos' },
+  { to: '/reports', icon: BarChart3, label: 'Relatórios' },
+  { to: '/categories', icon: Tags, label: 'Categorias' },
 ]
+const PROFILE_ITEM = { to: '/profile', icon: User, label: 'Perfil' }
+const ADMIN_ITEM = { to: '/admin', icon: Shield, label: 'Admin' }
 
 const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/savings', '/goals']
 
-const NavItem = ({ to, icon: Icon, label, collapsed, onClick }) => {
-  const location = useLocation()
-  const isActive = location.pathname === to
-
-  return (
-    <NavLink
-      to={to}
-      onClick={onClick}
-      className={clsx(
-        'group relative flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 no-underline transition-all duration-150',
+const NavItem = ({ to, icon: Icon, label, onClick }) => (
+  <NavLink
+    to={to}
+    onClick={onClick}
+    className={({ isActive }) =>
+      clsx(
+        'flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm no-underline hover:no-underline',
         isActive
-          ? 'font-semibold'
-          : 'text-[--text-secondary] hover:bg-[--bg-hover] hover:text-[--text-primary]',
-      )}
-    >
-      <span className="relative flex-shrink-0">
-        <Icon size={18} />
-      </span>
+          ? 'bg-[--brand-50] font-semibold text-[--text-brand]'
+          : 'font-medium text-[--text-secondary] hover:bg-[--bg-hover] hover:text-[--text-primary]',
+      )
+    }
+  >
+    <Icon size={18} className="shrink-0" />
+    {label}
+  </NavLink>
+)
 
-      <AnimatePresence>
-        {!collapsed && (
-          <motion.span
-            initial={{ opacity: 0, width: 0 }}
-            animate={{ opacity: 1, width: 'auto' }}
-            exit={{ opacity: 0, width: 0 }}
-            transition={{ duration: 0.2 }}
-            className="min-w-0 flex-1 overflow-hidden whitespace-nowrap text-sm font-medium"
-          >
-            {label}
-          </motion.span>
-        )}
-      </AnimatePresence>
-
-      {isActive && !collapsed && (
-        <motion.div layoutId="nav-indicator">
-          <ChevronRight size={14} className="opacity-60" />
-        </motion.div>
-      )}
-
-      {collapsed && (
-        <div className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-lg bg-[--text-primary] px-2 py-1 text-xs font-medium text-[--bg-surface] opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-          {label}
-        </div>
-      )}
-    </NavLink>
-  )
-}
-
-export default function Sidebar() {
+export default function Navigation() {
   const { user, logout, isAdmin } = useAuth()
   const { transactions } = useTransactions()
   const { creditCards } = useCreditCards()
   const { categories } = useCategories()
   const { goals } = useGoals()
   const location = useLocation()
-  const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [avatarSrc, setAvatarSrc] = useState('')
@@ -148,11 +99,9 @@ export default function Sidebar() {
 
   const mobileTriggerRef = React.useRef(null)
   const mobileDrawerRef = React.useRef(null)
-  const groups = isAdmin
-    ? [...NAV_GROUPS, { label: 'Admin', items: [{ to: '/admin', icon: Shield, label: 'Admin' }] }]
-    : NAV_GROUPS
   const accounts = useAccounts()?.accounts
-  const allItems = groups.flatMap((group) => group.items)
+  const accountItems = isAdmin ? [PROFILE_ITEM, ADMIN_ITEM] : [PROFILE_ITEM]
+  const allItems = [...NAV_ITEMS, ...accountItems]
   const mobilePrimaryItems = MOBILE_PRIMARY_PATHS.map((path) =>
     allItems.find((item) => item.to === path),
   ).filter(Boolean)
@@ -236,160 +185,17 @@ export default function Sidebar() {
     }
   }, [mobileOpen])
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col">
-      <div
-        className={clsx(
-          'mb-2 flex items-center gap-3 p-4',
-          collapsed ? 'justify-center' : 'justify-between',
-        )}
-      >
-        <div className="flex items-center gap-2.5">
-          <div className="aurora-brand-mark flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-xl bg-[--brand-600]">
-            <TrendingUp size={16} className="text-[--on-primary]" />
-          </div>
-          <AnimatePresence>
-            {!collapsed && (
-              <motion.div
-                initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
-                exit={{ opacity: 0, width: 0 }}
-                transition={{ duration: 0.2 }}
-                className="overflow-hidden whitespace-nowrap"
-              >
-                <p className="text-base font-black text-[--text-primary]">Meu Real</p>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={() => setCollapsed(true)}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-[--text-tertiary] transition-colors hover:bg-[--bg-hover]"
-            aria-label="Recolher menu lateral"
-          >
-            <Menu size={16} />
-          </button>
-        )}
-      </div>
-
-      {collapsed && (
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-xl text-[--text-tertiary] transition-colors hover:bg-[--bg-hover]"
-          aria-label="Expandir menu lateral"
-        >
-          <Menu size={16} />
-        </button>
-      )}
-
-      <div className={clsx('mx-3 mb-3', collapsed && 'mx-auto')}>
-        <NavLink
-          to="/profile"
-          title={collapsed ? 'Abrir meu perfil' : undefined}
-          aria-label={`Abrir perfil de ${profileName}`}
-          className={clsx(
-            'group flex min-w-0 items-center rounded-2xl border border-[--border-subtle] bg-[--bg-surface] transition-colors hover:border-[--brand-300] hover:bg-[--brand-50] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--brand-500]',
-            collapsed ? 'h-11 w-11 justify-center p-1' : 'gap-2.5 p-2.5',
-          )}
-        >
-          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[--brand-200] bg-gradient-to-br from-[--brand-100] to-[--bg-elevated] text-xs font-black text-[--brand-700]">
-            {avatarSrc ? (
-              <img
-                src={avatarSrc}
-                alt="Foto de perfil"
-                className="h-full w-full object-cover"
-                onError={() => setAvatarSrc('')}
-              />
-            ) : (
-              <span aria-hidden="true">
-                {(user?.displayName || user?.email || 'U')[0].toUpperCase()}
-              </span>
-            )}
-          </div>
-          {!collapsed && (
-            <p className="min-w-0 flex-1 truncate text-xs font-bold text-[--text-primary]">
-              {profileName}
-            </p>
-          )}
-        </NavLink>
-      </div>
-
-      <div className={clsx('px-3 pb-2', collapsed && 'flex justify-center')}>
-        <button
-          type="button"
-          onClick={() => setSearchOpen(true)}
-          className={clsx(
-            'group flex min-h-11 items-center rounded-xl border border-[--border-default] bg-[--bg-surface] text-[--text-secondary] transition-colors hover:border-[--brand-300] hover:text-[--text-primary]',
-            collapsed ? 'w-11 justify-center px-0' : 'w-full gap-3 px-3',
-          )}
-          aria-label="Abrir busca global"
-        >
-          <Search size={17} aria-hidden="true" />
-          {!collapsed && (
-            <>
-              <span className="min-w-0 flex-1 text-left text-xs font-semibold">Buscar</span>
-              <kbd className="rounded-md bg-[--bg-hover] px-1.5 py-0.5 text-xs font-bold text-[--text-tertiary]">
-                Ctrl K
-              </kbd>
-            </>
-          )}
-        </button>
-      </div>
-
-      <nav className="flex-1 space-y-4 overflow-y-auto px-3 pb-3" aria-label="Navegação principal">
-        {groups.map((group) => (
-          <div key={group.label}>
-            {!collapsed && (
-              <p className="px-3 pb-1 text-xs font-bold uppercase tracking-wide text-[--text-tertiary]">
-                {group.label}
-              </p>
-            )}
-            <div className="space-y-1">
-              {group.items.map((item) => (
-                <NavItem key={item.to} {...item} collapsed={collapsed} />
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
-
-      <div
-        className={clsx(
-          'space-y-2 border-t border-[--border-subtle] p-3',
-          collapsed && 'flex flex-col items-center',
-        )}
-      >
-        <ThemeToggle compact={collapsed} fullWidth={!collapsed} />
-
-        <Button
-          variant="ghost"
-          fullWidth={!collapsed}
-          className={clsx(
-            'text-[--danger-text] hover:bg-[--danger-bg]',
-            collapsed ? 'h-11 w-11 justify-center p-0' : 'justify-start gap-3',
-          )}
-          onClick={logout}
-          aria-label={collapsed ? 'Sair da conta' : undefined}
-        >
-          <LogOut size={16} />
-          {!collapsed && 'Sair'}
-        </Button>
-      </div>
-    </div>
-  )
-
   return (
     <>
-      <motion.aside
-        animate={{ width: collapsed ? 68 : 232 }}
-        transition={{ duration: 0.2 }}
-        className="aurora-sidebar glass-bar sticky top-3 my-3 ml-3 hidden h-[calc(100dvh-1.5rem)] flex-shrink-0 flex-col overflow-hidden rounded-[28px] lg:flex"
-      >
-        {sidebarContent}
-      </motion.aside>
+      <TopNavigation
+        items={NAV_ITEMS}
+        accountItems={accountItems}
+        profileName={profileName}
+        avatarSrc={avatarSrc}
+        onAvatarError={() => setAvatarSrc('')}
+        onSearch={() => setSearchOpen(true)}
+        onLogout={logout}
+      />
 
       <nav className="aurora-bottom-nav glass-bar fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 right-2 z-[70] mx-auto grid max-w-xl grid-cols-5 items-stretch rounded-full p-1 lg:hidden">
         {mobilePrimaryItems.map(({ to, icon: Icon, label }) => (
@@ -504,12 +310,7 @@ export default function Sidebar() {
 
             <nav className="flex-1 space-y-1 overflow-y-auto px-3">
               {mobileMoreItems.map((item) => (
-                <NavItem
-                  key={item.to}
-                  {...item}
-                  collapsed={false}
-                  onClick={() => setMobileOpen(false)}
-                />
+                <NavItem key={item.to} {...item} onClick={() => setMobileOpen(false)} />
               ))}
             </nav>
 

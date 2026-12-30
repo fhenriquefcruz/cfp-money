@@ -1,17 +1,17 @@
 import React from 'react'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test } from 'vitest'
-import PrioritiesSection from './PrioritiesSection'
+import NextStep from './NextStep'
 
 const show = (signals) =>
   render(
     <MemoryRouter>
-      <PrioritiesSection transactions={[{ id: 'compra' }]} goals={[{ id: 'carro' }]} {...signals} />
+      <NextStep transactions={[{ id: 'compra' }]} goals={[{ id: 'carro' }]} {...signals} />
     </MemoryRouter>,
   )
 
-test('resume a primeira prioridade e leva cada uma ao lugar certo', () => {
+test('mostra só o primeiro passo e revela os outros com um toque', () => {
   show({
     paymentSummary: { overdueCount: 1, overdueAmount: 100 },
     budgetAlerts: [
@@ -24,7 +24,12 @@ test('resume a primeira prioridade e leva cada uma ao lugar certo', () => {
     ],
   })
 
-  expect(screen.getByRole('button')).toHaveTextContent('Regularize pagamentos atrasados e mais 1')
+  expect(screen.getByRole('region', { name: 'Próximo passo' })).toHaveTextContent(
+    'Regularize pagamentos atrasados.',
+  )
+  expect(screen.queryByRole('link', { name: 'Revisar orçamento' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ver mais 1' }))
   expect(screen.getByRole('link', { name: 'Revisar orçamento' })).toHaveAttribute(
     'href',
     '/budgets',
@@ -61,5 +66,5 @@ test('o maior alerta de limite sempre entra, porque o Início só repete os outr
     ],
     goals: [],
   })
-  expect(screen.getByText('Mercado chegou ao limite')).toBeInTheDocument()
+  expect(screen.getByText(/Mercado chegou ao limite/)).toBeInTheDocument()
 })

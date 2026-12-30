@@ -2,11 +2,11 @@ import React from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from './ui'
 
-export function TransactionViewSwitcher({ invoiceView, onChange }) {
+function TransactionViewSwitcher({ invoiceView, onChange }) {
   return (
     <div
       aria-label="Visualização de transações"
-      className="flex gap-2 rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-1"
+      className="flex w-full gap-1 rounded-full bg-[--bg-hover] p-1 sm:w-72"
     >
       {[
         ['transactions', 'Lançamentos'],
@@ -17,7 +17,7 @@ export function TransactionViewSwitcher({ invoiceView, onChange }) {
           type="button"
           onClick={() => onChange(view)}
           aria-pressed={invoiceView === (view === 'cards')}
-          className="min-h-10 flex-1 rounded-xl px-3 text-sm font-bold text-[--text-secondary] transition-colors hover:bg-[--bg-hover] aria-pressed:bg-[--segment-active] aria-pressed:text-[--text-primary] aria-pressed:shadow-sm"
+          className="min-h-11 flex-1 rounded-full px-3 text-sm font-bold text-[--text-secondary] transition-colors hover:bg-[--bg-hover] aria-pressed:bg-[--segment-active] aria-pressed:text-[--text-primary] aria-pressed:shadow-sm"
         >
           {label}
         </button>
@@ -26,7 +26,7 @@ export function TransactionViewSwitcher({ invoiceView, onChange }) {
   )
 }
 
-export function TransactionPageHeader({ invoiceView, onNew, children }) {
+export function TransactionPageHeader({ invoiceView, onNew, onChange, children }) {
   return (
     <header className="operational-page__header flex flex-wrap items-center justify-between gap-3">
       <div className="min-w-0 flex-1">
@@ -37,6 +37,7 @@ export function TransactionPageHeader({ invoiceView, onNew, children }) {
             : 'Compras no cartão entram no mês em que você paga.'}
         </p>
       </div>
+      <TransactionViewSwitcher invoiceView={invoiceView} onChange={onChange} />
       <div className="hidden flex-wrap items-center gap-1 sm:flex">
         {children}
         <Button

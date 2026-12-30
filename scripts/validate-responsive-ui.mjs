@@ -11,9 +11,10 @@ const files = {
   categories: await read('src/components/Categories.jsx'),
   profile: await read('src/components/Profile.jsx'),
   admin: await read('src/components/Admin.jsx'),
-  sidebar: await read('src/components/Sidebar.jsx'),
+  navigation: await read('src/components/Navigation.jsx'),
   ui: await read('src/components/ui.jsx'),
   dashboard: await read('src/components/Dashboard.jsx'),
+  dashboardHero: await read('src/components/DashboardHero.jsx'),
   transactionForm: await read('src/components/TransactionForm.jsx'),
   main: await read('src/main.jsx'),
   mobileCss: await read('src/styles/mobile-phase-20-4-fixes.css'),
@@ -73,13 +74,17 @@ requireToken('css', files.css, '.transaction-row-panel')
 requireToken('cards', files.cards, 'credit-cards-period')
 requireToken('cards', files.cards, 'credit-cards-summary-grid')
 requireToken('categories', files.categories, 'min-[360px]:grid-cols-2')
-requireToken('sidebar', files.sidebar, 'z-[70]')
-requireToken('sidebar', files.sidebar, 'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]')
+requireToken('navigation', files.navigation, 'z-[70]')
+requireToken(
+  'navigation',
+  files.navigation,
+  'bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]',
+)
 requireToken('ui', files.ui, 'createPortal')
 requireToken('ui', files.ui, 'document.body')
-requireLayerAbove('modal global', files.ui, 'navegação inferior', files.sidebar)
+requireLayerAbove('modal global', files.ui, 'navegação inferior', files.navigation)
 requireToken('ui', files.ui, 'min-h-0 flex-1 overflow-y-auto overscroll-contain')
-requireToken('dashboard', files.dashboard, 'dashboard-month-nav')
+requireToken('dashboardHero', files.dashboardHero, 'dashboard-month-nav')
 requireToken('dashboard', files.dashboard, 'dashboard-sections')
 requireToken('transactionForm', files.transactionForm, 'min-[430px]:grid-cols-2')
 requireToken('main', files.main, "import './styles/mobile-phase-20-4-fixes.css'")
