@@ -13,9 +13,11 @@ const compact = (value) =>
     ? '0'
     : new Intl.NumberFormat('pt-BR', {
         notation: 'compact',
-        compactDisplay: 'long',
-        maximumFractionDigits: 1,
+        maximumFractionDigits: Math.abs(value) < 1000 ? 0 : 1,
       }).format(value)
+
+// Quando não cabe um valor por coluna, só o mês escolhido mostra o dele.
+const RESULT_VISIBILITY = { 6: 'max-[359px]:hidden', 12: 'max-xl:hidden', 24: 'hidden' }
 
 const describe = ({ fullMonth, income, expenses, balance }) =>
   `${fullMonth}: recebeu ${formatCurrency(income)}, gastou ${formatCurrency(expenses)}, ${
@@ -25,13 +27,34 @@ const describe = ({ fullMonth, income, expenses, balance }) =>
 // Cada mês é uma coluna: vermelho é o que saiu, azul é o que sobrou e o traço verde é o que entrou.
 export default function MonthEvolution({ getMonths, monthCount }) {
   const [range, setRange] = useState(6)
-  const [chosenKey, setChosenKey] = useState('')
-  const { months, top, average, bestKey, worstKey } = buildEvolution(getMonths(range))
-  const selected = months.find(({ monthKey }) => monthKey === chosenKey) || months.at(-1)
+  const [choice, setChoice] = useState({})
+  const plotsRef = useRef(null)
+  // Um mês a mais, fora do gráfico, para comparar o primeiro da faixa.
+  const { months: all } = buildEvolution(getMonths(range + 1))
+  const { months, top, average, bestKey, worstKey } = buildEvolution(all.slice(-range))
+  // A escolha vale enquanto o Início está no mesmo mês; ao mudar o mês do topo, o gráfico o segue.
+  const end = months.at(-1).monthKey
+  const selected =
+    (choice.end === end && months.find(({ monthKey }) => monthKey === choice.key)) || months.at(-1)
+  const setChosenKey = (key) => setChoice({ key, end })
   const position = months.indexOf(selected)
-  const previous = months[position - 1]
+  const previous = all[position + all.length - months.length - 1]
   const change = previous?.active && selected.active ? selected.expenses - previous.expenses : null
   const rows = range === 24 ? [months.slice(0, 12), months.slice(12)] : [months]
+
+  const move = (event) => {
+    if (!event.target.closest('[data-month]')) return
+    const target = {
+      ArrowLeft: position - 1,
+      ArrowRight: position + 1,
+      Home: 0,
+      End: months.length - 1,
+    }[event.key]
+    if (target === undefined || !months[target]) return
+    event.preventDefault()
+    setChosenKey(months[target].monthKey)
+    plotsRef.current.querySelectorAll('[data-month]')[target].focus()
+  }
 
   return (
     <SummarySection
@@ -65,11 +88,11 @@ export default function MonthEvolution({ getMonths, monthCount }) {
         </div>
       }
     >
-      <div className="flex min-h-[260px] flex-1 flex-col gap-4">
+      <div ref={plotsRef} onKeyDown={move} className="flex min-h-[260px] flex-1 flex-col gap-4">
         {rows.map((row, index) => (
           <Plot
             key={`${range}-${index}`}
-            {...{ top, average, bestKey, worstKey, selected }}
+            {...{ range, top, average, bestKey, worstKey, selected }}
             months={row}
             onSelect={setChosenKey}
           />
@@ -78,12 +101,12 @@ export default function MonthEvolution({ getMonths, monthCount }) {
 
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[--text-secondary]">
         {[
-          ['Recebido', 'h-[3px] bg-[--success-icon]'],
-          ['Gasto', 'h-3 bg-[--danger-icon]'],
-          ['Sobra', 'h-3 bg-[--brand-400]'],
+          ['Recebido', 'w-3 h-[3px] bg-[--success-icon]'],
+          ['Gasto', 'w-3 h-3 bg-[--danger-icon]'],
+          ['Sobra', 'w-3 h-3 bg-[--brand-500]'],
         ].map(([label, look]) => (
           <li key={label} className="flex items-center gap-1.5">
-            <i aria-hidden="true" className={clsx('w-3 rounded-[2px]', look)} />
+            <i aria-hidden="true" className={clsx('rounded-[2px]', look)} />
             {label}
           </li>
         ))}
@@ -91,7 +114,7 @@ export default function MonthEvolution({ getMonths, monthCount }) {
           <li className="flex items-center gap-1.5">
             <i
               aria-hidden="true"
-              className="w-3 border-t-2 border-dashed border-[--text-tertiary]"
+              className="w-5 border-t-2 border-dashed border-[--text-primary]"
             />
             Gasto médio
           </li>
@@ -114,9 +137,11 @@ export default function MonthEvolution({ getMonths, monthCount }) {
               key={label}
               type="button"
               aria-label={label}
-              disabled={!months[position + step]}
-              onClick={() => setChosenKey(months[position + step].monthKey)}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-[--text-secondary] hover:bg-[--bg-hover] disabled:opacity-30"
+              aria-disabled={!months[position + step]}
+              onClick={() =>
+                months[position + step] && setChosenKey(months[position + step].monthKey)
+              }
+              className="flex h-11 w-11 items-center justify-center rounded-full text-[--text-secondary] hover:bg-[--bg-hover] aria-disabled:opacity-30"
             >
               <Icon size={18} aria-hidden="true" />
             </button>
@@ -165,23 +190,13 @@ export default function MonthEvolution({ getMonths, monthCount }) {
   )
 }
 
-function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
+function Plot({ months, range, top, average, bestKey, worstKey, selected, onSelect }) {
   const plotRef = useRef(null)
+  const [firstYear, lastYear] = [months[0], months.at(-1)].map(({ monthKey }) =>
+    monthKey.slice(0, 4),
+  )
+  const years = firstYear === lastYear ? firstYear : `${firstYear.slice(2)}/${lastYear.slice(2)}`
   const share = (value) => `${(Math.max(0, value) / top) * 100}%`
-
-  const move = (event) => {
-    const position = months.indexOf(selected)
-    const target = {
-      ArrowLeft: position - 1,
-      ArrowRight: position + 1,
-      Home: 0,
-      End: months.length - 1,
-    }[event.key]
-    if (target === undefined || !months[target]) return
-    event.preventDefault()
-    onSelect(months[target].monthKey)
-    plotRef.current.querySelectorAll('button')[target].focus()
-  }
 
   // Arrastar o dedo pelas colunas troca o mês, sem impedir a rolagem da tela.
   const drag = (event) => {
@@ -191,11 +206,16 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
   }
 
   return (
-    <div className="flex min-h-[150px] flex-1 gap-2">
+    <div className="flex min-h-[170px] flex-1 gap-2">
       <div
         aria-hidden="true"
-        className="relative mb-6 mt-5 w-10 shrink-0 text-right text-[11px] tabular-nums text-[--text-tertiary]"
+        className="relative mb-6 mt-10 w-10 shrink-0 text-right text-[11px] tabular-nums text-[--text-tertiary]"
       >
+        {range === 24 && (
+          <span className="absolute -top-10 right-0 font-bold text-[--text-secondary]">
+            {years}
+          </span>
+        )}
         {[1, 0.5, 0].map((mark) => (
           <span
             key={mark}
@@ -207,7 +227,7 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
         ))}
       </div>
       <div className="relative min-w-0 flex-1">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-6 top-5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-6 top-10">
           {[1, 0.5, 0].map((mark) => (
             <span
               key={mark}
@@ -220,7 +240,6 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
           ref={plotRef}
           role="group"
           aria-label="Meses"
-          onKeyDown={move}
           onPointerMove={drag}
           className="relative flex h-full touch-pan-y"
         >
@@ -230,6 +249,7 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
             const left = Math.max(0, item.income - spent)
             const note =
               item.monthKey === bestKey ? 'Melhor' : item.monthKey === worstKey ? 'Pior' : ''
+            const faded = !isSelected && 'opacity-80'
             return (
               <button
                 key={item.monthKey}
@@ -244,26 +264,61 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
                   isSelected ? 'bg-[--brand-50]' : 'hover:bg-[--bg-subtle]',
                 )}
               >
-                <span className="h-5 text-[10px] font-bold leading-5 text-[--text-secondary]">
-                  {note}
-                </span>
-                <span className="evolution-column relative w-[56%] min-w-2 max-w-10 flex-1">
-                  <span
-                    className="absolute inset-x-0 bottom-0 rounded-b-[3px] bg-[--danger-icon]"
-                    style={{ height: share(spent) }}
-                  />
-                  {left > 0 && (
+                <span className="relative mt-10 w-[56%] min-w-2 max-w-7 flex-1">
+                  {item.active && (
                     <span
-                      className="absolute inset-x-0 border-t-2 border-transparent bg-[--brand-400] bg-clip-padding"
-                      style={{ bottom: `calc(${share(spent)} + 2px)`, height: share(left) }}
-                    />
+                      className="absolute left-1/2 flex -translate-x-1/2 flex-col items-center pb-1.5 text-[11px] font-extrabold tabular-nums leading-4"
+                      style={{ bottom: share(Math.max(spent, item.income)) }}
+                    >
+                      {note && (
+                        <span
+                          className={clsx(
+                            'rounded-full px-1.5 font-bold',
+                            range !== 6 && !isSelected && 'max-lg:hidden',
+                            note === 'Melhor'
+                              ? 'bg-[--success-bg] text-[--success-text]'
+                              : 'bg-[--danger-bg] text-[--danger-text]',
+                          )}
+                        >
+                          {note}
+                        </span>
+                      )}
+                      <span
+                        className={clsx(
+                          'whitespace-nowrap',
+                          item.balance < 0 ? 'text-[--danger-text]' : 'text-[--text-brand]',
+                          !isSelected && RESULT_VISIBILITY[range],
+                        )}
+                      >
+                        {item.balance > 0 && '+'}
+                        {compact(item.balance)}
+                      </span>
+                    </span>
                   )}
-                  {item.income > 0 && (
+                  <span className="evolution-column absolute inset-0">
                     <span
-                      className="absolute -inset-x-[3px] h-[3px] rounded-full bg-[--success-icon] ring-1 ring-[--bg-surface]"
-                      style={{ bottom: share(item.income) }}
+                      className={clsx(
+                        'absolute inset-x-0 bottom-0 rounded-b-[3px] bg-[--danger-icon]',
+                        faded,
+                      )}
+                      style={{ height: share(spent) }}
                     />
-                  )}
+                    {left > 0 && (
+                      <span
+                        className={clsx('absolute inset-x-0 rounded-t-md bg-[--brand-500]', faded)}
+                        style={{
+                          bottom: `calc(${share(spent)} + 2px)`,
+                          height: `calc(${share(left)} - 2px)`,
+                        }}
+                      />
+                    )}
+                    {item.income > 0 && (
+                      <span
+                        className="absolute -inset-x-[3px] h-[3px] rounded-full bg-[--success-icon] ring-1 ring-[--bg-surface]"
+                        style={{ bottom: share(item.income) }}
+                      />
+                    )}
+                  </span>
                 </span>
                 <span
                   className={clsx(
@@ -273,18 +328,30 @@ function Plot({ months, top, average, bestKey, worstKey, selected, onSelect }) {
                       : 'font-semibold text-[--text-tertiary]',
                   )}
                 >
-                  {item.month}
+                  {months.length > 6 ? (
+                    <>
+                      <span className="min-[360px]:hidden">{item.month[0]}</span>
+                      <span className="max-[359px]:hidden">{item.month}</span>
+                    </>
+                  ) : (
+                    item.month
+                  )}
                 </span>
               </button>
             )
           })}
         </div>
         {average > 0 && (
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-6 top-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-6 top-10"
+          >
             <span
-              className="absolute inset-x-0 border-t-2 border-dashed border-[--text-tertiary]"
+              className="absolute inset-x-0 h-1 translate-y-1/2 bg-[--bg-surface] py-px"
               style={{ bottom: share(average) }}
-            />
+            >
+              <span className="block border-t-2 border-dashed border-[--text-primary]" />
+            </span>
           </div>
         )}
       </div>

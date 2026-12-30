@@ -14,15 +14,9 @@ import {
   Legend,
   Cell,
 } from 'recharts'
-import {
-  Download,
-  TrendingUp,
-  TrendingDown,
-  PiggyBank,
-  ArrowLeftRight,
-  AlertTriangle,
-} from 'lucide-react'
+import { Download, TrendingUp, TrendingDown, ArrowLeftRight, AlertTriangle } from 'lucide-react'
 import { useCategories, useTransactions } from '../contexts/AppContext'
+import { SavingsIcon } from './icons'
 import { Card, Button } from './ui'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
 import MoneyValue from './MoneyValue'
@@ -298,7 +292,7 @@ export default function Reports() {
               label="Poupado no período"
               value={formatCurrency(periodTotals.savings)}
               color="var(--brand-500)"
-              icon={<PiggyBank size={16} />}
+              icon={<SavingsIcon size={16} />}
               tooltip="Aportes menos retiradas de Poupança no período."
             />
           </div>
@@ -574,13 +568,13 @@ export default function Reports() {
 
               <Card>
                 <div className="flex items-center gap-2 mb-4">
-                  <PiggyBank size={16} className="text-[--brand-500]" />
+                  <SavingsIcon size={16} className="text-[--brand-500]" />
                   <h3 className="text-sm font-bold text-[--text-primary]">Evolução da Poupança</h3>
                   <InfoTooltip text="Poupança líquida por mês: aportes menos retiradas." />
                 </div>
                 {periodTotals.savingsDeposits === 0 && periodTotals.savingsWithdrawals === 0 ? (
                   <div className="text-center py-8">
-                    <PiggyBank
+                    <SavingsIcon
                       size={30}
                       className="mx-auto mb-2 text-[--text-tertiary]"
                       aria-hidden="true"

@@ -55,7 +55,8 @@ export default function PaymentControlCard({ summary, month, onPay, loading = fa
   // Funciona como legenda da folhinha: a mesma marca dos dias, com o valor de cada estado.
   const amounts = [
     ['paid', 'Pago', paidAmount],
-    ['pending', 'A pagar', toPayAmount],
+    // O atraso tem linha própria; somar aqui contaria duas vezes.
+    ['pending', 'A pagar', Math.round((toPayAmount - overdueAmount) * 100) / 100],
     ['overdue', 'Em atraso', overdueAmount],
     ['unknown', 'Falta confirmar', unknownAmount],
   ].filter(([, , value]) => value > 0)
@@ -74,7 +75,7 @@ export default function PaymentControlCard({ summary, month, onPay, loading = fa
       <PaymentCalendar bills={summary.bills || []} month={month} onPay={onPay} />
 
       {amounts.length > 1 && (
-        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[--border-subtle] pt-3">
+        <dl className="mt-3 grid grid-cols-2 gap-x-2 gap-y-2 border-t min-[360px]:gap-x-4 border-[--border-subtle] pt-3">
           {amounts.map(([state, label, value]) => (
             <div key={label} className="flex min-w-0 items-center gap-2">
               <span
@@ -85,7 +86,7 @@ export default function PaymentControlCard({ summary, month, onPay, loading = fa
               </span>
               <div className="min-w-0">
                 <dt className="text-xs text-[--text-tertiary]">{label}</dt>
-                <dd className="text-sm font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
+                <dd className="text-[clamp(0.75rem,3.6vw,0.875rem)] font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
                   {formatCurrency(value)}
                 </dd>
               </div>

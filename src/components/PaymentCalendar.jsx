@@ -19,7 +19,10 @@ export const DAY_STATES = {
     label: 'a pagar',
     look: 'border border-[--warning-icon] bg-[--warning-bg] text-[--warning-text]',
   },
-  paid: { label: 'paga', look: 'bg-[--success-bg] text-[--success-text]' },
+  paid: {
+    label: 'paga',
+    look: 'bg-[color-mix(in_srgb,var(--success-icon)_20%,var(--bg-surface))] text-[--success-text]',
+  },
 }
 
 // A marca muda de forma, não só de cor: visto, exclamação, interrogação ou ponto.
@@ -33,6 +36,12 @@ export function DayMark({ state }) {
     </span>
   )
 }
+
+const compactAmount = (value) =>
+  new Intl.NumberFormat('pt-BR', {
+    notation: 'compact',
+    maximumFractionDigits: value < 1000 ? 0 : 1,
+  }).format(value)
 
 const count = (total) => `${total} ${total === 1 ? 'conta' : 'contas'}`
 
@@ -78,7 +87,7 @@ export default function PaymentCalendar({ bills, month, onPay }) {
           const { day, items, state, isToday } = entry
           const cell = clsx(
             'flex h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] text-[13px] tabular-nums leading-none',
-            isToday && 'ring-2 ring-[--brand-500] ring-offset-1 ring-offset-[--bg-surface]',
+            isToday && 'ring-2 ring-inset ring-[--brand-500]',
           )
           const style = day === 1 ? { gridColumnStart: calendar.blanksBefore + 1 } : undefined
           if (!items.length)
@@ -109,17 +118,19 @@ export default function PaymentCalendar({ bills, month, onPay }) {
               <span className="flex h-3 items-center gap-0.5">
                 <DayMark state={state} />
                 {items.length > 1 && (
-                  <span className="text-[10px] font-extrabold">{items.length}</span>
+                  <span className="text-[10px] font-extrabold xl:hidden">{items.length}</span>
                 )}
+                <span className="hidden text-[11px] xl:inline">{compactAmount(entry.amount)}</span>
               </span>
             </button>
           )
         })}
       </div>
 
-      {list && <DayBills {...list} month={month} onPay={onPay} />}
+      {list && <DayBills key={selected.date} {...list} month={month} onPay={onPay} />}
       {calendar.undated.length > 0 && (
         <DayBills
+          key={month}
           title="Sem dia definido"
           items={calendar.undated}
           amount={calendar.undated.reduce((total, bill) => total + bill.amount, 0)}
@@ -132,25 +143,57 @@ export default function PaymentCalendar({ bills, month, onPay }) {
 }
 
 function DayBills({ title, items, amount, month, onPay }) {
-  const hidden = items.length - VISIBLE_BILLS
+  const [showAll, setShowAll] = useState(false)
+  const sectionRef = useRef(null)
+  const paidRef = useRef(false)
+  // A conta paga continua no lugar dela: se a lista andasse, um segundo toque pagaria a seguinte.
+  const orderRef = useRef(new Map())
+  items.forEach(({ id }) => {
+    if (!orderRef.current.has(id)) orderRef.current.set(id, orderRef.current.size)
+  })
+  const ordered = [...items].sort((a, b) => orderRef.current.get(a.id) - orderRef.current.get(b.id))
+  const hidden = showAll ? 0 : items.length - VISIBLE_BILLS
+
+  // O botão some quando a conta é paga; o foco fica na lista do dia.
+  useEffect(() => {
+    if (paidRef.current && !sectionRef.current.contains(document.activeElement)) {
+      sectionRef.current.focus({ preventScroll: true })
+    }
+    paidRef.current = false
+  }, [items])
+
+  const pay = (transaction) => {
+    paidRef.current = true
+    return onPay(transaction)
+  }
+
   return (
-    <section aria-label={title} className="mt-3 border-t border-[--border-subtle] pt-2">
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-label={title}
+      className="mt-3 border-t border-[--border-subtle] pt-2 outline-none"
+    >
       <h3 className="flex items-baseline justify-between gap-3 text-xs font-bold text-[--text-secondary]">
         {title}
         <span className="tabular-nums">{formatCurrency(amount)}</span>
       </h3>
       <ul>
-        {items.slice(0, VISIBLE_BILLS).map((bill) => (
-          <Bill key={bill.id} bill={bill} month={month} onPay={onPay} />
+        {ordered.slice(0, showAll ? undefined : VISIBLE_BILLS).map((bill) => (
+          <Bill key={bill.id} bill={bill} month={month} onPay={pay} />
         ))}
       </ul>
       {hidden > 0 && (
-        <Link
-          to={`/transactions?month=${month}`}
+        <button
+          type="button"
+          onClick={() => {
+            setShowAll(true)
+            sectionRef.current.focus({ preventScroll: true })
+          }}
           className="inline-flex min-h-11 items-center text-xs font-bold text-[--text-brand] hover:underline"
         >
           Ver mais {count(hidden)}
-        </Link>
+        </button>
       )}
     </section>
   )
@@ -162,6 +205,7 @@ function Bill({ bill, month, onPay }) {
   const canPay = bill.transaction && canToggleTransactionPayment(bill.transaction)
 
   const pay = async () => {
+    if (saving) return
     setSaving(true)
     try {
       await onPay(bill.transaction)
@@ -194,18 +238,22 @@ function Bill({ bill, month, onPay }) {
           <button
             type="button"
             onClick={pay}
-            disabled={saving}
+            aria-disabled={saving}
             aria-label={`Marcar ${bill.name} como paga`}
-            className="min-h-11 shrink-0 rounded-xl px-2 text-xs font-bold text-[--text-brand] hover:bg-[--brand-50] active:scale-95 disabled:opacity-60"
+            className="min-h-11 shrink-0 rounded-xl px-2 text-xs font-bold text-[--text-brand] hover:bg-[--brand-50] active:scale-95 aria-disabled:opacity-60"
           >
             {saving ? 'Salvando' : 'Paguei'}
           </button>
         ) : (
           <Link
-            to={`/transactions?view=cards&card=${bill.cardId}&month=${month}`}
+            to={
+              bill.cardId
+                ? `/transactions?view=cards&card=${bill.cardId}&month=${month}`
+                : `/transactions?month=${month}`
+            }
             className="inline-flex min-h-11 shrink-0 items-center px-2 text-xs font-bold text-[--text-brand] hover:underline"
           >
-            Ver fatura
+            {bill.cardId ? 'Ver fatura' : 'Ver lançamento'}
           </Link>
         ))}
     </li>

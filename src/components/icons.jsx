@@ -1,7 +1,9 @@
 import React from 'react'
 
 // Família própria do Meu Real: grade de 24, corpo translúcido deslocado, contorno e um detalhe
-// cheio. O canto superior direito cortado é a assinatura. Setas, fechar e visto seguem no lucide.
+// cheio na segunda cor: a da categoria, quando houver, ou o azul do app. O canto superior direito
+// cortado é a assinatura. Setas, fechar e visto seguem no lucide.
+const ACCENT = 'var(--category-visual-accent, var(--brand-500))'
 const sheet = (x, y, width, height) =>
   `M${x + 3} ${y}h${width - 5.5}l2.5 2.5v${height - 5.5}a3 3 0 0 1-3 3h-${width - 6}a3 3 0 0 1-3-3v-${height - 6}a3 3 0 0 1 3-3z`
 const dot = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0-${2 * r} 0z`
@@ -20,15 +22,9 @@ const icon = (body, line, detail = '') => {
       className={className}
       {...props}
     >
-      <path
-        d={body}
-        fill="currentColor"
-        stroke="none"
-        opacity=".24"
-        transform="translate(1.5 1.5)"
-      />
+      <path d={body} fill={ACCENT} stroke="none" opacity=".3" transform="translate(1.5 1.5)" />
       <path d={line} />
-      {detail && <path d={detail} fill="currentColor" stroke="none" />}
+      {detail && <path d={detail} fill={ACCENT} stroke="none" />}
     </svg>
   )
   return Icon
@@ -42,14 +38,15 @@ const SHIELD = 'M12 3.5 19 6v6c0 4.2-2.9 7-7 8.5C7.9 19 5 16.2 5 12V6z'
 const TAG = 'M4 6.5A2.5 2.5 0 0 1 6.5 4H12l8 8-7.5 8L4 12z'
 const BAG = 'M5.5 8h13l1 9.2A2.5 2.5 0 0 1 17 20H7a2.5 2.5 0 0 1-2.5-2.8z'
 const RECEIPT = 'M6 3.5h9.5L18 6v14.5l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z'
+const COIN_BOX = 'M6 10h12a2 2 0 0 1 2 2v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-5a2 2 0 0 1 2-2z'
 const CAR = 'M4 13l2-5a2 2 0 0 1 1.9-1.3h7.6L18 8.5l2 4.5v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z'
 const CASE_HANDLE = 'M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2'
 
 export const HomeIcon = icon(HOME, HOME, 'M10 20v-4.5a2 2 0 0 1 4 0V20z')
 export const TransactionsIcon = icon(
-  sheet(4, 4, 15, 15),
-  'M4 8.2h12.5M13 4.7l3.5 3.5L13 11.7M20 15.8H7.5M11 12.3l-3.5 3.5 3.5 3.5',
-  dot(20, 8.2, 1.4) + dot(4, 15.8, 1.4),
+  dot(11, 11, 7),
+  'M4 8h10M20 16H10',
+  'M14 4.2l6 3.8-6 3.8zM10 12.2L4 16l6 3.8z',
 )
 export const BankIcon = icon(
   'M5 9.5h14V19H5z',
@@ -66,11 +63,7 @@ export const GoalIcon = icon(
   `M17.2 9A7.5 7.5 0 1 1 14 6.2M11 13l6-6M17 7V4l3-.5M17 7h3l.5-3`,
   dot(11, 13, 2.3),
 )
-export const SavingsIcon = icon(
-  'M5 12.5h14V17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z',
-  'M8 3.8h8M7.5 7h9A2.5 2.5 0 0 1 19 9.5V17a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9.5A2.5 2.5 0 0 1 7.5 7z',
-  dot(12, 13.5, 2.6),
-)
+export const SavingsIcon = icon(COIN_BOX, `${COIN_BOX}M9.5 13.5h5`, dot(12, 5, 2.6))
 export const InvestmentIcon = icon(
   'M5 15h3.5v5H5zM10.5 13H14v7h-3.5zM16 10h3.5v10H16z',
   'M4.5 13 9 8.5l3.5 3L19 5M15 4.5h4.5V9M4 20h16',

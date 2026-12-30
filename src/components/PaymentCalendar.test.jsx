@@ -55,6 +55,21 @@ test('marcar como paga não faz a folhinha pular para outro dia', async () => {
   expect(screen.queryByRole('button', { name: 'Marcar Luz como paga' })).not.toBeInTheDocument()
 })
 
+test('a conta paga fica no lugar, com o foco na lista, e um segundo toque não paga a seguinte', async () => {
+  const { onPay, update } = show([bill('Luz', '10', 'overdue'), bill('Gás', '10', 'overdue')])
+  const button = screen.getByRole('button', { name: 'Marcar Luz como paga' })
+  button.focus()
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'false'))
+  expect(onPay).toHaveBeenCalledTimes(1)
+
+  update([bill('Luz', '10', 'paid'), bill('Gás', '10', 'overdue')])
+  const list = screen.getByRole('region', { name: 'Dia 10' })
+  expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Luz')
+  expect(list).toHaveFocus()
+})
+
 test('fatura leva para a tela dela e conta sem dia aparece à parte', () => {
   show([
     bill('Fatura Nubank', '', 'pending', { transaction: undefined, cardId: 'nu' }),
@@ -65,7 +80,10 @@ test('fatura leva para a tela dela e conta sem dia aparece à parte', () => {
     'href',
     '/transactions?view=cards&card=nu&month=2026-02',
   )
-  expect(screen.getByRole('link', { name: 'Ver mais 2 contas' })).toBeVisible()
+  fireEvent.click(screen.getByRole('button', { name: 'Ver mais 2 contas' }))
+  expect(
+    within(screen.getByRole('region', { name: 'Dia 10' })).getAllByRole('listitem'),
+  ).toHaveLength(5)
 })
 
 test('sem contas, mostra só os dias', () => {

@@ -39,12 +39,31 @@ test('as setas do teclado e os botões andam pelos meses', () => {
   expect(screen.getByRole('button', { name: /^novembro/ })).toHaveFocus()
   press(/^novembro/, 'Home')
   expect(screen.getByRole('button', { name: /^julho/ })).toHaveAttribute('aria-pressed', 'true')
-  expect(screen.getByRole('button', { name: 'Ver o mês anterior no gráfico' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Ver o mês anterior no gráfico' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  )
   fireEvent.click(screen.getByRole('button', { name: 'Ver o mês seguinte no gráfico' }))
   expect(screen.getByRole('link', { name: 'Ver lançamentos' })).toHaveAttribute(
     'href',
     '/transactions?month=2026-08',
   )
+})
+
+test('o primeiro mês da faixa também se compara, e o gráfico segue o mês do topo', () => {
+  const before = { ...months[0], monthKey: '2026-06', fullMonth: 'junho de 2026', expenses: 400 }
+  const view = (data) => (
+    <MemoryRouter>
+      <MonthEvolution getMonths={(count) => data.slice(-count)} monthCount={7} />
+    </MemoryRouter>
+  )
+  const { rerender } = render(view([before, ...months]))
+  expect(screen.getAllByRole('button', { name: /recebeu/ })).toHaveLength(6)
+  fireEvent.click(screen.getByRole('button', { name: /^julho/ }))
+  expect(screen.getByText(/100,00 a mais em gastos/)).toBeInTheDocument()
+
+  rerender(view([before, ...months.slice(0, 5)]))
+  expect(screen.getByRole('button', { name: /^novembro/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('períodos maiores só abrem quando há meses para mostrar', () => {

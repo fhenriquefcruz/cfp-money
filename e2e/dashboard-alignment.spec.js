@@ -33,6 +33,7 @@ for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
     const splits = new Set()
 
     for (const row of rows) {
+      row.sort((first, second) => first.left - second.left)
       expect(Math.abs(row[0].left - left)).toBeLessThanOrEqual(1)
       expect(Math.abs(row.at(-1).right - right)).toBeLessThanOrEqual(1)
       for (const box of row) expect(Math.abs(box.bottom - row[0].bottom)).toBeLessThanOrEqual(1)

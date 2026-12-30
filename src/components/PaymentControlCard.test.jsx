@@ -85,7 +85,7 @@ describe('PaymentControlCard', () => {
     renderCard()
 
     expect(screen.getByText('Falta confirmar')).toBeInTheDocument()
-    expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('900,00')
+    expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('500,00')
   })
 
   it('não exibe alerta de revisão quando não existem itens desconhecidos', () => {

@@ -13,6 +13,7 @@ export default function BudgetAlertsSection({ alerts }) {
 
   return (
     <SummarySection
+      className="lg:order-2"
       id="limites"
       icon={AlertTriangle}
       title="Orçamento"

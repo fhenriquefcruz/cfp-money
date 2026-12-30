@@ -257,6 +257,33 @@ export default function Dashboard() {
           monthCount={availableMonthCount}
         />
 
+        <SummarySection
+          id="gastos"
+          icon={BudgetIcon}
+          title="Para onde foi o dinheiro"
+          summary={
+            topCategory
+              ? `${topCategory.categoryName}, ${Math.round(topCategory.sharePercent)}% dos gastos`
+              : 'Nenhuma despesa no mês'
+          }
+          notice={
+            categoryReviewCount > 0
+              ? `${categoryReviewCount} ${categoryReviewCount === 1 ? 'lançamento' : 'lançamentos'} com categoria para conferir`
+              : undefined
+          }
+          help="Parcelas contam no mês em que você paga."
+          className="dashboard-spending-composition lg:order-1"
+        >
+          <CategoryCompositionVisual
+            items={categoryBreakdown}
+            maxVisible={5}
+            getHref={(item) =>
+              `/transactions?category=${encodeURIComponent(item.categoryId)}&month=${budgetOverview.monthKey}`
+            }
+          />
+          {categoryReviewCount > 0 && <CategoryReviewNotice summary={categoryReviewSummary} />}
+        </SummarySection>
+
         <Card className="h-full min-w-0">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="text-sm font-bold text-[--text-primary]">Últimos lançamentos</h2>
@@ -293,38 +320,11 @@ export default function Dashboard() {
         </Card>
 
         <SummarySection
-          id="gastos"
-          icon={BudgetIcon}
-          title="Para onde foi o dinheiro"
-          summary={
-            topCategory
-              ? `${topCategory.categoryName}, ${Math.round(topCategory.sharePercent)}% dos gastos`
-              : 'Nenhuma despesa no mês'
-          }
-          notice={
-            categoryReviewCount > 0
-              ? `${categoryReviewCount} ${categoryReviewCount === 1 ? 'lançamento' : 'lançamentos'} com categoria para conferir`
-              : undefined
-          }
-          help="Parcelas contam no mês em que você paga."
-          className="dashboard-spending-composition"
-        >
-          <CategoryCompositionVisual
-            items={categoryBreakdown}
-            maxVisible={5}
-            getHref={(item) =>
-              `/transactions?category=${encodeURIComponent(item.categoryId)}&month=${budgetOverview.monthKey}`
-            }
-          />
-          {categoryReviewCount > 0 && <CategoryReviewNotice summary={categoryReviewSummary} />}
-        </SummarySection>
-
-        <SummarySection
           id="guardado"
           icon={SavingsIcon}
           title="Dinheiro guardado"
           summary={isLoading ? '—' : formatCurrency(savingsOverview.totalBalance)}
-          className="dashboard-savings-card"
+          className="dashboard-savings-card lg:order-2"
         >
           <dl className="mb-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             {[
@@ -377,6 +377,7 @@ export default function Dashboard() {
 
         <SummarySection
           id="metas"
+          className="lg:order-2"
           icon={GoalIcon}
           title="Metas"
           summary={
@@ -440,6 +441,7 @@ export default function Dashboard() {
         {healthReport.score !== null && Number.isFinite(Number(healthReport.score)) && (
           <SummarySection
             id="saude"
+            className="lg:order-2"
             icon={HealthIcon}
             title="Saúde financeira"
             summary={`${healthReport.score} de 100`}

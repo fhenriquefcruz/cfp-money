@@ -1,11 +1,12 @@
 import React from 'react'
 import { clsx } from 'clsx'
-import { Paperclip, PiggyBank, Wallet } from 'lucide-react'
+import { Paperclip, Wallet } from 'lucide-react'
 import { formatCurrency } from '../utils'
 import { dateGroupMeta } from '../domain/dateGroups'
 import { getTransactionDateContext, getTransactionLedgerDate } from '../domain/transactionDates'
 import { categoryAccentStyle } from '../domain/categoryComposition'
 import { getSavingsDestinationLabel } from '../domain/savings'
+import { SavingsIcon } from './icons'
 import CategoryIcon from './CategoryIcon'
 
 const shortDate = (iso) => {
@@ -30,7 +31,7 @@ export default function RecentTransaction({ tx, categories, className }) {
         style={cat && !tx.isSavings ? categoryAccentStyle(cat) : undefined}
       >
         {tx.isSavings ? (
-          <PiggyBank size={18} aria-hidden="true" />
+          <SavingsIcon size={22} aria-hidden="true" />
         ) : cat ? (
           <CategoryIcon category={cat} size={22} />
         ) : isIncome ? (

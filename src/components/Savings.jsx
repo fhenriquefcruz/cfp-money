@@ -7,10 +7,10 @@ import {
   LineChart,
   Trash2,
   Target,
-  PiggyBank,
 } from 'lucide-react'
 import { endOfMonth, format, startOfMonth } from 'date-fns'
 import { useGoals, useTransactions } from '../contexts/AppContext'
+import { SavingsIcon } from './icons'
 import SummarySection from './SummarySection'
 import { Button, Card, EmptyState, Modal } from './ui'
 import TransactionForm from './TransactionForm'
@@ -178,7 +178,7 @@ export default function Savings() {
         <h2 className="mb-3 text-sm font-bold text-[--text-primary]">Onde está o dinheiro</h2>
         {overview.destinations.length === 0 ? (
           <EmptyState
-            icon={<PiggyBank size={28} aria-hidden="true" />}
+            icon={<SavingsIcon size={28} aria-hidden="true" />}
             title="Nenhuma reserva registrada"
             description="Guarde seu primeiro valor e informe onde esse dinheiro ficará."
             action={
