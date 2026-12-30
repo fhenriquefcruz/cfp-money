@@ -1,9 +1,9 @@
 import React from 'react'
-import { CheckCircle2, Clock3, ReceiptText } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { formatCurrency } from '../utils'
+import { ReceiptIcon } from './icons'
+import PaymentCalendar, { DAY_STATES, DayMark } from './PaymentCalendar'
 import SummarySection from './SummarySection'
-import { ProgressBar } from './ui'
 
 function comparisonLabel(comparison = {}) {
   const percent = comparison.committedDeltaPercent
@@ -18,10 +18,15 @@ function comparisonLabel(comparison = {}) {
   return `${absolute}% ${percent > 0 ? 'acima' : 'abaixo'} do mês anterior`
 }
 
+const monthName = (month) => {
+  const name = new Date(`${month}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' })
+  return name[0].toUpperCase() + name.slice(1)
+}
+
 const toConfirm = (count) =>
   `${count} ${count === 1 ? 'conta para confirmar' : 'contas para confirmar'}`
 
-export default function PaymentControlCard({ summary, month, loading = false }) {
+export default function PaymentControlCard({ summary, month, onPay, loading = false }) {
   const committedAmount = summary.committedAmount ?? summary.totalAmount ?? 0
   const paidAmount = summary.paidAmount ?? 0
   const toPayAmount =
@@ -44,60 +49,59 @@ export default function PaymentControlCard({ summary, month, loading = false }) 
         : unknownCount > 0
           ? [unconfirmed, 'warning']
           : summary.totalCount > 0
-            ? ['Tudo pago']
+            ? [`${monthName(month)} fechado, tudo pago`]
             : ['Nenhuma conta neste mês']
 
+  // Funciona como legenda da folhinha: a mesma marca dos dias, com o valor de cada estado.
   const amounts = [
-    ['Total', committedAmount, 'text-[--text-primary]'],
-    ['Pago', paidAmount, 'text-[--success-text]', CheckCircle2],
-    ['A pagar', toPayAmount, 'text-[--warning-text]', Clock3],
-    ['Em atraso', overdueAmount, 'text-[--danger-text]'],
-    ['Falta confirmar', unknownAmount, 'text-[--warning-text]'],
-    // Zero em "A pagar" ao lado de contas sem confirmação parecia dizer que nada é devido.
-  ].filter(([label, value]) => value > 0 || label === 'Total' || label === 'Pago')
+    ['paid', 'Pago', paidAmount],
+    ['pending', 'A pagar', toPayAmount],
+    ['overdue', 'Em atraso', overdueAmount],
+    ['unknown', 'Falta confirmar', unknownAmount],
+  ].filter(([, , value]) => value > 0)
 
   return (
     <SummarySection
       id="contas"
-      icon={ReceiptText}
+      icon={ReceiptIcon}
       title="Contas do mês"
       summary={headline}
       tone={tone}
       notice={unknownCount > 0 && headline !== unconfirmed ? unconfirmed : undefined}
       className="payment-control-card"
+      collapsible={false}
     >
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-        {amounts.map(([label, value, color, Icon]) => (
-          <div key={label} className="min-w-0">
-            <dt className={`flex items-center gap-1 text-xs ${color}`}>
-              {Icon && <Icon size={11} aria-hidden="true" />} {label}
-            </dt>
-            <dd className={`text-sm font-black tabular-nums [overflow-wrap:anywhere] ${color}`}>
-              {formatCurrency(value)}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <PaymentCalendar bills={summary.bills || []} month={month} onPay={onPay} />
 
-      <div
-        className="mt-4"
-        role="progressbar"
-        aria-label="Progresso dos pagamentos do mês"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(summary.progress ?? 0)}
-      >
-        <ProgressBar value={paidAmount} max={committedAmount} animated />
-      </div>
-      <p className="mt-1.5 text-xs text-[--text-tertiary]">
+      {amounts.length > 1 && (
+        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[--border-subtle] pt-3">
+          {amounts.map(([state, label, value]) => (
+            <div key={label} className="flex min-w-0 items-center gap-2">
+              <span
+                aria-hidden="true"
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${DAY_STATES[state].look}`}
+              >
+                <DayMark state={state} />
+              </span>
+              <div className="min-w-0">
+                <dt className="text-xs text-[--text-tertiary]">{label}</dt>
+                <dd className="text-sm font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
+                  {formatCurrency(value)}
+                </dd>
+              </div>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-3 text-xs text-[--text-tertiary]">
         {summary.totalCount > 0
-          ? `${summary.paidCount} de ${summary.totalCount} contas pagas`
-          : 'Nenhuma conta cadastrada neste mês'}
-        {comparison && `. ${comparison}`}
+          ? `${summary.paidCount} de ${summary.totalCount} contas pagas, total de ${formatCurrency(committedAmount)}`
+          : 'As contas que você cadastrar aparecem no dia em que vencem.'}
+        {comparison && summary.totalCount > 0 && `. ${comparison}`}
       </p>
 
       {dueNext7DaysAmount > 0 && (
-        <p className="mt-3 text-xs text-[--text-secondary]">
+        <p className="mt-1 text-xs text-[--text-secondary]">
           Vence nos próximos 7 dias:{' '}
           <strong className="tabular-nums">{formatCurrency(dueNext7DaysAmount)}</strong>
         </p>
@@ -105,9 +109,9 @@ export default function PaymentControlCard({ summary, month, loading = false }) 
 
       <Link
         to={month ? `/transactions?month=${month}` : '/transactions'}
-        className="mt-2 inline-flex min-h-11 items-center text-xs font-bold text-[--text-brand] hover:underline"
+        className="mt-auto inline-flex min-h-11 items-center self-start pt-2 text-xs font-bold text-[--text-brand] hover:underline"
       >
-        Ver lançamentos e pagar
+        {summary.paidCount === summary.totalCount ? 'Ver lançamentos' : 'Ver lançamentos e pagar'}
       </Link>
     </SummarySection>
   )

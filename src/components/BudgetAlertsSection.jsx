@@ -30,7 +30,7 @@ export default function BudgetAlertsSection({ alerts }) {
               className="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0"
               style={cat ? categoryAccentStyle(cat) : undefined}
             >
-              <CategoryIcon category={cat} size={18} />
+              <CategoryIcon category={cat} size={22} />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex justify-between text-xs mb-1">

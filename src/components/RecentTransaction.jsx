@@ -1,4 +1,5 @@
 import React from 'react'
+import { clsx } from 'clsx'
 import { Paperclip, PiggyBank, Wallet } from 'lucide-react'
 import { formatCurrency } from '../utils'
 import { dateGroupMeta } from '../domain/dateGroups'
@@ -13,12 +14,17 @@ const shortDate = (iso) => {
   return `${day} ${month}`
 }
 
-export default function RecentTransaction({ tx, categories }) {
+export default function RecentTransaction({ tx, categories, className }) {
   const cat = categories.find((c) => c.id === tx.categoryId)
   const isIncome = tx.type === 'income' && !tx.isSavings
   const dateContext = getTransactionDateContext(tx)
   return (
-    <div className="flex items-center gap-3 py-3 border-b border-[--border-subtle] last:border-0">
+    <div
+      className={clsx(
+        'flex items-center gap-3 py-3 border-b border-[--border-subtle] last:border-0',
+        className,
+      )}
+    >
       <div
         className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg flex-shrink-0 ${cat && !tx.isSavings ? 'category-colored-avatar' : 'bg-[--brand-50]'}`}
         style={cat && !tx.isSavings ? categoryAccentStyle(cat) : undefined}
@@ -26,11 +32,11 @@ export default function RecentTransaction({ tx, categories }) {
         {tx.isSavings ? (
           <PiggyBank size={18} aria-hidden="true" />
         ) : cat ? (
-          <CategoryIcon category={cat} size={18} />
+          <CategoryIcon category={cat} size={22} />
         ) : isIncome ? (
           <Wallet size={18} aria-hidden="true" />
         ) : (
-          <CategoryIcon name="Sem categoria" size={18} />
+          <CategoryIcon name="Sem categoria" size={22} />
         )}
       </div>
       <div className="flex-1 min-w-0">

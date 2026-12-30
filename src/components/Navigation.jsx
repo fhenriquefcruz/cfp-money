@@ -1,23 +1,20 @@
 import React, { useEffect, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { TrendingUp, LogOut, Menu, X, Search } from 'lucide-react'
 import {
-  LayoutDashboard,
-  ArrowLeftRight,
-  Tags,
-  Target,
-  PieChart,
-  BarChart3,
-  User,
-  TrendingUp,
-  LogOut,
-  Menu,
-  X,
-  Shield,
-  PiggyBank,
-  Search,
-  Landmark,
-} from 'lucide-react'
+  BankIcon,
+  BudgetIcon,
+  GoalIcon,
+  HomeIcon,
+  InvestmentIcon,
+  ReportIcon,
+  SavingsIcon,
+  ShieldIcon,
+  TagIcon,
+  TransactionsIcon,
+  UserIcon,
+} from './icons'
 import { useAuth } from '../contexts/AuthContext'
 import { useAccounts } from '../contexts/AccountsContext'
 import { useCategories, useCreditCards, useGoals, useTransactions } from '../contexts/AppContext'
@@ -29,18 +26,18 @@ import { clsx } from 'clsx'
 const GlobalSearchPalette = React.lazy(() => import('./GlobalSearchPalette'))
 
 const NAV_ITEMS = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Início' },
-  { to: '/transactions', icon: ArrowLeftRight, label: 'Transações' },
-  { to: '/accounts', icon: Landmark, label: 'Contas' },
-  { to: '/budgets', icon: PieChart, label: 'Orçamentos' },
-  { to: '/goals', icon: Target, label: 'Metas' },
-  { to: '/savings', icon: PiggyBank, label: 'Reservas' },
-  { to: '/investments', icon: TrendingUp, label: 'Investimentos' },
-  { to: '/reports', icon: BarChart3, label: 'Relatórios' },
-  { to: '/categories', icon: Tags, label: 'Categorias' },
+  { to: '/dashboard', icon: HomeIcon, label: 'Início' },
+  { to: '/transactions', icon: TransactionsIcon, label: 'Transações' },
+  { to: '/accounts', icon: BankIcon, label: 'Contas' },
+  { to: '/budgets', icon: BudgetIcon, label: 'Orçamentos' },
+  { to: '/goals', icon: GoalIcon, label: 'Metas' },
+  { to: '/savings', icon: SavingsIcon, label: 'Reservas' },
+  { to: '/investments', icon: InvestmentIcon, label: 'Investimentos' },
+  { to: '/reports', icon: ReportIcon, label: 'Relatórios' },
+  { to: '/categories', icon: TagIcon, label: 'Categorias' },
 ]
-const PROFILE_ITEM = { to: '/profile', icon: User, label: 'Perfil' }
-const ADMIN_ITEM = { to: '/admin', icon: Shield, label: 'Admin' }
+const PROFILE_ITEM = { to: '/profile', icon: UserIcon, label: 'Perfil' }
+const ADMIN_ITEM = { to: '/admin', icon: ShieldIcon, label: 'Admin' }
 
 const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/savings', '/goals']
 
