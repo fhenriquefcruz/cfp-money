@@ -172,7 +172,6 @@ export default function Goals() {
   const [contributionDestination, setContributionDestination] = useState('')
   const [contributionInstitution, setContributionInstitution] = useState('')
   const [deleteCandidate, setDeleteCandidate] = useState(null)
-  // As mensagens de sucesso e de erro destas gravações já vêm dos dados.
   const goalSaving = useSaving(
     () => {
       setModalOpen(false)
@@ -246,6 +245,7 @@ export default function Goals() {
     goalSaving.run(
       () => (editing ? editGoal(editing.id, data) : createGoal(data)),
       'Não foi possível salvar a meta. Confira a conexão e tente de novo.',
+      `meta “${data.name}”`,
     )
   }
 
@@ -286,6 +286,7 @@ export default function Goals() {
           isRecurring: false,
         }),
       'Não foi possível registrar o aporte. Confira a conexão e tente de novo.',
+      `aporte em “${contributing.name}”`,
     )
   }
 

@@ -20,7 +20,7 @@ const pastDate = (value) => {
 }
 
 // Mesmo envio para os dois formulários: confere os campos e só então salva.
-function useSubmit(check, prepare, onSave, onClose) {
+function useSubmit(check, prepare, onSave, onClose, name) {
   const saving = useSaving(onClose)
   const submit = (event) => {
     event.preventDefault()
@@ -37,6 +37,7 @@ function useSubmit(check, prepare, onSave, onClose) {
       (problem) =>
         problem.userMessage ||
         'Não foi possível salvar. Confira a conexão e a lista antes de tentar novamente.',
+      name,
     )
   }
 
@@ -106,6 +107,7 @@ export function InvestmentForm({ investment, onSave, onClose }) {
       ),
     onSave,
     onClose,
+    `investimento “${fields.name.trim()}”`,
   )
 
   return (
@@ -208,6 +210,7 @@ export function InvestmentMovementForm({ investment, onSave, onClose }) {
       ),
     onSave,
     onClose,
+    `movimento em “${investment.name}”`,
   )
 
   return (

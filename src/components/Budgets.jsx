@@ -157,7 +157,6 @@ export default function Budgets() {
   const [selectedMonth, setSelectedMonth] = useState(requestedMonth || currentMonthKey)
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ categoryId: '', amount: '' })
-  // As mensagens de sucesso e de erro desta gravação já vêm dos dados.
   const saving = useSaving(() => setModalOpen(false), { announce: false })
   const check = useFieldCheck(form, {
     categoryId: (value) => (value ? '' : 'Escolha uma categoria.'),
@@ -219,6 +218,7 @@ export default function Budgets() {
     saving.run(
       () => saveBudget(form.categoryId, readMoney(form.amount) / 100, selectedMonth),
       'Não foi possível salvar o orçamento. Confira a conexão e tente de novo.',
+      'o limite do orçamento',
     )
   }
 

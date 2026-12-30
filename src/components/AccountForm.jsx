@@ -57,6 +57,7 @@ export default function AccountForm({ account, onClose, onSave }) {
     saving.run(
       () => onSave(input),
       'Não foi possível salvar a conta. Confira a conexão e a lista antes de tentar novamente.',
+      `conta “${input.name}”`,
     )
   }
 

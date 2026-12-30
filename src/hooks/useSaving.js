@@ -7,6 +7,7 @@ export const NO_INTERNET =
 
 // Envio de uma janela. Trava o toque duplo; se demorar, deixa fechar e avisa quando terminar.
 // Cada fechamento encerra uma visita: um envio antigo não fecha nem destrava a janela seguinte.
+// `announce: false` quando os dados já avisam que deu certo; o erro sai sempre daqui.
 export function useSaving(onClose, { announce = true } = {}) {
   const { showNotification } = useNotifications()
   const [busy, setBusy] = useState(false)
@@ -35,8 +36,9 @@ export function useSaving(onClose, { announce = true } = {}) {
     onClose()
   }
 
-  // `failure` é o texto do erro, ou uma função que o escolhe.
-  const run = async (action, failure) => {
+  // `failure` é o texto do erro, ou uma função que o escolhe. `name` diz o que se perdeu
+  // se a falha vier com a janela já fechada.
+  const run = async (action, failure, name) => {
     if (lock.current) return
     if (navigator.onLine === false) {
       setError(NO_INTERNET)
@@ -59,7 +61,7 @@ export function useSaving(onClose, { announce = true } = {}) {
       if (isOpen()) {
         release()
         setError(text)
-      } else if (announce) showNotification(text, 'error')
+      } else showNotification(name ? `Não foi salvo: ${name}. Faça de novo.` : text, 'error')
     }
   }
 

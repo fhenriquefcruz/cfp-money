@@ -1,7 +1,7 @@
 import React from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, test, vi } from 'vitest'
-import { Modal } from './ui'
+import { Button, Modal } from './ui'
 
 describe('Modal', () => {
   test('expõe semântica de diálogo e fechamento acessível', () => {
@@ -70,4 +70,23 @@ describe('Modal', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
   })
+})
+
+test('travar e destravar o Esc durante um envio não tira o foco do botão', async () => {
+  const view = (saving) => (
+    <Modal isOpen title="Nova conta" onClose={() => {}} closeOnEscape={!saving}>
+      <Button loading={saving}>Salvar</Button>
+    </Modal>
+  )
+  const { rerender } = render(view(false))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  const button = screen.getByRole('button', { name: 'Salvar' })
+  button.focus()
+  rerender(view(true))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(button).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Fechar Nova conta' })).toBeDisabled()
+  rerender(view(false))
+  await new Promise((resolve) => setTimeout(resolve, 10))
+  expect(button).toHaveFocus()
 })

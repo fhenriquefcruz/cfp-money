@@ -20,7 +20,10 @@ function Screen() {
   const saving = useSaving(() => setOpen(false))
   return open ? (
     <SavingActions saving={saving}>
-      <Button loading={saving.busy} onClick={() => saving.run(save, 'Não deu certo.')}>
+      <Button
+        loading={saving.busy}
+        onClick={() => saving.run(save, 'Não deu certo.', 'conta “Inter”')}
+      >
         Salvar
       </Button>
     </SavingActions>
@@ -79,7 +82,7 @@ test('o erro aparece na janela, ou em aviso se ela já foi fechada', async () =>
   act(() => vi.advanceTimersByTime(SLOW_AFTER))
   press('Fechar')
   await settle(() => pending[1].reject(new Error('falhou')))
-  expect(notify).toHaveBeenCalledWith('Não deu certo.', 'error')
+  expect(notify).toHaveBeenCalledWith('Não foi salvo: conta “Inter”. Faça de novo.', 'error')
 })
 
 test('sem internet, o envio nem começa', () => {

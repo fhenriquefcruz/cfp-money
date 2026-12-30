@@ -11,8 +11,6 @@ import {
   X,
   ArrowLeftRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
 } from 'lucide-react'
 import {

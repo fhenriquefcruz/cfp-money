@@ -217,10 +217,13 @@ export const Modal = ({
   const titleId = React.useId()
   const dialogRef = React.useRef(null)
   const onCloseRef = React.useRef(onClose)
+  // Em referência: travar o Esc durante um envio não pode refazer o foco da janela.
+  const closeOnEscapeRef = React.useRef(closeOnEscape)
 
   React.useEffect(() => {
     onCloseRef.current = onClose
-  }, [onClose])
+    closeOnEscapeRef.current = closeOnEscape
+  }, [onClose, closeOnEscape])
 
   React.useEffect(() => {
     if (!isOpen) return undefined
@@ -242,7 +245,7 @@ export const Modal = ({
       const dialog = dialogRef.current
       // O foco pode ainda não ter chegado à janela ou ter saído da tela; a de cima fecha com Esc.
       const lostFocus = !dialog?.contains(document.activeElement)
-      if (event.key === 'Escape' && closeOnEscape && lostFocus) {
+      if (event.key === 'Escape' && closeOnEscapeRef.current && lostFocus) {
         if ([...document.querySelectorAll('[role="dialog"]')].at(-1) === dialog)
           onCloseRef.current()
         return
@@ -310,7 +313,7 @@ export const Modal = ({
       window.visualViewport?.removeEventListener('resize', keepFocusedControlVisible)
       previouslyFocused?.focus?.()
     }
-  }, [closeOnEscape, isOpen])
+  }, [isOpen])
 
   if (!isOpen || typeof document === 'undefined') return null
   const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' }
@@ -351,7 +354,8 @@ export const Modal = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-primary]"
+              disabled={!closeOnEscape}
+              className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-primary] disabled:opacity-40"
               aria-label={`Fechar ${title}`}
             >
               &times;

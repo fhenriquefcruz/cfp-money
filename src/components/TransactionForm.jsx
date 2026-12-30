@@ -133,7 +133,6 @@ export default function TransactionForm({
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [step, setStep] = useState('')
-  // As mensagens de sucesso e de erro desta gravação já vêm dos dados.
   const saving = useSaving(onClose, { announce: false })
   const loading = saving.busy
   const [attachmentFiles, setAttachmentFiles] = useState([])
@@ -572,6 +571,7 @@ export default function TransactionForm({
     saving.run(
       save,
       'Não foi possível salvar a transação. Seus dados foram preservados. Tente novamente.',
+      `transação “${baseData.description || baseData.categoryName}”`,
     )
   }
 
