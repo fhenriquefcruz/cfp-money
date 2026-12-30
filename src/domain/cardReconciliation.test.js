@@ -64,3 +64,10 @@ test('recusa cartão inválido, compras vinculadas e competência ausente', () =
   expect(() => previewCardReconciliation({ ...legacy, cardId: 'other' }, card)).toThrow('elegível')
   expect(() => previewCardReconciliation({ ...legacy, date: '' }, card)).toThrow('competência')
 })
+
+test('cartão sem dia deixa a compra antiga no próprio mês', () => {
+  const semDia = { id: 'nome-so', name: 'Nubank' }
+  expect(
+    previewCardReconciliation({ ...legacy, purchaseDate: '2026-12-07' }, semDia).invoiceMonth,
+  ).toBe('2026-12')
+})

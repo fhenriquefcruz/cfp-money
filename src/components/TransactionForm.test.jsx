@@ -294,18 +294,17 @@ describe('TransactionForm credit card integration', () => {
     })
 
     fireEvent.click(screen.getByRole('button', { name: 'Cadastrar um cartão meu' }))
-    expect(screen.getByText('Identifique este cartão')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Cartão Bike' } })
-    fireEvent.change(screen.getByLabelText('Fecha dia'), { target: { value: '24' } })
-    fireEvent.change(screen.getByLabelText('Vence dia'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Final do cartão, dia e limite' }))
+    fireEvent.change(screen.getByLabelText('Dia do pagamento'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e usar cartão' }))
 
     await vi.waitFor(() => expect(screen.getByLabelText('Qual cartão?')).toHaveValue('bike-card'))
     expect(appMocks.createCreditCard).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Cartão Bike', closingDay: 24, dueDay: 5 }),
+      expect.objectContaining({ name: 'Cartão Bike', closingDay: null, dueDay: 5 }),
     )
 
-    expect(screen.getByText(/com pagamento em 05\/01\/2027/)).toBeInTheDocument()
+    expect(screen.getByText(/com pagamento em 05\/12\/2026/)).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Quando você vai pagar?'), {
       target: { value: '2026-12-05' },
     })
@@ -551,7 +550,7 @@ describe('TransactionForm credit card integration', () => {
       target: { value: 'nubank' },
     })
     expect(screen.queryByLabelText('Dia de fechamento da fatura')).not.toBeInTheDocument()
-    expect(screen.getByText(/Sugerimos o vencimento do cartão Nubank/)).toBeInTheDocument()
+    expect(screen.getByText(/Você costuma pagar o Nubank neste dia/)).toBeInTheDocument()
   })
 
   it('estrutura uma transação antiga vinculada ao cartão ao salvar a edição', async () => {

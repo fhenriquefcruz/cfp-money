@@ -301,7 +301,7 @@ export default function CardReconciliationModal({ isOpen, onClose }) {
                     </div>
                     <p className="leading-relaxed text-[--text-tertiary]">
                       {transaction.purchaseDate || transaction.originalPurchaseDate
-                        ? 'Fatura calculada pelo ciclo do cartão e data da compra.'
+                        ? 'Mês calculado pela data da compra.'
                         : 'Sem data original da compra: confira a fatura preservada.'}
                     </p>
                   </div>

@@ -8,7 +8,7 @@ import CategoryIcon from './CategoryIcon'
 const STATUS_CLASS = {
   [PAYMENT_STATUS.PAID]: ['Paga', 'bg-[--success-bg] text-[--success-text]'],
   [PAYMENT_STATUS.UNKNOWN]: ['Já pagou?', 'bg-[--warning-bg] text-[--warning-text]'],
-  [PAYMENT_STATUS.OVERDUE]: ['Vencida', 'bg-[--danger-bg] text-[--danger-text]'],
+  [PAYMENT_STATUS.OVERDUE]: ['Em atraso', 'bg-[--danger-bg] text-[--danger-text]'],
 }
 const PENDING_CLASS = ['A pagar', 'bg-[--warning-bg] text-[--warning-text]']
 
@@ -30,11 +30,11 @@ export default function CardInstallmentsSection({ summary, cardName, isOther }) 
 
   return (
     <section aria-label={`Parcelas do cartão ${cardName}`}>
-      <h3 className="text-xs font-black text-[--text-primary]">Compras com data própria</h3>
+      <h3 className="text-xs font-black text-[--text-primary]">Compras do mês</h3>
       <p className="mt-1 text-xs text-[--text-tertiary]">
-        {formatCurrency(summary.total)} no mês · {formatCurrency(summary.remaining)} a pagar
+        {formatCurrency(summary.total)} no mês, {formatCurrency(summary.remaining)} a pagar.
         {summary.futureCount > 0 &&
-          ` · depois, ${formatCurrency(summary.futureTotal)} em ${summary.futureCount} ${summary.futureCount === 1 ? 'parcela' : 'parcelas'}`}
+          ` Depois, ${formatCurrency(summary.futureTotal)} em ${summary.futureCount} ${summary.futureCount === 1 ? 'parcela' : 'parcelas'}.`}
       </p>
 
       {summary.items.length > 0 && (

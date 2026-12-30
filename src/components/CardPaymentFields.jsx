@@ -1,10 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Calendar, CreditCard, Layers } from 'lucide-react'
+import { useCreditCards } from '../contexts/AppContext'
+import { paymentDay } from '../domain/creditCards'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { formatTransactionIsoDate } from '../domain/transactionDates'
 import CardInstallmentsEditor from './CardInstallmentsEditor'
-import QuickCreditCardForm from './QuickCreditCardForm'
+import CreditCardForm from './CreditCardForm'
+import { SAVE_ERROR } from './CreditCardModal'
 import { Input } from './ui'
 
 // Compra no cartão: primeiro o dia em que a pessoa paga; o cadastro do cartão é opcional.
@@ -21,9 +24,38 @@ export default function CardPaymentFields({
   keepsUnlinked,
   staysInInvoice,
   onCardCreated,
+  onDraft,
   onInstallmentChange,
 }) {
+  const { createCreditCard } = useCreditCards()
   const [quickCardOpen, setQuickCardOpen] = useState(false)
+  const wasOpenRef = useRef(false)
+  const choiceRef = useRef(null)
+  const [saving, setSaving] = useState(false)
+  const [cardError, setCardError] = useState('')
+
+  // Com o cadastro aberto, a compra espera; ao fechar, o foco volta para a escolha do cartão.
+  useEffect(() => {
+    onDraft(quickCardOpen)
+    if (wasOpenRef.current && !quickCardOpen) {
+      choiceRef.current?.querySelector('select, button')?.focus()
+    }
+    wasOpenRef.current = quickCardOpen
+    return () => onDraft(false)
+  }, [quickCardOpen, onDraft])
+
+  const saveCard = async (card) => {
+    setSaving(true)
+    setCardError('')
+    try {
+      onCardCreated(await createCreditCard(card))
+      setQuickCardOpen(false)
+    } catch {
+      setCardError(SAVE_ERROR)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <motion.div
@@ -52,64 +84,71 @@ export default function CardPaymentFields({
             {keepsUnlinked && !form.dueDate
               ? 'Sem esta data, a compra continua no mês em que foi feita.'
               : 'A compra entra no mês deste pagamento.'}
-            {selectedCard &&
+            {paymentDay(selectedCard) > 0 &&
               !form.dueDate &&
-              ` Sugerimos o vencimento do cartão ${selectedCard.name}.`}
+              ` Você costuma pagar o ${selectedCard.name} neste dia.`}
           </p>
         </div>
 
-        {cards.length > 0 && (
-          <div>
-            <label
-              htmlFor="transaction-credit-card"
-              className="mb-1.5 block text-sm font-medium text-[--text-secondary]"
+        <div ref={choiceRef} className="space-y-3">
+          {cards.length > 0 && !quickCardOpen && (
+            <div>
+              <label
+                htmlFor="transaction-credit-card"
+                className="mb-1.5 block text-sm font-medium text-[--text-secondary]"
+              >
+                Qual cartão?
+              </label>
+              <select
+                id="transaction-credit-card"
+                value={form.cardId}
+                onChange={update('cardId')}
+                className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 py-3 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
+              >
+                <option value="">Outro cartão, sem cadastrar</option>
+                {cards.map((card) => (
+                  <option key={card.id} value={card.id}>
+                    {card.name}
+                    {card.last4 ? ` •••• ${card.last4}` : ''}
+                    {card.active === false ? ' (inativo)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          {cardsLoading && <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>}
+          {!form.cardId && !quickCardOpen && (
+            <Input
+              label="De quem é o cartão? (opcional)"
+              placeholder="Ex.: Cartão da Ana"
+              maxLength={60}
+              value={form.cardName}
+              onChange={update('cardName')}
+            />
+          )}
+          {!cardsLoading && !quickCardOpen && (
+            <button
+              type="button"
+              onClick={() => setQuickCardOpen(true)}
+              className="min-h-11 text-left text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
             >
-              Qual cartão?
-            </label>
-            <select
-              id="transaction-credit-card"
-              value={form.cardId}
-              onChange={update('cardId')}
-              className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-3 py-3 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
-            >
-              <option value="">Outro cartão, sem cadastrar</option>
-              {cards.map((card) => (
-                <option key={card.id} value={card.id}>
-                  {card.name}
-                  {card.last4 ? ` •••• ${card.last4}` : ''}
-                  {card.active === false ? ' (inativo)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        {cardsLoading && <p className="text-xs text-[--text-tertiary]">Carregando cartões…</p>}
-        {!form.cardId && !quickCardOpen && (
-          <Input
-            label="De quem é o cartão? (opcional)"
-            placeholder="Ex.: Cartão da Ana"
-            maxLength={60}
-            value={form.cardName}
-            onChange={update('cardName')}
-          />
-        )}
-        {!cardsLoading && !quickCardOpen && (
-          <button
-            type="button"
-            onClick={() => setQuickCardOpen(true)}
-            className="min-h-11 text-left text-xs font-bold text-[--brand-700] underline-offset-2 hover:underline"
-          >
-            Cadastrar um cartão meu
-          </button>
-        )}
+              Cadastrar um cartão meu
+            </button>
+          )}
+        </div>
         {quickCardOpen && (
-          <QuickCreditCardForm
-            onCreated={(id) => {
-              onCardCreated(id)
-              setQuickCardOpen(false)
-            }}
-            onCancel={() => setQuickCardOpen(false)}
-          />
+          <section
+            aria-label="Cadastrar cartão durante a transação"
+            className="rounded-xl border border-[--brand-200] bg-[--bg-surface] p-3"
+          >
+            <CreditCardForm
+              onSave={saveCard}
+              onCancel={() => setQuickCardOpen(false)}
+              saving={saving}
+              error={cardError}
+              submitLabel="Salvar e usar cartão"
+            />
+          </section>
         )}
 
         {installments.length > 0 && (

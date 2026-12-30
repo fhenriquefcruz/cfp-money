@@ -4,6 +4,8 @@ import {
   calculateInvoiceSchedule,
   normalizeCreditCard,
   splitInstallmentAmounts,
+  invoiceMonthOf,
+  paymentDay,
 } from './creditCards'
 
 const card = {
@@ -132,4 +134,34 @@ test('normaliza limite opcional sem permitir valor negativo', () => {
   expect(normalizeCreditCard({ ...card, limit: '' })).toMatchObject({
     limit: 0,
   })
+})
+
+test.each([
+  ['2026-07-10', 12, '2026-07-12'],
+  ['2026-07-12', 12, '2026-08-12'],
+  ['2026-07-31', 1, '2026-08-01'],
+  ['2026-01-31', 31, '2026-02-28'],
+])('sem fechamento, compra em %s com pagamento no dia %i vai para %s', (date, dueDay, expected) => {
+  expect(calculateInvoiceSchedule(date, { name: 'Inter', dueDay }).dueDate).toBe(expected)
+})
+
+test('os dias do cartão são opcionais', () => {
+  expect(normalizeCreditCard({ name: 'Inter', closingDay: '', dueDay: '' })).toMatchObject({
+    closingDay: null,
+    dueDay: null,
+  })
+})
+
+test('mudar o dia de um cartão antigo vale para as próximas compras e não mexe nas faturas', () => {
+  const antigo = { id: 'a', name: 'Antigo', closingDay: 5, dueDay: 12 }
+  const novoDia = normalizeCreditCard({ ...antigo, payDay: 3 })
+  expect(novoDia).toMatchObject({ closingDay: 5, dueDay: 12, payDay: 3 })
+  expect(paymentDay(novoDia)).toBe(3)
+  expect(invoiceMonthOf('2026-12-07', novoDia)).toBe(invoiceMonthOf('2026-12-07', antigo))
+  expect(calculateInvoiceSchedule('2026-12-07', novoDia).dueDate).toBe('2027-02-03')
+
+  const semDia = normalizeCreditCard({ ...antigo, payDay: 0 })
+  expect(paymentDay(semDia)).toBeNull()
+  expect(invoiceMonthOf('2026-12-07', semDia)).toBe('2027-01')
+  expect(normalizeCreditCard(antigo)).not.toHaveProperty('payDay')
 })

@@ -1,145 +1,11 @@
 import React, { useState } from 'react'
 import { useCreditCards } from '../contexts/AppContext'
-import { Button, Input, Modal } from './ui'
-import { normalizeCreditCard } from '../domain/creditCards'
-
-const EMPTY_CARD = {
-  name: '',
-  last4: '',
-  closingDay: '',
-  dueDay: '',
-  limit: '',
-  active: true,
-}
-
-function CardForm({ initialValue, onSave, onCancel, loading }) {
-  const [form, setForm] = useState(initialValue || EMPTY_CARD)
-  const [errors, setErrors] = useState({})
-
-  const update = (field) => (event) => {
-    const value = field === 'active' ? event.target.checked : event.target.value
-    setForm((current) => ({ ...current, [field]: value }))
-    setErrors((current) => ({ ...current, [field]: '' }))
-  }
-
-  const submit = () => {
-    const nextErrors = {}
-    if (!form.name.trim()) nextErrors.name = 'Informe um nome para o cartão.'
-    if (!Number(form.closingDay) || Number(form.closingDay) < 1 || Number(form.closingDay) > 31) {
-      nextErrors.closingDay = 'Use um dia entre 1 e 31.'
-    }
-    if (!Number(form.dueDay) || Number(form.dueDay) < 1 || Number(form.dueDay) > 31) {
-      nextErrors.dueDay = 'Use um dia entre 1 e 31.'
-    }
-    if (form.last4 && !/^\d{4}$/.test(form.last4)) {
-      nextErrors.last4 = 'Informe exatamente os 4 últimos números.'
-    }
-    if (form.limit !== '' && Number(form.limit) < 0) {
-      nextErrors.limit = 'O limite não pode ser negativo.'
-    }
-
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length) return
-
-    onSave(normalizeCreditCard(form))
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start gap-3 rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3.5">
-        <span aria-hidden="true" className="mt-0.5 text-[--brand-600]">
-          ✓
-        </span>
-        <p className="text-xs leading-relaxed text-[--brand-700]">
-          Cadastre apenas identificação, calendário e limite opcional. Nunca informe número
-          completo, código de segurança ou senha.
-        </p>
-      </div>
-
-      <Input
-        label="Nome do cartão"
-        value={form.name}
-        onChange={update('name')}
-        placeholder="Ex.: Nubank"
-        error={errors.name}
-      />
-
-      <Input
-        label="Últimos 4 números (opcional)"
-        value={form.last4}
-        onChange={(event) =>
-          setForm((current) => ({
-            ...current,
-            last4: event.target.value.replace(/\D/g, '').slice(0, 4),
-          }))
-        }
-        inputMode="numeric"
-        placeholder="1234"
-        error={errors.last4}
-      />
-
-      <div className="grid grid-cols-2 gap-3">
-        <Input
-          label="Dia de fechamento"
-          type="number"
-          min="1"
-          max="31"
-          value={form.closingDay}
-          onChange={update('closingDay')}
-          error={errors.closingDay}
-        />
-        <Input
-          label="Dia de vencimento"
-          type="number"
-          min="1"
-          max="31"
-          value={form.dueDay}
-          onChange={update('dueDay')}
-          error={errors.dueDay}
-        />
-      </div>
-
-      <Input
-        label="Limite do cartão (opcional)"
-        type="number"
-        min="0"
-        step="0.01"
-        value={form.limit ?? ''}
-        onChange={update('limit')}
-        placeholder="Ex.: 8000"
-        error={errors.limit}
-      />
-
-      <label className="flex items-start gap-3 rounded-xl border border-[--border-default] p-3">
-        <input
-          type="checkbox"
-          checked={form.active}
-          onChange={update('active')}
-          className="mt-0.5 h-4 w-4 accent-[--brand-600]"
-        />
-        <span>
-          <span className="block text-sm font-medium text-[--text-primary]">Cartão ativo</span>
-          <span className="block text-xs text-[--text-tertiary]">
-            Cartões inativos ficam no histórico, não em novos lançamentos.
-          </span>
-        </span>
-      </label>
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button variant="secondary" onClick={onCancel} disabled={loading}>
-          Cancelar
-        </Button>
-        <Button variant="primary" onClick={submit} loading={loading}>
-          Salvar cartão
-        </Button>
-      </div>
-    </div>
-  )
-}
+import CreditCardModal from './CreditCardModal'
+import { Button, Modal } from './ui'
+import { paymentDay } from '../domain/creditCards'
 
 export default function CreditCardsSettingsCard() {
-  const { creditCards, createCreditCard, editCreditCard, removeCreditCard, loading } =
-    useCreditCards()
+  const { creditCards, removeCreditCard, loading } = useCreditCards()
 
   const [modalOpen, setModalOpen] = useState(false)
   const [editingCard, setEditingCard] = useState(null)
@@ -154,21 +20,6 @@ export default function CreditCardsSettingsCard() {
   const openEdit = (card) => {
     setEditingCard(card)
     setModalOpen(true)
-  }
-
-  const save = async (card) => {
-    setSaving(true)
-    try {
-      if (editingCard?.id) {
-        await editCreditCard(editingCard.id, card)
-      } else {
-        await createCreditCard(card)
-      }
-      setModalOpen(false)
-      setEditingCard(null)
-    } finally {
-      setSaving(false)
-    }
   }
 
   const confirmDelete = async () => {
@@ -194,7 +45,7 @@ export default function CreditCardsSettingsCard() {
           <div className="rounded-2xl border border-dashed border-[--border-default] bg-[--bg-subtle] p-6 text-center">
             <p className="mt-2 text-sm font-bold text-[--text-primary]">Nenhum cartão cadastrado</p>
             <p className="mt-1 text-xs leading-relaxed text-[--text-tertiary]">
-              Cadastre o primeiro cartão para calcular faturas e parcelas automaticamente.
+              Basta o nome. A cor do banco aparece sozinha.
             </p>
           </div>
         ) : (
@@ -216,9 +67,11 @@ export default function CreditCardsSettingsCard() {
                       </span>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                    Fecha dia {card.closingDay} · vence dia {card.dueDay}
-                  </p>
+                  {paymentDay(card) > 0 && (
+                    <p className="mt-0.5 text-xs text-[--text-tertiary]">
+                      Costuma pagar no dia {paymentDay(card)}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1">
@@ -255,26 +108,14 @@ export default function CreditCardsSettingsCard() {
         </div>
       </div>
 
-      <Modal
+      <CreditCardModal
         isOpen={modalOpen}
+        card={editingCard}
         onClose={() => {
           setModalOpen(false)
           setEditingCard(null)
         }}
-        title={editingCard ? 'Editar cartão' : 'Adicionar cartão'}
-        closeOnBackdrop={false}
-      >
-        <CardForm
-          key={editingCard?.id || 'new'}
-          initialValue={editingCard || EMPTY_CARD}
-          onSave={save}
-          onCancel={() => {
-            setModalOpen(false)
-            setEditingCard(null)
-          }}
-          loading={saving}
-        />
-      </Modal>
+      />
 
       <Modal
         isOpen={!!deleteCard}

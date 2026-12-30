@@ -362,7 +362,10 @@ export default function TransactionRow({
               </span>
             )}
             {!structuredCredit && tx.dueDate && tx.dueDate !== dateContext.activityDate && (
-              <span>Vencimento: {dateContext.accountingLabel}</span>
+              <span>
+                {tx.paymentMethod === 'credit_card' ? 'Pagamento' : 'Vencimento'}:{' '}
+                {dateContext.accountingLabel}
+              </span>
             )}
             {structuredCredit && dateContext.hasSeparateAccountingDate && (
               <span>Fatura: {dateContext.accountingLabel}</span>

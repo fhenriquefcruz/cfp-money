@@ -34,6 +34,18 @@
   --leaf-income: #2f7a4d;
   --leaf-expense: #b0473f;
   --leaf-balance: #3478e5;
+  /* Carteira: cor do banco reconhecida pelo nome do cartão. */
+  --card-black: #17181c;
+  --card-nubank: #820ad1;
+  --card-inter: #ff7a00;
+  --card-itau: #b84a00;
+  --card-santander: #b3121d;
+  --card-bradesco: #a5123b;
+  --card-bb: #f5d000;
+  --card-caixa: #005ca9;
+  --card-mercadopago: #00709e;
+  --card-other: #38566f;
+  --card-ink: #10233e;
   --ambient:
     radial-gradient(
       ellipse 60% 40% at 92% 0,

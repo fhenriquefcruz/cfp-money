@@ -4,6 +4,9 @@ function clampDay(day) {
   return Math.min(31, Math.max(1, Math.trunc(value)))
 }
 
+// Os dias do cartão são opcionais: vazio continua vazio, em vez de virar dia 1.
+const optionalDay = (day) => (Number(day) > 0 ? clampDay(day) : null)
+
 function asLocalDate(value) {
   if (value instanceof Date) {
     return new Date(value.getFullYear(), value.getMonth(), value.getDate())
@@ -51,6 +54,10 @@ function toMonthKey(value) {
 export const shiftDueDate = (value, months, day = asLocalDate(value).getDate()) =>
   toIsoDate(addMonthsWithDay(value, months, day))
 
+// O dia em que a pessoa paga. Nos cartões antigos ele fica à parte, para o dia novo não
+// tirar do mês as compras que já estavam na fatura; zero quer dizer "sem dia".
+export const paymentDay = (card) => optionalDay(card?.payDay ?? card?.dueDay)
+
 export function normalizeCreditCard(card = {}) {
   return {
     id: card.id || null,
@@ -58,41 +65,58 @@ export function normalizeCreditCard(card = {}) {
     last4: String(card.last4 || '')
       .replace(/\D/g, '')
       .slice(-4),
-    closingDay: clampDay(card.closingDay),
-    dueDay: clampDay(card.dueDay),
+    closingDay: optionalDay(card.closingDay),
+    dueDay: optionalDay(card.dueDay),
+    ...(card.payDay != null && { payDay: optionalDay(card.payDay) ?? 0 }),
     limit: Math.max(0, Number(card.limit) || 0),
     active: card.active !== false,
   }
 }
 
+// Só com o dia do pagamento, a compra vai para o próximo dia desses.
+function scheduleDays(card = {}) {
+  const dueDay = paymentDay(card)
+  const lastDayBefore = dueDay > 1 ? dueDay - 1 : 31
+  return {
+    dueDay: dueDay ?? 1,
+    closingDay: optionalDay(card.closingDay) ?? (dueDay ? lastDayBefore : 1),
+  }
+}
+
+// Mês de uma compra antiga, pelos dias do cadastro original. Sem dia nenhum, o da própria compra.
+export function invoiceMonthOf(purchaseDate, { closingDay, dueDay } = {}) {
+  if (!optionalDay(closingDay) && !optionalDay(dueDay)) return String(purchaseDate).slice(0, 7)
+  return calculateInvoiceSchedule(purchaseDate, { closingDay, dueDay }).invoiceMonth
+}
+
 export function calculateInvoiceSchedule(purchaseDate, rawCard, firstDueDate) {
   const purchase = asLocalDate(purchaseDate)
-  const card = normalizeCreditCard(rawCard)
+  const { closingDay, dueDay } = scheduleDays(rawCard)
 
-  const closingMonthOffset = purchase.getDate() > card.closingDay ? 1 : 0
+  const closingMonthOffset = purchase.getDate() > closingDay ? 1 : 0
 
   const closingMonth = new Date(purchase.getFullYear(), purchase.getMonth() + closingMonthOffset, 1)
 
   let closingDate = dateWithClampedDay(
     closingMonth.getFullYear(),
     closingMonth.getMonth(),
-    card.closingDay,
+    closingDay,
   )
 
-  const dueMonthOffset = card.dueDay > card.closingDay ? 0 : 1
+  const dueMonthOffset = dueDay > closingDay ? 0 : 1
   let dueDate = dateWithClampedDay(
     closingDate.getFullYear(),
     closingDate.getMonth() + dueMonthOffset,
-    card.dueDay,
+    dueDay,
   )
 
   if (firstDueDate) {
     dueDate = asLocalDate(firstDueDate)
-    const closingMonthOffset = card.dueDay > card.closingDay ? 0 : -1
+    const closingMonthOffset = dueDay > closingDay ? 0 : -1
     closingDate = dateWithClampedDay(
       dueDate.getFullYear(),
       dueDate.getMonth() + closingMonthOffset,
-      card.closingDay,
+      closingDay,
     )
   }
 
@@ -166,7 +190,7 @@ export function buildInstallmentTransactions({
     const dueDate = addMonthsWithDay(
       schedule.dueDate,
       index,
-      firstDueDate ? asLocalDate(firstDueDate).getDate() : card.dueDay,
+      firstDueDate ? asLocalDate(firstDueDate).getDate() : paymentDay(card),
     )
 
     return {
