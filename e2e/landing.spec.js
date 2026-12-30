@@ -14,11 +14,9 @@ test('apresentação explica parcelas e dá acesso a entrar ou criar conta', asy
   await expectNoHorizontalOverflow(page)
 
   await page.getByRole('link', { name: 'Entrar', exact: true }).click()
-  await expect(page.getByRole('heading', { name: 'Continue com clareza.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Entre na sua conta' })).toBeVisible()
   await page.getByRole('link', { name: 'Conhecer o Meu Real' }).click()
   await expect(page.getByRole('heading', { name: /Seu dinheiro faz mais sentido/ })).toBeVisible()
   await page.getByRole('link', { name: 'Criar minha conta' }).click()
-  await expect(
-    page.getByRole('heading', { name: 'Comece simples. Evolua com inteligência.' }),
-  ).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Crie sua conta' })).toBeVisible()
 })

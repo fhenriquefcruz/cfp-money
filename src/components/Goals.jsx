@@ -28,6 +28,13 @@ import { formatCurrency, formatDate } from '../utils'
 import InfoTooltip from './InfoTooltip'
 import { buildGoalPlan, buildGoalsOverview } from '../domain/goalPlanning'
 import { getGoalEffectiveCurrent } from '../domain/savings'
+import { localTodayIso } from '../domain/investmentDates'
+import { readMoney, writeMoney } from '../domain/tolerantInput'
+import { useFieldCheck } from '../hooks/useFieldCheck'
+import MoneyInput from './MoneyInput'
+
+const positiveMoney = (value) =>
+  readMoney(value) > 0 ? '' : 'Escreva um valor maior que zero, como 500 ou 1.234,56.'
 
 const GOAL_ICONS = [
   { value: '🏠', label: 'Casa', Icon: Home },
@@ -204,13 +211,31 @@ export default function Goals() {
     emoji: '🎯',
   })
   const [loading, setLoading] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [contributing, setContributing] = useState(null)
   const [contributionAmount, setContributionAmount] = useState('')
   const [contributionDestination, setContributionDestination] = useState('')
   const [contributionInstitution, setContributionInstitution] = useState('')
+  const [contributionError, setContributionError] = useState('')
   const [contributionLoading, setContributionLoading] = useState(false)
   const [deleteCandidate, setDeleteCandidate] = useState(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
+
+  const check = useFieldCheck(form, {
+    name: (value) => (value.trim() ? '' : 'Dê um nome à meta.'),
+    targetAmount: positiveMoney,
+    currentAmount: (value) =>
+      !value.trim() || (readMoney(value) >= 0 && readMoney(value) !== null)
+        ? ''
+        : 'Escreva um valor em reais, como 2.000,00.',
+  })
+  const contributionCheck = useFieldCheck(
+    { amount: contributionAmount, destination: contributionDestination },
+    {
+      amount: positiveMoney,
+      destination: (value) => (value.trim() ? '' : 'Diga onde o dinheiro ficará.'),
+    },
+  )
 
   const effectiveGoals = useMemo(
     () =>
@@ -227,10 +252,13 @@ export default function Goals() {
       setEditing(goal)
       setForm({
         name: goal.name,
-        targetAmount: String(goal.targetAmount),
-        currentAmount: String(goal.currentAmount || 0),
+        targetAmount: writeMoney(Math.round(Number(goal.targetAmount || 0) * 100)),
+        currentAmount: goal.currentAmount
+          ? writeMoney(Math.round(Number(goal.currentAmount) * 100))
+          : '',
         deadline: goal.deadline || '',
         emoji: goal.emoji || '🎯',
+        hasSavings: Boolean(goal.currentAmount),
       })
     } else {
       setEditing(null)
@@ -242,6 +270,8 @@ export default function Goals() {
         emoji: '🎯',
       })
     }
+    check.reset()
+    setSaveError('')
     setModalOpen(true)
   }
 
@@ -251,13 +281,14 @@ export default function Goals() {
   }
 
   const handleSave = async () => {
-    if (!form.name.trim() || !form.targetAmount || parseFloat(form.targetAmount) <= 0) return
+    if (!check.checkAll()) return
     setLoading(true)
+    setSaveError('')
     try {
       const data = {
         name: form.name.trim(),
-        targetAmount: parseFloat(form.targetAmount),
-        currentAmount: parseFloat(form.currentAmount) || 0,
+        targetAmount: readMoney(form.targetAmount) / 100,
+        currentAmount: (readMoney(form.currentAmount) || 0) / 100,
         deadline: form.deadline || null,
         emoji: form.emoji || '🎯',
       }
@@ -267,8 +298,8 @@ export default function Goals() {
         await createGoal(data)
       }
       handleClose()
-    } catch (e) {
-      console.error(e)
+    } catch {
+      setSaveError('Não foi possível salvar a meta. Confira a conexão e tente de novo.')
     } finally {
       setLoading(false)
     }
@@ -279,6 +310,8 @@ export default function Goals() {
       .filter((transaction) => transaction.isSavings && transaction.goalId === goal.id)
       .sort((first, second) => String(second.date || '').localeCompare(String(first.date || '')))[0]
 
+    contributionCheck.reset()
+    setContributionError('')
     setContributing(goal)
     setContributionAmount('')
     setContributionDestination(lastLinkedMovement?.savingsDestination || goal.name)
@@ -286,12 +319,11 @@ export default function Goals() {
   }
 
   const handleContributionSave = async () => {
-    if (!contributing) return
-
-    const value = Number(String(contributionAmount).replace(',', '.'))
-    if (!Number.isFinite(value) || value <= 0 || !contributionDestination.trim()) return
+    if (!contributing || !contributionCheck.checkAll()) return
+    const value = readMoney(contributionAmount) / 100
 
     setContributionLoading(true)
+    setContributionError('')
     try {
       await createTransaction({
         type: 'income',
@@ -307,7 +339,7 @@ export default function Goals() {
         categoryColor: '#c49d6b',
         categoryIcon: 'wallet',
         paymentMethod: 'pix',
-        date: new Date().toISOString().slice(0, 10),
+        date: localTodayIso(),
         dueDate: '',
         notes: '',
         isRecurring: false,
@@ -316,6 +348,10 @@ export default function Goals() {
       setContributionAmount('')
       setContributionDestination('')
       setContributionInstitution('')
+    } catch {
+      setContributionError(
+        'Não foi possível registrar o aporte. Confira a conexão e tente de novo.',
+      )
     } finally {
       setContributionLoading(false)
     }
@@ -446,38 +482,48 @@ export default function Goals() {
       )}
 
       <Modal isOpen={modalOpen} onClose={handleClose} title={editing ? 'Editar meta' : 'Nova meta'}>
-        <div className="space-y-4">
+        <div ref={check.formRef} className="space-y-4">
           <Input
             label="Nome da meta"
-            placeholder="Ex: Viagem para Europa"
+            placeholder="Viagem de férias"
             value={form.name}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+            onBlur={check.leave('name')}
+            error={check.errors.name}
           />
 
-          <div className="grid grid-cols-1 gap-3 min-[390px]:grid-cols-2">
-            <Input
-              label="Valor alvo (R$)"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Ex: 10000"
-              value={form.targetAmount}
-              onChange={(e) => setForm((f) => ({ ...f, targetAmount: e.target.value }))}
-            />
-            <Input
-              label="Saldo inicial / legado (R$)"
-              type="number"
-              step="0.01"
-              min="0"
-              placeholder="Ex: 2000"
-              value={form.currentAmount}
-              onChange={(e) => setForm((f) => ({ ...f, currentAmount: e.target.value }))}
-            />
-          </div>
-          <p className="-mt-2 text-xs leading-relaxed text-[--text-tertiary]">
-            O saldo inicial preserva valores existentes da meta. Novos aportes devem ser registrados
-            pelo botão “Registrar aporte”, para também aparecerem em Poupança e Reservas.
-          </p>
+          <MoneyInput
+            label="Quanto você quer juntar? (R$)"
+            placeholder="10.000,00"
+            value={form.targetAmount}
+            onChange={(targetAmount) => setForm((f) => ({ ...f, targetAmount }))}
+            onBlur={check.leave('targetAmount')}
+            error={check.errors.targetAmount}
+          />
+
+          {form.hasSavings ? (
+            <div className="space-y-1.5">
+              <MoneyInput
+                label="Quanto já tem guardado? (R$)"
+                placeholder="2.000,00"
+                value={form.currentAmount}
+                onChange={(currentAmount) => setForm((f) => ({ ...f, currentAmount }))}
+                onBlur={check.leave('currentAmount')}
+                error={check.errors.currentAmount}
+              />
+              <p className="text-xs leading-relaxed text-[--text-secondary]">
+                Daqui para a frente, use “Registrar aporte” para guardar mais.
+              </p>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setForm((f) => ({ ...f, hasSavings: true }))}
+              className="min-h-11 text-sm font-bold text-[--text-brand] hover:underline"
+            >
+              Já tenho uma parte guardada
+            </button>
+          )}
 
           <div>
             <label className="text-sm font-medium text-[--text-secondary] block mb-1.5">
@@ -522,6 +568,11 @@ export default function Goals() {
             </div>
           )}
 
+          {saveError && (
+            <p role="alert" className="text-sm text-[--danger-text]">
+              {saveError}
+            </p>
+          )}
           <Button variant="primary" fullWidth onClick={handleSave} loading={loading}>
             {editing ? 'Salvar alterações' : 'Criar meta'}
           </Button>
@@ -539,7 +590,7 @@ export default function Goals() {
         title={contributing ? `Aporte em ${contributing.name}` : 'Registrar aporte'}
       >
         {contributing && (
-          <div className="space-y-4">
+          <div ref={contributionCheck.formRef} className="space-y-4">
             <div className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-4">
               <p className="text-xs text-[--text-tertiary]">Situação atual</p>
               <div className="mt-2 grid grid-cols-2 gap-3">
@@ -567,14 +618,13 @@ export default function Goals() {
               </div>
             </div>
 
-            <Input
+            <MoneyInput
               label="Valor do aporte (R$)"
-              type="number"
-              step="0.01"
-              min="0.01"
-              placeholder="Ex: 500,00"
+              placeholder="500,00"
               value={contributionAmount}
-              onChange={(event) => setContributionAmount(event.target.value)}
+              onChange={setContributionAmount}
+              onBlur={contributionCheck.leave('amount')}
+              error={contributionCheck.errors.amount}
             />
 
             <Input
@@ -582,6 +632,8 @@ export default function Goals() {
               placeholder="Ex: Caixinha Viagem"
               value={contributionDestination}
               onChange={(event) => setContributionDestination(event.target.value)}
+              onBlur={contributionCheck.leave('destination')}
+              error={contributionCheck.errors.destination}
             />
 
             <Input
@@ -596,24 +648,28 @@ export default function Goals() {
               a ser calculado pelo saldo inicial mais os movimentos vinculados.
             </p>
 
-            {Number(contributionAmount) > 0 && (
+            {readMoney(contributionAmount) > 0 && (
               <div className="rounded-xl border border-[--brand-200] bg-[--brand-50] p-3 text-xs text-[--brand-700]">
                 Novo acumulado:{' '}
                 <strong>
                   {formatCurrency(
                     getGoalEffectiveCurrent(contributing, transactions) +
-                      Number(contributionAmount),
+                      readMoney(contributionAmount) / 100,
                   )}
                 </strong>
               </div>
             )}
 
+            {contributionError && (
+              <p role="alert" className="text-sm text-[--danger-text]">
+                {contributionError}
+              </p>
+            )}
             <Button
               variant="primary"
               fullWidth
               onClick={handleContributionSave}
               loading={contributionLoading}
-              disabled={!contributionDestination.trim()}
             >
               Confirmar aporte
             </Button>

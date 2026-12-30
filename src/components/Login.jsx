@@ -4,49 +4,39 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Link } from 'react-router-dom'
 import {
   Activity,
-  ArrowRight,
   BarChart3,
   ListChecks,
   PieChart,
   Check,
   ChevronRight,
   CircleDollarSign,
-  Eye,
-  EyeOff,
-  Fingerprint,
-  Lock,
   Loader2,
-  Mail,
   Orbit,
   ShieldCheck,
   Sparkles,
   TrendingUp,
-  User,
   WalletCards,
 } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
-import { Button, Input } from './ui'
+import LoginForm from './LoginForm'
 import ThemeToggle from './ThemeToggle'
 
 const PublicLegalLinks = lazy(() => import('./PublicLegalLinks'))
 
 const MODES = {
   login: {
-    eyebrow: 'Acesso ao seu espaço financeiro',
-    title: 'Continue com clareza.',
-    description: 'Entre para acompanhar seu dinheiro e ver o que pede atenção.',
+    title: 'Entre na sua conta',
+    description: 'Veja o que vence, o que já foi pago e quanto sobra no mês.',
     action: 'Entrar no Meu Real',
   },
   register: {
-    eyebrow: 'Uma nova forma de cuidar do dinheiro',
-    title: 'Comece simples. Evolua com inteligência.',
-    description: 'Crie sua conta e comece a registrar. É gratuito.',
+    title: 'Crie sua conta',
+    description: 'É gratuito. Comece pelo seu e-mail.',
     action: 'Criar minha conta',
   },
   forgot: {
-    eyebrow: 'Recuperação segura',
-    title: 'Vamos recuperar seu acesso.',
-    description: 'Informe seu e-mail. Você receberá um link seguro para definir uma nova senha.',
+    title: 'Crie uma nova senha',
+    description: 'Informe seu e-mail e enviaremos um link para você trocar a senha.',
     action: 'Enviar link de recuperação',
   },
 }
@@ -343,50 +333,18 @@ function ExperienceTabs({ mode, onChange }) {
 export default function Login({ initialMode = 'login' }) {
   const { loginEmail, loginGoogle, register, forgotPassword, error, clearError } = useAuth()
   const [mode, setMode] = useState(initialMode)
-  const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const [errors, setErrors] = useState({})
 
   const content = MODES[mode]
 
   useEffect(() => setMode(initialMode), [initialMode])
 
-  const updateForm = (field) => (event) => {
-    setForm((current) => ({ ...current, [field]: event.target.value }))
-    setErrors((current) => ({ ...current, [field]: '' }))
-    clearError()
-    setSuccessMsg('')
-  }
-
   const switchMode = (nextMode) => {
     setMode(nextMode)
-    setShowPassword(false)
-    setErrors({})
     setSuccessMsg('')
     clearError()
-  }
-
-  const validate = () => {
-    const nextErrors = {}
-    const email = form.email.trim()
-
-    if (mode === 'register' && !form.name.trim()) {
-      nextErrors.name = 'Informe como você gostaria de ser chamado.'
-    }
-
-    if (!email.match(/^[^\s@]+@[^\s@]+\.[^\s@]+$/)) {
-      nextErrors.email = 'Digite um e-mail válido.'
-    }
-
-    if (mode !== 'forgot' && (!form.password || form.password.length < 6)) {
-      nextErrors.password = 'Use pelo menos 6 caracteres.'
-    }
-
-    setErrors(nextErrors)
-    return Object.keys(nextErrors).length === 0
   }
 
   const handleGoogleLogin = async () => {
@@ -403,19 +361,16 @@ export default function Login({ initialMode = 'login' }) {
     }
   }
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
-    if (!validate()) return
-
+  const handleSubmit = async ({ name, email, password }) => {
+    clearError()
+    setSuccessMsg('')
     setIsLoading(true)
 
     try {
-      const email = form.email.trim()
-
       if (mode === 'login') {
-        await loginEmail(email, form.password)
+        await loginEmail(email, password)
       } else if (mode === 'register') {
-        await register(email, form.password, form.name.trim())
+        await register(email, password, name)
         setSuccessMsg('Conta criada.')
         setMode('login')
       } else {
@@ -431,7 +386,7 @@ export default function Login({ initialMode = 'login' }) {
   }
 
   return (
-    <div className="login-future-shell relative min-h-screen overflow-hidden">
+    <div className="login-future-shell relative min-h-screen overflow-clip">
       <div className="login-future-grid pointer-events-none absolute inset-0" />
       <div className="login-orb login-orb-bronze pointer-events-none absolute" />
       <div className="login-orb login-orb-olive pointer-events-none absolute" />
@@ -564,16 +519,9 @@ export default function Login({ initialMode = 'login' }) {
                     </button>
                   )}
 
-                  <div className="flex items-center gap-2">
-                    <span className="h-px w-5 bg-[--brand-400]" />
-                    <p className="text-xs font-black uppercase tracking-[0.18em] text-[--brand-600]">
-                      {content.eyebrow}
-                    </p>
-                  </div>
-
                   <h2
                     id="login-title"
-                    className="mt-3 text-3xl font-black leading-[1.08] tracking-[-0.035em] text-[--text-primary] sm:text-[2rem]"
+                    className="text-3xl font-black leading-[1.08] tracking-[-0.035em] text-[--text-primary] sm:text-[2rem]"
                   >
                     {content.title}
                   </h2>
@@ -633,94 +581,18 @@ export default function Login({ initialMode = 'login' }) {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-                  {mode === 'register' && (
-                    <Input
-                      label="Como podemos chamar você?"
-                      type="text"
-                      placeholder="Seu nome"
-                      value={form.name}
-                      onChange={updateForm('name')}
-                      icon={<User size={17} />}
-                      error={errors.name}
-                      required
-                      autoComplete="name"
-                      autoFocus
-                      className="min-h-12 rounded-2xl bg-[--bg-elevated] shadow-sm"
-                    />
-                  )}
-
-                  <Input
-                    label="E-mail"
-                    type="email"
-                    placeholder="voce@exemplo.com"
-                    value={form.email}
-                    onChange={updateForm('email')}
-                    icon={<Mail size={17} />}
-                    error={errors.email}
-                    required
-                    autoComplete="email"
-                    autoFocus={mode !== 'register'}
-                    className="min-h-12 rounded-2xl bg-[--bg-elevated] shadow-sm"
-                  />
-
-                  {mode !== 'forgot' && (
-                    <div>
-                      <Input
-                        label="Senha"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Mínimo de 6 caracteres"
-                        value={form.password}
-                        onChange={updateForm('password')}
-                        icon={<Lock size={17} />}
-                        error={errors.password}
-                        required
-                        autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                        className="min-h-12 rounded-2xl bg-[--bg-elevated] shadow-sm"
-                        iconRight={
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword((current) => !current)}
-                            className="flex h-9 w-9 items-center justify-center rounded-xl text-[--text-tertiary] transition-colors hover:bg-[--bg-hover] hover:text-[--text-primary]"
-                            aria-label={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                            aria-pressed={showPassword}
-                          >
-                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                          </button>
-                        }
-                      />
-
-                      <div className="mt-1.5 flex items-center justify-between gap-3 px-1">
-                        <p className="inline-flex items-center gap-1.5 text-xs text-[--text-tertiary]">
-                          <Fingerprint size={11} />
-                          Autenticação protegida
-                        </p>
-                        {mode === 'login' && (
-                          <button
-                            type="button"
-                            onClick={() => switchMode('forgot')}
-                            className="min-h-10 text-xs font-bold text-[--text-brand] hover:underline"
-                          >
-                            Esqueci a senha
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="lg"
-                    fullWidth
-                    loading={isLoading}
-                    disabled={isGoogleLoading}
-                    className="login-primary-action min-h-[52px] rounded-2xl text-[15px] shadow-lg"
-                    iconRight={<ArrowRight size={17} />}
-                  >
-                    {content.action}
-                  </Button>
-                </form>
+                <LoginForm
+                  mode={mode}
+                  action={content.action}
+                  loading={isLoading}
+                  disabled={isGoogleLoading}
+                  onForgot={() => switchMode('forgot')}
+                  onEdit={() => {
+                    clearError()
+                    setSuccessMsg('')
+                  }}
+                  onSubmit={handleSubmit}
+                />
 
                 <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3">
                   <ShieldCheck size={15} className="mt-0.5 flex-shrink-0 text-[--success-icon]" />

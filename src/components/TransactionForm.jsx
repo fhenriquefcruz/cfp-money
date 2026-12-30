@@ -264,6 +264,12 @@ export default function TransactionForm({
         )
       : null
 
+  // Datas trocadas aparecem na hora, sem esperar o envio.
+  const dueDateProblem =
+    isExpense && form.dueDate && form.date && form.dueDate < form.date
+      ? 'O pagamento não pode ser anterior à compra'
+      : ''
+
   const validate = () => {
     const errs = {}
     if (!form.amount || parseCurrency(form.amount) <= 0) errs.amount = 'Informe um valor válido'
@@ -273,8 +279,7 @@ export default function TransactionForm({
     if (!form.date) errs.date = 'Data obrigatória'
     if (showCreditFields && !paymentDate && !keepsUnlinked)
       errs.dueDate = 'Informe o dia em que você vai pagar'
-    if (isExpense && form.dueDate && form.date && form.dueDate < form.date)
-      errs.dueDate = 'O pagamento não pode ser anterior à compra'
+    if (dueDateProblem) errs.dueDate = dueDateProblem
     if (form.isInstallment && parseInt(form.installments) < 2)
       errs.installments = 'Mínimo 2 parcelas'
     if (showCreditFields && paymentCard && form.isInstallment && !errs.installments) {
@@ -878,7 +883,7 @@ export default function TransactionForm({
             <CardPaymentFields
               form={form}
               update={update}
-              errors={errors}
+              errors={{ ...errors, dueDate: errors.dueDate || dueDateProblem }}
               cards={selectableCards}
               cardsLoading={creditCardsLoading}
               selectedCard={selectedCreditCard}

@@ -5,7 +5,10 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ChevronDown } from 'lucide-react'
 import { useBudgets, useCategories, useTransactions } from '../contexts/AppContext'
-import { Button, Card, EmptyState, Input, Modal } from './ui'
+import { useFieldCheck } from '../hooks/useFieldCheck'
+import { readMoney, writeMoney } from '../domain/tolerantInput'
+import MoneyInput from './MoneyInput'
+import { Button, Card, EmptyState, Modal } from './ui'
 import { formatCurrency } from '../utils'
 import {
   budgetMonthKey,
@@ -153,6 +156,12 @@ export default function Budgets() {
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ categoryId: '', amount: '' })
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const check = useFieldCheck(form, {
+    categoryId: (value) => (value ? '' : 'Escolha uma categoria.'),
+    amount: (value) =>
+      readMoney(value) > 0 ? '' : 'Escreva um valor maior que zero, como 500 ou 1.234,56.',
+  })
 
   const expenseCategories = useMemo(
     () => categories.filter((category) => category.type === 'expense'),
@@ -197,19 +206,23 @@ export default function Budgets() {
   const openEditor = ({ categoryId = '', amount = '' } = {}) => {
     setForm({
       categoryId,
-      amount: amount === '' ? '' : String(amount),
+      amount: amount === '' ? '' : writeMoney(moneyToCents(amount)),
     })
+    check.reset()
+    setSaveError('')
     setModalOpen(true)
   }
 
   const handleSave = async () => {
-    const amount = Number(form.amount)
-    if (!form.categoryId || !Number.isFinite(amount) || amount <= 0) return
+    if (!check.checkAll()) return
 
     setSaving(true)
+    setSaveError('')
     try {
-      await saveBudget(form.categoryId, amount, selectedMonth)
+      await saveBudget(form.categoryId, readMoney(form.amount) / 100, selectedMonth)
       setModalOpen(false)
+    } catch {
+      setSaveError('Não foi possível salvar o orçamento. Confira a conexão e tente de novo.')
     } finally {
       setSaving(false)
     }
@@ -422,7 +435,7 @@ export default function Budgets() {
         onClose={() => setModalOpen(false)}
         title={`Limite a partir de ${selectedLabel.toLowerCase()}`}
       >
-        <div className="space-y-4">
+        <div ref={check.formRef} className="space-y-4">
           <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3 text-xs leading-relaxed text-[--brand-700]">
             Este limite passa a valer em {selectedLabel.toLowerCase()} e continua nos meses
             seguintes até você alterá-lo novamente. Meses anteriores não serão modificados.
@@ -436,6 +449,8 @@ export default function Budgets() {
             </label>
             <select
               id="budget-category"
+              aria-invalid={check.errors.categoryId ? 'true' : undefined}
+              aria-describedby={check.errors.categoryId ? 'budget-category-error' : undefined}
               value={form.categoryId}
               onChange={(event) =>
                 setForm((current) => ({
@@ -452,22 +467,26 @@ export default function Budgets() {
                 </option>
               ))}
             </select>
+            {check.errors.categoryId && (
+              <p id="budget-category-error" className="mt-1 text-xs text-[--danger-text]">
+                {check.errors.categoryId}
+              </p>
+            )}
           </div>
 
-          <Input
+          <MoneyInput
             label="Limite mensal (R$)"
-            type="number"
-            step="0.01"
-            min="1"
-            placeholder="Ex: 500,00"
+            placeholder="500,00"
             value={form.amount}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                amount: event.target.value,
-              }))
-            }
+            onChange={(amount) => setForm((current) => ({ ...current, amount }))}
+            onBlur={check.leave('amount')}
+            error={check.errors.amount}
           />
+          {saveError && (
+            <p role="alert" className="text-sm text-[--danger-text]">
+              {saveError}
+            </p>
+          )}
 
           <Button variant="primary" fullWidth onClick={handleSave} loading={saving}>
             Salvar orçamento

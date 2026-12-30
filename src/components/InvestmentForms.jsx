@@ -7,6 +7,7 @@ import {
   normalizeInvestmentFields,
   parseMoneyToCents,
 } from '../domain/investments'
+import MoneyInput from './MoneyInput'
 import { Button, Input, Modal, Select } from './ui'
 
 // Mesmo envio para os dois formulários: valida, trava o clique duplo e mostra o erro.
@@ -77,8 +78,6 @@ function FormModal({ title, form, submitLabel, onClose, children }) {
   )
 }
 
-const moneyInput = { inputMode: 'decimal', maxLength: 17, required: true }
-
 export function InvestmentForm({ investment, onSave, onClose }) {
   const [fields, setFields] = useState(() => ({
     name: investment?.name ?? '',
@@ -128,13 +127,17 @@ export function InvestmentForm({ investment, onSave, onClose }) {
       </Select>
       <Input label="Instituição (opcional)" maxLength={120} {...bind('institution')} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Input label="Valor aplicado (R$)" {...moneyInput} {...bind('invested')} />
-        <Input
+        <MoneyInput
+          label="Valor aplicado (R$)"
+          required
+          value={fields.invested}
+          onChange={(invested) => setFields((previous) => ({ ...previous, invested }))}
+        />
+        <MoneyInput
           label="Valor atual (R$)"
-          {...moneyInput}
-          required={false}
           placeholder="Igual ao aplicado"
-          {...bind('current')}
+          value={fields.current}
+          onChange={(current) => setFields((previous) => ({ ...previous, current }))}
         />
         <Input label="Data do valor atual" type="date" required {...bind('valuedAt')} />
         <Input label="Vencimento (opcional)" type="date" {...bind('maturityDate')} />
@@ -188,12 +191,7 @@ export function InvestmentMovementForm({ investment, onSave, onClose }) {
           </option>
         ))}
       </Select>
-      <Input
-        label={amountLabel}
-        {...moneyInput}
-        value={amount}
-        onChange={(e) => setAmount(e.target.value)}
-      />
+      <MoneyInput label={amountLabel} required value={amount} onChange={setAmount} />
       {type === 'valuation' && (
         <Input
           label="Data do valor"

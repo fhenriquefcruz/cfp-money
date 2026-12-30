@@ -1,6 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { clsx } from 'clsx'
+import { localTodayIso } from '../domain/investmentDates'
+import { readDate } from '../domain/tolerantInput'
 
 const MONTHS = Array.from({ length: 12 }, (_, month) =>
   new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(new Date(2026, month, 1)),
@@ -134,6 +136,12 @@ export default function CalendarDateField({
           required={required}
           disabled={disabled}
           onChange={onChange}
+          onPaste={(event) => {
+            const date = readDate(event.clipboardData.getData('text'), localTodayIso())
+            if (!date) return
+            event.preventDefault()
+            select(date)
+          }}
           onPointerDown={(event) => {
             if (event.button !== 0) return
             event.preventDefault()

@@ -1,6 +1,7 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { normalizeCreditCard, paymentDay } from '../domain/creditCards'
-import { maskCurrency, parseCurrency } from '../domain/currencyMask'
+import { maskCurrency, parseCurrency, pasteCurrency } from '../domain/currencyMask'
+import { useFieldCheck } from '../hooks/useFieldCheck'
 import { Button, Input } from './ui'
 import WalletCard from './WalletCard'
 
@@ -15,24 +16,16 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
     limit: card?.limit ? maskCurrency(String(Math.round(card.limit * 100))) : '',
   }))
   const [more, setMore] = useState(Boolean(card))
-  const [errors, setErrors] = useState({})
-  const formRef = useRef(null)
+  const { formRef, errors, leave, checkAll } = useFieldCheck(form, {
+    name: (value) => (value.trim() ? '' : 'Dê um nome ao cartão, como Nubank ou Cartão da Ana.'),
+    last4: (value) => (!value || value.length === 4 ? '' : 'Faltam números: são 4.'),
+    day: (value) => (!value || (value >= 1 && value <= 31) ? '' : 'Use um dia entre 1 e 31.'),
+  })
 
-  const set = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }))
-    setErrors((current) => ({ ...current, [field]: '' }))
-  }
+  const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
   const submit = () => {
-    const next = {}
-    if (!form.name.trim()) next.name = 'Dê um nome ao cartão, como Nubank ou Cartão da Ana.'
-    if (form.last4 && form.last4.length !== 4) next.last4 = 'Faltam números: são 4.'
-    if (form.day && !(form.day >= 1 && form.day <= 31)) next.day = 'Use um dia entre 1 e 31.'
-    setErrors(next)
-    if (Object.keys(next).length) {
-      setTimeout(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
-      return
-    }
+    if (!checkAll()) return
     const day = Number(form.day) || 0
     onSave(
       normalizeCreditCard({
@@ -66,6 +59,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
         onChange={(event) => set('name', event.target.value)}
         placeholder="Ex.: Nubank"
         maxLength={60}
+        onBlur={leave('name')}
         error={errors.name}
         autoFocus
       />
@@ -88,6 +82,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
               inputMode="numeric"
               autoComplete="off"
               placeholder="Opcional"
+              onBlur={leave('last4')}
               error={errors.last4}
               autoFocus={!card}
             />
@@ -98,6 +93,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
               inputMode="numeric"
               autoComplete="off"
               placeholder="Opcional"
+              onBlur={leave('day')}
               error={errors.day}
             />
           </div>
@@ -105,6 +101,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
             label="Limite"
             value={form.limit}
             onChange={(event) => set('limit', maskCurrency(event.target.value))}
+            onPaste={pasteCurrency((value) => set('limit', value))}
             inputMode="decimal"
             autoComplete="off"
             placeholder="Opcional"

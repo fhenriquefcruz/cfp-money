@@ -1,5 +1,5 @@
 import React from 'react'
-import { maskCurrency } from '../domain/currencyMask'
+import { maskCurrency, pasteCurrency } from '../domain/currencyMask'
 
 // Valor que entra pelos centavos, como nos aplicativos de banco.
 export default function CurrencyInput({
@@ -44,6 +44,7 @@ export default function CurrencyInput({
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(maskCurrency(e.target.value))}
+          onPaste={pasteCurrency(onChange)}
           onKeyDown={(e) => {
             const allowed = [
               'Backspace',
