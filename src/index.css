@@ -1593,19 +1593,15 @@ button.category-composition-item[aria-pressed='true'] {
 }
 .month-report__month {
   max-height: 0;
-  opacity: 0;
   visibility: hidden;
-  transition:
-    max-height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out),
-    visibility 220ms;
+  transition: 220ms var(--ease-out);
+  transition-property: max-height, visibility;
 }
 .month-report:is(:hover, :focus-visible) .month-report__leaf {
   transform: rotateX(180deg);
 }
 .month-report:is(:hover, :focus-visible) .month-report__month {
   max-height: 1.25rem;
-  opacity: 1;
   visibility: visible;
 }
 @media (hover: none) {
