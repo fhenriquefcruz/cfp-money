@@ -19,7 +19,9 @@ test('produção pública apresenta o Meu Real, abre login e carrega PWA', async
   await expect(page).toHaveTitle(/Meu Real/)
   const presentation = page.getByRole('heading', { name: /Seu dinheiro faz mais sentido/ })
   await expect(
-    page.getByRole('heading', { name: /Seu dinheiro faz mais sentido|Entre na sua conta|Continue com clareza/ }),
+    page.getByRole('heading', {
+      name: /Seu dinheiro faz mais sentido|Entre na sua conta|Continue com clareza/,
+    }),
   ).toBeVisible()
   if (await presentation.isVisible()) {
     await expect(page.getByText('Exemplo ilustrativo')).toBeVisible()
