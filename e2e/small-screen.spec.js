@@ -8,7 +8,7 @@ for (const width of [320, 390]) {
     await prepareE2EPage(page, '/reports')
     const fits = (locator) =>
       locator.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)
-    const month = page.getByRole('button', { name: /^Mês final do relatório/ })
+    const month = page.getByRole('button', { name: /^Último mês do relatório/ })
     await expect(month).toBeVisible()
     expect(await fits(month.locator('span'))).toBe(true)
 
