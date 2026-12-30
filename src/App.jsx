@@ -68,7 +68,7 @@ const AppRoutes = () => {
   if (loading) return <LoadingScreen label="Conferindo o seu acesso" />
   if (!user) {
     return (
-      <Suspense fallback={<LoadingScreen />}>
+      <Suspense key={pathname} fallback={<LoadingScreen />}>
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/apresentacao" element={<Landing />} />
@@ -91,12 +91,19 @@ const AppRoutes = () => {
                   ref={mainRef}
                   className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:scroll-pt-24 lg:px-8 lg:pb-8 lg:pt-[92px]"
                 >
-                  <Suspense
-                    fallback={
-                      <Working label="Abrindo a tela" lines={5} onRetry={reload} className="p-4" />
-                    }
-                  >
-                    <BlockedAccountGate>
+                  <BlockedAccountGate>
+                    {/* A chave troca a tela na hora do toque; sem ela, a antiga fica parada até a nova chegar. */}
+                    <Suspense
+                      key={pathname}
+                      fallback={
+                        <Working
+                          label="Abrindo a tela"
+                          lines={5}
+                          onRetry={reload}
+                          className="p-4"
+                        />
+                      }
+                    >
                       <Routes>
                         <Route path="/" element={<Navigate to="/dashboard" />} />
                         <Route path="/dashboard" element={<Dashboard />} />
@@ -128,8 +135,8 @@ const AppRoutes = () => {
                         <Route path="/404" element={<NotFound />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
-                    </BlockedAccountGate>
-                  </Suspense>
+                    </Suspense>
+                  </BlockedAccountGate>
                 </main>
                 <Onboarding />
                 <LegalGate />

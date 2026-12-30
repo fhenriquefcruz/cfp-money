@@ -52,18 +52,6 @@ body {
 
 /* Transições suaves para mudanças de rota */
 
-@keyframes pageEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* Botões mais fáceis de tocar no mobile */
 @media (max-width: 640px) {
   button,
