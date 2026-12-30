@@ -135,7 +135,7 @@ function AccountMenu({ accountItems, profileName, avatarSrc, onAvatarError, onLo
       <div
         id={menuId}
         hidden={!open}
-        className="glass-sheet absolute right-0 top-full mt-3 w-56 rounded-2xl border border-[--border-default] p-2"
+        className="glass-sheet absolute right-0 top-full mt-[18px] w-56 rounded-2xl border border-[--border-default] p-2"
       >
         <p className="truncate px-3 py-2 text-sm font-bold text-[--text-primary]">{profileName}</p>
         {accountItems.map(({ to, icon: Icon, label }) => (

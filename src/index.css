@@ -216,12 +216,6 @@ textarea {
     border-radius: var(--radius-xl);
   }
 
-  .report-kpi {
-    min-height: 6rem;
-    align-items: flex-start;
-    padding: 0.875rem;
-  }
-
   .reports-saving-rate {
     align-items: flex-start;
   }
@@ -1267,9 +1261,9 @@ textarea {
 @media (min-width: 640px) {
   .transaction-row {
     grid-template-areas:
-      'icon main amount select actions'
+      'icon main actions amount select'
       'panel panel panel panel panel';
-    grid-template-columns: 2.5rem minmax(0, 1fr) auto 2.5rem auto;
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto auto 2.5rem;
     padding-inline: 1rem;
   }
 

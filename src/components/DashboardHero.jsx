@@ -41,7 +41,7 @@ export default function DashboardHero({
         <div className="min-w-0">
           <p className="text-[15px] font-medium text-[--hero-text]">{greeting}</p>
           <div className="dashboard-month-nav mt-1 flex min-w-0 items-center justify-between gap-2">
-            <h1 className="flex min-w-0 flex-wrap items-baseline gap-x-3 leading-none text-white">
+            <h1 className="min-w-0 leading-none text-white">
               <span className="sr-only">Início, </span>
               <AnimatePresence mode="popLayout" initial={false}>
                 <motion.span
@@ -50,14 +50,12 @@ export default function DashboardHero({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -16 }}
                   transition={{ duration: 0.18 }}
-                  className="text-[clamp(1.75rem,9vw,2.5rem)] font-extrabold tracking-[-0.045em] first-letter:uppercase lg:text-[clamp(2.75rem,4.6vw,4rem)]"
+                  className="inline-block text-[clamp(1.75rem,9vw,2.5rem)] font-extrabold tracking-[-0.045em] first-letter:uppercase lg:text-[clamp(2.75rem,4.6vw,4rem)]"
                 >
                   {month}
                 </motion.span>
               </AnimatePresence>
-              <span className="text-lg font-semibold tabular-nums text-[--hero-text]">
-                {date.getFullYear()}
-              </span>
+              <span className="sr-only"> de {date.getFullYear()}</span>
             </h1>
             <div className="flex shrink-0 gap-1.5">
               <button
@@ -78,15 +76,18 @@ export default function DashboardHero({
               </button>
             </div>
           </div>
-          {!isCurrentMonth && (
-            <button
-              type="button"
-              onClick={() => onChange(new Date())}
-              className="min-h-11 text-sm font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
-            >
-              Voltar para o mês atual
-            </button>
-          )}
+          <p className="mt-1.5 flex h-6 items-center gap-4 text-lg font-semibold tabular-nums text-[--hero-text]">
+            <span aria-hidden="true">{date.getFullYear()}</span>
+            {!isCurrentMonth && (
+              <button
+                type="button"
+                onClick={() => onChange(new Date())}
+                className="min-h-11 text-sm font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
+              >
+                Voltar para o mês atual
+              </button>
+            )}
+          </p>
         </div>
 
         <div className="min-w-0 lg:row-span-2 lg:border-l lg:border-white/15 lg:pl-12">
@@ -140,7 +141,7 @@ export default function DashboardHero({
         <div className="flex gap-2.5 self-end max-[359px]:flex-col max-[359px]:self-stretch">
           <Link
             to="/transactions?new=1"
-            className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-white px-2 text-sm font-bold text-[--hero-ink] no-underline hover:bg-[--hero-text] hover:no-underline max-[359px]:flex-none sm:w-[188px] sm:flex-none"
+            className="flex h-[52px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-white px-2 text-[13px] font-bold text-[--hero-ink] no-underline hover:bg-[--hero-text] hover:no-underline max-[359px]:flex-none sm:w-[188px] sm:flex-none sm:gap-2 sm:text-sm"
           >
             <Plus size={18} aria-hidden="true" className="shrink-0" />
             Nova transação

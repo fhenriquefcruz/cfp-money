@@ -2,15 +2,18 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 
 const BARS = [
-  ['income', 'bg-[--success-icon]'],
-  ['expenses', 'bg-[--danger-icon]'],
-  ['balance', 'bg-[--brand-500]'],
+  ['income', 'bg-[--leaf-income]'],
+  ['expenses', 'bg-[--leaf-expense]'],
+  ['balance', 'bg-[--leaf-balance]'],
 ]
 
 // A folhinha vira e mostra o mês em três barras: receitas, despesas e resultado.
 // No toque não há mouse, então ela já aparece virada.
 export default function MonthReportLink({ month, monthName, summary }) {
-  const values = BARS.map(([key, color]) => [key, color, Math.max(0, Number(summary[key]) || 0)])
+  const values = BARS.map(([key, color]) => {
+    const value = Number(summary[key]) || 0
+    return [key, value < 0 ? 'bg-[--leaf-expense]' : color, Math.abs(value)]
+  })
   const largest = Math.max(...values.map(([, , value]) => value))
 
   return (

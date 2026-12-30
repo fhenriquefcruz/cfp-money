@@ -20,7 +20,11 @@ export default function TransactionPeriodCard({
   return (
     <div className="aurora-card rounded-3xl p-3 sm:p-4">
       {monthTitle ? (
-        <div role="group" aria-label="Mês exibido" className="flex items-center gap-3">
+        <div
+          role="group"
+          aria-label="Mês exibido"
+          className="flex items-center gap-1 min-[360px]:gap-3"
+        >
           <button
             type="button"
             onClick={() => onMove(-1)}
@@ -30,7 +34,7 @@ export default function TransactionPeriodCard({
             <ChevronLeft size={18} />
           </button>
           <div className="min-w-0 flex-1 text-center">
-            <p className="text-lg font-black tracking-tight text-[--text-primary] min-[360px]:text-xl sm:text-2xl">
+            <p className="text-base font-black tracking-tight text-[--text-primary] min-[360px]:text-xl sm:text-2xl">
               {monthTitle}
             </p>
             <p className="text-xs text-[--text-tertiary]">

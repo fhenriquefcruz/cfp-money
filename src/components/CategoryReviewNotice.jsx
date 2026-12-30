@@ -33,7 +33,7 @@ export default function CategoryReviewNotice({
   return (
     <p className="text-center">
       <button type="button" onClick={onReview} aria-pressed={reviewActive} className={LINK}>
-        {reviewActive ? 'Mostrar todos os lançamentos' : `${message}, em todos os meses`}
+        {reviewActive ? 'Mostrar todos os lançamentos' : `${message} no total`}
       </button>
     </p>
   )

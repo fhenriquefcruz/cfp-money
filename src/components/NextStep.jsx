@@ -48,7 +48,7 @@ function Step({ step, children }) {
       </p>
       <Link
         to={step.to}
-        className="inline-flex min-h-11 items-center px-1 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
+        className="inline-flex min-h-11 items-center max-sm:-ml-1 px-1 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white"
       >
         {step.actionLabel}
       </Link>

@@ -30,6 +30,10 @@
   --hero-ink: #12499c;
   --hero-good: #8fe0b0;
   --hero-bad: #ffb4ae;
+  /* A folhinha do Relatório é branca nos dois temas. */
+  --leaf-income: #2f7a4d;
+  --leaf-expense: #b0473f;
+  --leaf-balance: #3478e5;
   --ambient:
     radial-gradient(
       ellipse 60% 40% at 92% 0,
@@ -44,6 +48,7 @@
 }
 
 :root[data-theme='light'] {
+  color-scheme: light;
   /* Backgrounds */
   --bg-app: #f3f7fd;
   --bg-surface: #ffffff;
@@ -111,6 +116,7 @@
 }
 
 :root[data-theme='dark'] {
+  color-scheme: dark;
   --bg-app: #071222;
   --bg-surface: #102138;
   --bg-elevated: #162b46;
