@@ -1578,6 +1578,6 @@ button.category-composition-item[aria-pressed='true'] {
   }
   .month-report .month-report__month {
     max-height: 1.25rem;
-    opacity: 1;
+    visibility: visible;
   }
 }
