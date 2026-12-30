@@ -87,10 +87,10 @@ const StandardInput = ({ label, error, icon, iconRight, className, ...props }) =
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : props['aria-describedby']}
           className={clsx(
-            'w-full bg-[--bg-surface] border rounded-xl px-4 py-2.5 text-sm text-[--text-primary] placeholder:text-[--text-tertiary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] transition-all',
+            'min-h-11 w-full bg-[--bg-surface] border rounded-xl px-4 py-2.5 text-sm text-[--text-primary] placeholder:text-[--text-tertiary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] transition-all',
             icon ? 'pl-10' : '',
             iconRight || isDateField ? 'pr-11' : '',
-            error ? 'border-[--danger-border]' : 'border-[--border-default]',
+            error ? 'border-[--danger-icon]' : 'border-[--border-default]',
             className,
           )}
           {...props}
@@ -100,7 +100,7 @@ const StandardInput = ({ label, error, icon, iconRight, className, ...props }) =
             type="button"
             onClick={openDatePicker}
             aria-label={props.type === 'month' ? 'Abrir seletor de mês' : 'Abrir calendário'}
-            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[--text-secondary] hover:bg-[--bg-hover] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
+            className="absolute right-0 top-0 flex h-full min-h-11 w-11 items-center justify-center rounded-lg text-[--text-secondary] hover:bg-[--bg-hover] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
           >
             <svg
               aria-hidden="true"
@@ -157,8 +157,8 @@ export const Select = ({ label, error, children, className, ...props }) => {
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? errorId : props['aria-describedby']}
         className={clsx(
-          'w-full bg-[--bg-surface] border rounded-xl px-4 py-2.5 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] transition-all',
-          error ? 'border-[--danger-border]' : 'border-[--border-default]',
+          'min-h-11 w-full bg-[--bg-surface] border rounded-xl px-4 py-2.5 text-sm text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] transition-all',
+          error ? 'border-[--danger-icon]' : 'border-[--border-default]',
           className,
         )}
         {...props}

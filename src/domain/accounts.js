@@ -1,3 +1,5 @@
+import { readMoney, writeMoney } from './tolerantInput'
+
 export const ACCOUNT_TYPES = Object.freeze({
   bank: 'Banco',
   broker: 'Corretora',
@@ -17,22 +19,18 @@ export const ACCOUNT_ICONS = Object.freeze({
 export const MAX_ACCOUNT_BALANCE_CENTS = 999_999_999_999
 
 export function parseAccountBalance(value) {
-  const text = String(value ?? '').trim()
-  if (!/^-?\d{1,10}(?:[,.]\d{1,2})?$/.test(text)) {
-    throw new Error('Informe o saldo inicial em reais, com até duas casas decimais.')
+  const cents = readMoney(value)
+  if (cents === null) throw new Error('Escreva o saldo em reais, como 1.234,56.')
+  if (Math.abs(cents) > MAX_ACCOUNT_BALANCE_CENTS) {
+    throw new Error('Saldo inicial acima do limite permitido.')
   }
-  const negative = text.startsWith('-')
-  const [whole, fraction = ''] = text.replace(/^-/, '').split(/[,.]/)
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
-  if (cents > MAX_ACCOUNT_BALANCE_CENTS) throw new Error('Saldo inicial acima do limite permitido.')
-  return negative && cents !== 0 ? -cents : cents
+  return cents
 }
 
-export function accountBalanceInput(cents) {
-  if (!Number.isSafeInteger(cents) || Math.abs(cents) > MAX_ACCOUNT_BALANCE_CENTS) return ''
-  const absolute = Math.abs(cents)
-  return `${cents < 0 ? '-' : ''}${Math.floor(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`
-}
+export const accountBalanceInput = (cents) =>
+  Number.isSafeInteger(cents) && Math.abs(cents) <= MAX_ACCOUNT_BALANCE_CENTS
+    ? writeMoney(cents)
+    : ''
 
 export function formatAccountBalance(cents) {
   if (!Number.isSafeInteger(cents) || Math.abs(cents) > MAX_ACCOUNT_BALANCE_CENTS) {

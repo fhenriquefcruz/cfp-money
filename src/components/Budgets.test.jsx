@@ -114,7 +114,7 @@ describe('Budgets auditability', () => {
 
     expect(screen.queryByRole('button', { name: /Copiar/i })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Definir limite' }))
-    expect(screen.getByText(/continua nos meses seguintes até você/i)).toBeInTheDocument()
+    expect(screen.getByText(/em diante, até você mudar/i)).toBeInTheDocument()
   })
 
   it('avisa quando uma classificação suspeita pode distorcer o orçamento', () => {

@@ -18,7 +18,7 @@ import {
   getTransactionSeries,
 } from '../domain/transactionSeries'
 import { Button, Input, Modal } from './ui'
-import { maskCurrency, parseCurrency } from '../domain/currencyMask'
+import { maskCurrency, parseCurrency, pasteCurrency } from '../domain/currencyMask'
 
 function ScopeOption({ option, checked, onChange }) {
   return (
@@ -323,6 +323,7 @@ export default function TransactionSeriesModal({
                   inputMode="numeric"
                   value={amount}
                   onChange={(event) => setAmount(maskCurrency(event.target.value))}
+                  onPaste={pasteCurrency(setAmount)}
                   className="min-h-12 w-full rounded-xl border border-[--border-default] bg-[--bg-surface] pl-10 pr-3 text-lg font-black text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
                 />
               </div>

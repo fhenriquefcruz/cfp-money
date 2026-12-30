@@ -1,5 +1,5 @@
 import React from 'react'
-import { maskCurrency } from '../domain/currencyMask'
+import { maskCurrency, pasteCurrency } from '../domain/currencyMask'
 
 // Valor que entra pelos centavos, como nos aplicativos de banco.
 export default function CurrencyInput({
@@ -14,6 +14,12 @@ export default function CurrencyInput({
   const generatedId = React.useId()
   const inputId = id || generatedId
   const errorId = `${inputId}-error`
+  const [pasteProblem, setPasteProblem] = React.useState('')
+  const problem = pasteProblem || error
+  const change = (next) => {
+    setPasteProblem('')
+    onChange(next)
+  }
 
   return (
     <div>
@@ -39,11 +45,12 @@ export default function CurrencyInput({
           type="text"
           inputMode="numeric"
           required={required}
-          aria-invalid={error ? 'true' : undefined}
-          aria-describedby={error ? errorId : undefined}
+          aria-invalid={problem ? 'true' : undefined}
+          aria-describedby={problem ? errorId : undefined}
           placeholder={placeholder}
           value={value}
-          onChange={(e) => onChange(maskCurrency(e.target.value))}
+          onChange={(e) => change(maskCurrency(e.target.value))}
+          onPaste={pasteCurrency(change, setPasteProblem)}
           onKeyDown={(e) => {
             const allowed = [
               'Backspace',
@@ -60,12 +67,12 @@ export default function CurrencyInput({
           className={`w-full bg-[--bg-surface] border rounded-xl pl-10 pr-4 py-3 text-xl font-black
             text-[--text-primary] placeholder:text-[--text-tertiary] focus:outline-none
             focus:ring-2 focus:ring-[--brand-500] transition-all
-            ${error ? 'border-[--danger-border]' : 'border-[--border-default]'}`}
+            ${problem ? 'border-[--danger-icon]' : 'border-[--border-default]'}`}
         />
       </div>
-      {error && (
+      {problem && (
         <p id={errorId} className="text-xs text-[--danger-text] mt-1">
-          {error}
+          {problem}
         </p>
       )}
     </div>

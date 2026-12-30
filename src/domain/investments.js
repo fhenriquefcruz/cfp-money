@@ -1,4 +1,5 @@
 import { addDaysIso, daysBetweenIso } from './investmentDates'
+import { readMoney, writeMoney } from './tolerantInput'
 
 export const INVESTMENT_KINDS = Object.freeze({
   fixed_income: 'Renda fixa',
@@ -19,20 +20,13 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const isDate = (value) =>
   typeof value === 'string' && ISO_DATE.test(value) && addDaysIso(value, 0) === value
 
-// Aceita "1.234,56", "1234,56", "1234.56" e "1.234".
 export function parseMoneyToCents(value) {
-  const text = String(value ?? '').replace(/R\$|\s/g, '')
-  const plain =
-    text.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(text)
-      ? text.replace(/\./g, '').replace(',', '.')
-      : text
-  if (!/^\d{1,10}(\.\d{1,2})?$/.test(plain)) {
-    throw new Error('Informe um valor em reais, como 1.234,56.')
-  }
-  return Math.round(Number(plain) * 100)
+  const cents = readMoney(value)
+  if (cents === null || cents < 0) throw new Error('Informe um valor em reais, como 1.234,56.')
+  return cents
 }
 
-export const centsToInput = (cents) => ((cents || 0) / 100).toFixed(2).replace('.', ',')
+export const centsToInput = (cents) => writeMoney(cents || 0)
 
 export function normalizeInvestmentFields(input, today) {
   const name = String(input.name ?? '').trim()

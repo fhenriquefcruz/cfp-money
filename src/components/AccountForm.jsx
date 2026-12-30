@@ -6,6 +6,8 @@ import {
   normalizeAccountFields,
   parseAccountBalance,
 } from '../domain/accounts'
+import { useFieldCheck } from '../hooks/useFieldCheck'
+import MoneyInput from './MoneyInput'
 import { Button, Input, Modal, Select } from './ui'
 
 export default function AccountForm({ account, onClose, onSave }) {
@@ -20,12 +22,27 @@ export default function AccountForm({ account, onClose, onSave }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const lock = useRef(false)
+  const [showLook, setShowLook] = useState(false)
+  const needsInstitution = ['bank', 'broker'].includes(fields.type)
+  const check = useFieldCheck(fields, {
+    name: (value) => (value.trim() ? '' : 'Dê um nome à conta, como "Conta do dia a dia".'),
+    institution: (value) =>
+      !needsInstitution || value.trim() ? '' : 'Diga o nome do banco ou da corretora.',
+    balance: (value) => {
+      try {
+        parseAccountBalance(value)
+        return ''
+      } catch (problem) {
+        return problem.message
+      }
+    },
+  })
   const change = (key) => (event) =>
     setFields((current) => ({ ...current, [key]: event.target.value }))
 
   async function submit(event) {
     event.preventDefault()
-    if (lock.current) return
+    if (lock.current || !check.checkAll()) return
     let input
     try {
       input = normalizeAccountFields({
@@ -62,13 +79,15 @@ export default function AccountForm({ account, onClose, onSave }) {
       closeOnBackdrop={!busy}
       closeOnEscape={!busy}
     >
-      <form className="space-y-4" onSubmit={submit}>
+      <form ref={check.formRef} className="space-y-4" onSubmit={submit} noValidate>
         <Input
           label="Nome da conta"
           required
           maxLength={80}
           value={fields.name}
           onChange={change('name')}
+          onBlur={check.leave('name')}
+          error={check.errors.name}
           disabled={busy}
         />
         <Select label="Tipo de conta" value={fields.type} onChange={change('type')} disabled={busy}>
@@ -79,42 +98,55 @@ export default function AccountForm({ account, onClose, onSave }) {
           ))}
         </Select>
         <Input
-          label="Instituição"
-          required={['bank', 'broker'].includes(fields.type)}
+          label={needsInstitution ? 'Instituição' : 'Instituição (opcional)'}
+          required={needsInstitution}
           maxLength={120}
           value={fields.institution}
           onChange={change('institution')}
+          onBlur={check.leave('institution')}
+          error={check.errors.institution}
           disabled={busy}
         />
-        <Input
+        <MoneyInput
           label="Saldo inicial (R$)"
+          // O teclado de números do iPhone não tem o sinal de menos, e a conta pode começar negativa.
+          inputMode="text"
           required
-          inputMode="decimal"
-          maxLength={14}
           value={fields.balance}
-          onChange={change('balance')}
+          onChange={(balance) => setFields((current) => ({ ...current, balance }))}
+          onBlur={check.leave('balance')}
+          error={check.errors.balance}
           disabled={busy}
         />
-        <p className="text-xs text-[--text-secondary]">
-          Valor declarado por você. Use vírgula ou ponto decimal, sem separador de milhar.
-        </p>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <Input
-            label="Cor"
-            type="color"
-            value={fields.color}
-            onChange={change('color')}
-            disabled={busy}
-            className="min-h-11"
-          />
-          <Select label="Ícone" value={fields.icon} onChange={change('icon')} disabled={busy}>
-            {Object.entries(ACCOUNT_ICONS).map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </Select>
-        </div>
+        {!showLook && (
+          <button
+            type="button"
+            onClick={() => setShowLook(true)}
+            className="min-h-11 text-sm font-bold text-[--text-brand] hover:underline"
+          >
+            Escolher cor e ícone
+          </button>
+        )}
+        {showLook && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <Input
+              label="Cor"
+              autoFocus
+              type="color"
+              value={fields.color}
+              onChange={change('color')}
+              disabled={busy}
+              className="min-h-11"
+            />
+            <Select label="Ícone" value={fields.icon} onChange={change('icon')} disabled={busy}>
+              {Object.entries(ACCOUNT_ICONS).map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-[--danger-text]">
             {error}
