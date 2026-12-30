@@ -52,4 +52,22 @@ describe('Modal', () => {
 
     expect(onClose).toHaveBeenCalledOnce()
   })
+
+  test('fecha com Esc antes de o foco chegar à janela', () => {
+    const onClose = vi.fn()
+    const modal = (isOpen) => (
+      <>
+        <button type="button">Abrir</button>
+        <Modal isOpen={isOpen} onClose={onClose} title="Nova transação">
+          <p>Conteúdo</p>
+        </Modal>
+      </>
+    )
+    const { rerender } = render(modal(false))
+    screen.getByRole('button', { name: 'Abrir' }).focus()
+    rerender(modal(true))
+    fireEvent.keyDown(document.activeElement, { key: 'Escape' })
+
+    expect(onClose).toHaveBeenCalledOnce()
+  })
 })
