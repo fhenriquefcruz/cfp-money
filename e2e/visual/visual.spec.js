@@ -102,7 +102,8 @@ for (const [name, route, selector] of ROUTES) {
       ).toContainText('125,37')
     }
 
-    await expect(page).toHaveScreenshot(`${name}.png`, {
+    // `soft`: uma diferença aqui não esconde a dos gráficos, logo abaixo.
+    await expect.soft(page).toHaveScreenshot(`${name}.png`, {
       fullPage: true,
       animations: 'disabled',
       caret: 'hide',
