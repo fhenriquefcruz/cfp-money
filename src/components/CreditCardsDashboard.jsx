@@ -1,219 +1,41 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, CreditCard, Settings2 } from 'lucide-react'
+import { clsx } from 'clsx'
+import { CalendarDays, Plus, Settings2 } from 'lucide-react'
 import { useCreditCards, useInvoiceEvents, useTransactions } from '../contexts/AppContext'
 import { buildCreditCardCenter, monthKeyFromDate, shiftMonthKey } from '../domain/creditCardCenter'
 import { summarizeCardLinks } from '../domain/cardLinkageSummary'
 import { auditLoadedCardInvoices } from '../domain/cardInvoiceReadOnlyAudit'
 import { summarizeCardInstallments } from '../domain/cardInstallments'
 import { buildInvoiceBlocks } from '../domain/invoiceBlocks'
+import { orderWallet } from '../domain/cardWallet'
 import { localTodayIso } from '../domain/investmentDates'
 import { formatCurrency, formatDate } from '../utils'
 import { Button, Card } from './ui'
-import CardInstallmentsSection from './CardInstallmentsSection'
+import CardWallet from './CardWallet'
+import CreditCardModal from './CreditCardModal'
+import CreditCardDetails from './CreditCardDetails'
 import InvoiceLifecycleModal from './InvoiceLifecycleModal'
 import CreditCardsSettingsCard from './CreditCardsSettingsCard'
 import SummarySection from './SummarySection'
 import MonthPicker from './MonthPicker'
-import CategoryIcon from './CategoryIcon'
 
 const CardReconciliationModal = React.lazy(() => import('./CardReconciliationModal'))
-
-// Só os estados que mudam o que a pessoa faz; os demais ficam claros pelo valor e pela data.
-const STATUS = {
-  forming: 'Em formação',
-  closed: 'Fechada',
-  due_today: 'Vence hoje',
-  partially_paid: 'Paga em parte',
-  overdue: 'Vencida',
-  overdue_partial: 'Vencida, paga em parte',
-  overpaid: 'Com crédito',
-  past_due: 'Vencimento passado',
-  future: 'Futura',
-}
-
-const cardLabel = ({ name, last4 }) => `${name}${last4 ? ` •••• ${last4}` : ''}`
-
-function Fact({ label, children }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-[--text-tertiary]">{label}</dt>
-      <dd className="text-right font-bold tabular-nums text-[--text-primary]">{children}</dd>
-    </div>
-  )
-}
-
-function LimitUsage({ invoice, installments }) {
-  const limit = Math.max(0, Number(invoice.card.limit) || 0)
-  if (!limit) return null
-
-  const committed =
-    invoice.lifecycle.remainingAmount +
-    invoice.futureCommitmentTotal +
-    installments.remaining +
-    installments.futureRemaining
-  const usage = Math.round((committed / limit) * 100)
-  const exceeded = committed > limit
-
-  return (
-    <div className="text-xs">
-      <div className="flex justify-between gap-2">
-        <span className="text-[--text-tertiary]">Limite comprometido a partir deste mês</span>
-        <strong className={exceeded ? 'text-[--danger-text]' : 'text-[--text-primary]'}>
-          {usage}%
-        </strong>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[--bg-hover]">
-        <div
-          className={`h-full rounded-full ${exceeded ? 'bg-[--danger-icon]' : 'bg-[--brand-500]'}`}
-          style={{ width: `${Math.min(100, usage)}%` }}
-        />
-      </div>
-      <p className="mt-1.5 text-[--text-tertiary]">
-        {formatCurrency(committed)} de {formatCurrency(limit)} ·{' '}
-        {exceeded
-          ? `excede em ${formatCurrency(committed - limit)}`
-          : `margem de ${formatCurrency(limit - committed)}`}
-      </p>
-    </div>
-  )
-}
-
-function InvoiceBlock({ block, today, startOpen, onManage }) {
-  const { invoice, installments, remaining, total, late, dueDate } = block
-  const name = invoice ? cardLabel(invoice.card) : 'Outros cartões'
-  const hasInvoice = Boolean(invoice && (invoice.itemCount > 0 || invoice.events.length > 0))
-  const status = hasInvoice ? STATUS[invoice.status] : ''
-  const canPay = Boolean(invoice && invoice.lifecycle.remainingAmount > 0)
-
-  let summary = total > 0 ? 'Tudo pago' : 'Nada para pagar'
-  if (remaining > 0) {
-    let when = `vence ${formatDate(dueDate)}`
-    if (late > 0) {
-      when =
-        late < remaining ? `${formatCurrency(late)} em atraso` : `venceu ${formatDate(dueDate)}`
-    } else if (dueDate < today) when = 'confira se já pagou'
-    summary = `${formatCurrency(remaining)} · ${when}`
-  }
-
-  return (
-    <SummarySection
-      id={`fatura-${block.id}`}
-      icon={CreditCard}
-      title={status ? `${name} · ${status}` : name}
-      summary={summary}
-      tone={late > 0 ? 'danger' : undefined}
-      startOpen={startOpen}
-      action={
-        canPay && (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
-              Registrar pagamento<span className="sr-only"> de {name}</span>
-            </Button>
-            {installments.remaining > 0 && (
-              <p className="text-xs text-[--text-secondary]">
-                Fatura {formatCurrency(invoice.lifecycle.remainingAmount)} · compras com data
-                própria {formatCurrency(installments.remaining)}
-              </p>
-            )}
-          </div>
-        )
-      }
-    >
-      <div className="space-y-4">
-        {invoice && (
-          <dl className="space-y-1.5 text-xs">
-            {hasInvoice && (
-              <>
-                <Fact label="Total da fatura">{formatCurrency(invoice.total)}</Fact>
-                <Fact label="Já pago">{formatCurrency(invoice.lifecycle.paidAmount)}</Fact>
-                <Fact label="Fecha">{formatDate(invoice.dates.closingDate)}</Fact>
-                <Fact label="Vence">{formatDate(invoice.dates.dueDate)}</Fact>
-              </>
-            )}
-            {invoice.futureCommitmentTotal > 0 && (
-              <Fact label="Depois deste mês">{formatCurrency(invoice.futureCommitmentTotal)}</Fact>
-            )}
-            <Fact label="Histórico do cartão">{formatCurrency(invoice.allTime)}</Fact>
-          </dl>
-        )}
-
-        {invoice && <LimitUsage invoice={invoice} installments={installments} />}
-
-        {hasInvoice && (
-          <section aria-label={`Compras da fatura ${name}`}>
-            <h3 className="text-xs font-black text-[--text-primary]">
-              {invoice.itemCount} {invoice.itemCount === 1 ? 'lançamento' : 'lançamentos'} nesta
-              fatura
-            </h3>
-            {invoice.items.map((transaction, index) => (
-              <TransactionRow key={transaction.id || index} transaction={transaction} />
-            ))}
-          </section>
-        )}
-
-        {(installments.items.length > 0 || installments.futureCount > 0) && (
-          <CardInstallmentsSection summary={installments} cardName={name} isOther={!invoice} />
-        )}
-
-        {invoice?.card.historicalOnly && (
-          <p className="text-xs text-[--warning-text]">Cartão removido; histórico preservado.</p>
-        )}
-
-        {invoice && !canPay && (
-          <Button variant="secondary" size="sm" onClick={() => onManage(invoice.card.id)}>
-            Ver pagamentos<span className="sr-only"> de {name}</span>
-          </Button>
-        )}
-      </div>
-    </SummarySection>
-  )
-}
-
-function TransactionRow({ transaction }) {
-  const purchaseDate =
-    transaction.purchaseDate || transaction.originalPurchaseDate || transaction.date
-
-  return (
-    <div className="flex min-w-0 items-center gap-3 border-b border-[--border-subtle] py-3 last:border-b-0 last:pb-0">
-      <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[--bg-hover] text-[--text-secondary]">
-        <CategoryIcon icon={transaction.categoryIcon} name={transaction.categoryName} size={17} />
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="truncate text-xs font-bold text-[--text-primary]">
-            {transaction.description || 'Compra no cartão'}
-          </p>
-          {transaction.isInstallment && (
-            <span className="rounded-full bg-[--brand-100] px-2 py-0.5 text-xs font-black text-[--brand-700]">
-              {transaction.installmentNum}/{transaction.installmentOf}
-            </span>
-          )}
-        </div>
-        <p className="mt-0.5 text-xs text-[--text-tertiary]">
-          {transaction.categoryName || 'Sem categoria'} · compra em {formatDate(purchaseDate)}
-        </p>
-      </div>
-
-      <p className="max-w-[45%] shrink-0 text-right text-xs font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
-        {formatCurrency(transaction.amount)}
-      </p>
-    </div>
-  )
-}
 
 export default function CreditCardsDashboard({ params }) {
   const initialMonth = params.get('month')
   const initialCardId = params.get('card')
   const manageCards = params.get('manage') === 'cards'
   const { transactions, loading: transactionsLoading } = useTransactions()
-  const { creditCards, loading: creditCardsLoading } = useCreditCards()
+  const { creditCards, editCreditCard, loading: creditCardsLoading } = useCreditCards()
   const { invoiceEvents, loading: invoiceEventsLoading, createInvoiceEvent } = useInvoiceEvents()
   const [selectedMonth, setSelectedMonth] = useState(
     /^\d{4}-\d{2}$/.test(initialMonth || '') ? initialMonth : monthKeyFromDate(),
   )
   const userSelectedMonthRef = useRef(Boolean(initialMonth))
   const requestedRef = useRef(null)
+  const [frontId, setFrontId] = useState(initialCardId)
+  // `undefined` fecha a janela; `null` cadastra um cartão novo.
+  const [editingCard, setEditingCard] = useState(undefined)
   const [managingCardId, setManagingCardId] = useState(null)
   const [reconciliationOpen, setReconciliationOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
@@ -252,14 +74,19 @@ export default function CreditCardsDashboard({ params }) {
   const lateTotal = lateBlocks.reduce((sum, block) => sum + block.late, 0)
   const nextName = next?.invoice?.card.name || 'outros cartões'
   const lateName = lateBlocks[0]?.invoice?.card.name || 'outros cartões'
-  let deadline = next?.dueDate && `Próximo vencimento: ${formatDate(next.dueDate)}, ${nextName}`
-  if (next?.dueDate < today)
+  let deadline = next?.dueDate && `Próximo pagamento: ${formatDate(next.dueDate)}, ${nextName}`
+  if (next?.dueDate && next.dueDate < today)
     deadline = `Confira se já pagou: ${formatDate(next.dueDate)}, ${nextName}`
   if (lateBlocks.length === 1) {
     deadline = `${formatCurrency(lateTotal)} em atraso, ${lateName}`
   } else if (lateBlocks.length > 1) {
     deadline = `${formatCurrency(lateTotal)} em atraso em ${lateBlocks.length} cartões`
   }
+
+  const wallet = orderWallet(blocks, creditCards)
+  const front = wallet.find((block) => block.id === frontId) || wallet[0]
+  const mainId = creditCards[0]?.id
+  const savedCard = creditCards.find((card) => card.id === front?.id)
 
   const futureTotal = center.futureCommitmentTotal + installments.futureTotal
   const futureCount = center.futureCommitmentCount + installments.futureCount
@@ -303,7 +130,7 @@ export default function CreditCardsDashboard({ params }) {
     selectedMonth,
   ])
 
-  // Quem chega por um atalho ("abrir fatura", "configurar cartões") cai direto no bloco pedido.
+  // Quem chega por um atalho ("abrir fatura", "configurar cartões") cai direto no que pediu.
   useEffect(() => {
     if (!loadingData) requestedRef.current?.scrollIntoView({ block: 'center' })
   }, [loadingData])
@@ -315,7 +142,7 @@ export default function CreditCardsDashboard({ params }) {
   }
 
   return (
-    <div className="operational-page credit-cards-premium mx-auto min-w-0 w-full max-w-7xl space-y-3 pb-24 lg:pb-6">
+    <div className="operational-page credit-cards-premium min-w-0 w-full space-y-3 pb-24 lg:pb-6">
       <Card>
         <div className="credit-cards-period flex flex-wrap items-center gap-2">
           <button
@@ -369,7 +196,7 @@ export default function CreditCardsDashboard({ params }) {
             )}
             {(total > 0 || paid > 0) && (
               <p className="mt-1 text-xs text-[--text-tertiary]">
-                Total {formatCurrency(total)} · Já pago {formatCurrency(paid)}
+                Já pagou {formatCurrency(paid)} de {formatCurrency(total)}
               </p>
             )}
           </div>
@@ -378,41 +205,73 @@ export default function CreditCardsDashboard({ params }) {
 
       {!loadingData && (
         <>
-          {unlinkedCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[--warning-border] bg-[--warning-bg] px-4 py-2">
-              <p className="min-w-0 flex-1 basis-48 text-xs text-[--warning-text]">
-                <strong>
-                  {unlinkedCount} {unlinkedCount === 1 ? 'compra antiga' : 'compras antigas'} sem
-                  cartão
-                </strong>
-                , {formatCurrency(linkage.unlinkedTotal)}
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => setReconciliationOpen(true)}>
-                Conciliar compras
-              </Button>
+          <div className="credit-cards-premium__grid grid min-w-0 gap-3 lg:grid-cols-[5fr_7fr]">
+            <div>
+              <CardWallet
+                blocks={wallet}
+                selectedId={front?.id}
+                mainId={mainId}
+                onSelect={setFrontId}
+              />
+              <button
+                type="button"
+                onClick={() => setEditingCard(null)}
+                className={clsx(
+                  'mx-auto flex w-full max-w-[400px] items-center justify-center gap-2 text-sm font-bold text-[--text-brand] hover:bg-[--bg-hover]',
+                  front
+                    ? 'mt-2 min-h-11 rounded-xl'
+                    : 'aspect-[1.586] rounded-[18px] border-2 border-dashed border-[--border-field]',
+                )}
+              >
+                <Plus size={18} aria-hidden="true" />
+                Cadastrar cartão
+              </button>
             </div>
-          )}
 
-          <div className="credit-cards-premium__grid grid min-w-0 gap-3 lg:grid-cols-2 lg:[&>:last-child:nth-child(odd)]:col-span-full">
-            {blocks.length === 0 && (
-              <Card>
-                <p className="text-sm font-black text-[--text-primary]">
-                  Nenhuma compra no cartão em {center.selectedMonthLabel.toLowerCase()}
-                </p>
-                <p className="mt-1 text-xs text-[--text-tertiary]">
-                  Ao lançar uma despesa, escolha Cartão de crédito e o dia em que vai pagar.
-                </p>
-              </Card>
-            )}
-            {blocks.map((block) => {
-              const requested = !manageCards && block.id === initialCardId
-              return (
-                <div key={block.id} ref={requested ? requestedRef : undefined} className="min-w-0">
-                  <InvoiceBlock block={block} startOpen={requested} onManage={setManagingCardId} />
-                </div>
-              )
-            })}
+            <div ref={initialCardId && !manageCards ? requestedRef : undefined} className="min-w-0">
+              {front ? (
+                <CreditCardDetails
+                  key={front.id}
+                  block={front}
+                  today={today}
+                  saved={Boolean(savedCard)}
+                  canBeMain={Boolean(
+                    savedCard && savedCard.active !== false && savedCard.id !== mainId,
+                  )}
+                  onMain={() =>
+                    editCreditCard(savedCard.id, { defaultAt: Date.now() }).catch(() => {})
+                  }
+                  onEdit={() => setEditingCard(savedCard)}
+                  onManage={setManagingCardId}
+                />
+              ) : (
+                <Card className="h-full">
+                  <p className="text-sm font-black text-[--text-primary]">
+                    Nenhuma compra no cartão em {center.selectedMonthLabel.toLowerCase()}
+                  </p>
+                  <p className="mt-1 text-xs text-[--text-tertiary]">
+                    Ao lançar uma despesa, escolha Cartão de crédito e o dia em que vai pagar.
+                  </p>
+                </Card>
+              )}
+            </div>
           </div>
+
+          {unlinkedCount > 0 && (
+            <p className="flex flex-wrap items-center gap-x-2 px-1 text-xs text-[--text-secondary]">
+              <span>
+                {unlinkedCount} {unlinkedCount === 1 ? 'compra antiga' : 'compras antigas'} sem
+                cartão, {formatCurrency(linkage.unlinkedTotal)}.
+              </span>
+              <button
+                type="button"
+                onClick={() => setReconciliationOpen(true)}
+                className="min-h-11 font-bold text-[--text-brand] hover:underline"
+              >
+                Conciliar compras
+              </button>
+            </p>
+          )}
 
           <div className="grid min-w-0 gap-3 lg:grid-cols-2">
             <SummarySection
@@ -541,6 +400,12 @@ export default function CreditCardsDashboard({ params }) {
           <CardReconciliationModal isOpen onClose={() => setReconciliationOpen(false)} />
         </React.Suspense>
       )}
+
+      <CreditCardModal
+        isOpen={editingCard !== undefined}
+        card={editingCard}
+        onClose={() => setEditingCard(undefined)}
+      />
 
       <InvoiceLifecycleModal
         isOpen={Boolean(managingCardId)}

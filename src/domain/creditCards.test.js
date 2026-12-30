@@ -133,3 +133,19 @@ test('normaliza limite opcional sem permitir valor negativo', () => {
     limit: 0,
   })
 })
+
+test.each([
+  ['2026-07-10', 12, '2026-07-12'],
+  ['2026-07-12', 12, '2026-08-12'],
+  ['2026-07-31', 1, '2026-08-01'],
+  ['2026-01-31', 31, '2026-02-28'],
+])('sem fechamento, compra em %s com pagamento no dia %i vai para %s', (date, dueDay, expected) => {
+  expect(calculateInvoiceSchedule(date, { name: 'Inter', dueDay }).dueDate).toBe(expected)
+})
+
+test('os dias do cartão são opcionais', () => {
+  expect(normalizeCreditCard({ name: 'Inter', closingDay: '', dueDay: '' })).toMatchObject({
+    closingDay: null,
+    dueDay: null,
+  })
+})

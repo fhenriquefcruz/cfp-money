@@ -45,8 +45,8 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
     dialog.getByRole('region', { name: 'Cadastrar cartão durante a transação' }),
   ).toBeVisible()
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
-  await expect(dialog.getByLabel('Fecha dia')).toBeVisible()
-  await expect(dialog.getByLabel('Vence dia')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Final do cartão, dia e limite' }).click()
+  await expect(dialog.getByLabel('Dia que costuma pagar')).toBeVisible()
   await expect(dialog.getByLabel('Quando você vai pagar?', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
   await expectNoHorizontalOverflow(page)

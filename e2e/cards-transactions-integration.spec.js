@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openSection, openTransaction, prepareE2EPage } from './support'
+import { openTransaction, prepareE2EPage } from './support'
 
 test('Faturas em Transações consolida compras vinculadas', async ({ page }) => {
   await prepareE2EPage(page, '/transactions')
@@ -7,7 +7,6 @@ test('Faturas em Transações consolida compras vinculadas', async ({ page }) =>
 
   await expect(page.locator('.credit-cards-summary-grid')).toBeVisible()
   await expect(page).toHaveURL(/#\/transactions\?view=cards/)
-  await openSection(page, /^Nubank/)
   await expect(page.getByText('Compras do mercado', { exact: true })).toBeVisible()
   await expect(page.getByText('Combustível', { exact: true })).toBeVisible()
 
@@ -25,7 +24,6 @@ test('Central de Cartões avança do mês vazio para a primeira fatura com lanç
 }) => {
   await prepareE2EPage(page, '/transactions?view=cards')
 
-  await openSection(page, /^Nubank/)
   await expect(page.getByText('Compras do mercado', { exact: true })).toBeVisible()
   await expect(page.getByText('Combustível', { exact: true })).toBeVisible()
 })
@@ -49,7 +47,6 @@ test('histórico por cartão permanece visível quando a fatura selecionada est�
   await prepareE2EPage(page, '/transactions?view=cards')
 
   const invoices = page.locator('.credit-cards-premium__grid')
-  await openSection(page, /^Nubank/)
   await expect(invoices).toContainText(/Histórico do cartão\s*R\$\s*904,63/)
 
   await page.getByRole('button', { name: 'Mês atual' }).click()

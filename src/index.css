@@ -258,8 +258,7 @@ textarea {
 }
 
 .operational-card-grid > *,
-.operational-summary-grid > *,
-.credit-cards-premium__grid > * {
+.operational-summary-grid > * {
   min-width: 0;
 }
 
@@ -292,15 +291,6 @@ textarea {
 }
 
 .admin-user-row {
-  min-width: 0;
-}
-
-.profile-premium .aurora-card,
-.goals-premium .aurora-card,
-.budgets-premium .aurora-card,
-.categories-premium .aurora-card,
-.admin-premium .aurora-card,
-.credit-cards-premium .aurora-card {
   min-width: 0;
 }
 
@@ -395,10 +385,6 @@ textarea {
   .dashboard-health-copy p {
     font-size: 0.75rem;
     line-height: 1.2;
-  }
-
-  .credit-cards-premium {
-    gap: 0.85rem;
   }
 
   .categories-premium {

@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Calendar, CreditCard, Layers } from 'lucide-react'
+import { useCreditCards } from '../contexts/AppContext'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { formatTransactionIsoDate } from '../domain/transactionDates'
 import CardInstallmentsEditor from './CardInstallmentsEditor'
-import QuickCreditCardForm from './QuickCreditCardForm'
+import CreditCardForm from './CreditCardForm'
+import { SAVE_ERROR } from './CreditCardModal'
 import { Input } from './ui'
 
 // Compra no cartão: primeiro o dia em que a pessoa paga; o cadastro do cartão é opcional.
@@ -23,7 +25,23 @@ export default function CardPaymentFields({
   onCardCreated,
   onInstallmentChange,
 }) {
+  const { createCreditCard } = useCreditCards()
   const [quickCardOpen, setQuickCardOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [cardError, setCardError] = useState('')
+
+  const saveCard = async (card) => {
+    setSaving(true)
+    setCardError('')
+    try {
+      onCardCreated(await createCreditCard(card))
+      setQuickCardOpen(false)
+    } catch {
+      setCardError(SAVE_ERROR)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <motion.div
@@ -52,9 +70,9 @@ export default function CardPaymentFields({
             {keepsUnlinked && !form.dueDate
               ? 'Sem esta data, a compra continua no mês em que foi feita.'
               : 'A compra entra no mês deste pagamento.'}
-            {selectedCard &&
+            {selectedCard?.dueDay > 0 &&
               !form.dueDate &&
-              ` Sugerimos o vencimento do cartão ${selectedCard.name}.`}
+              ` Você costuma pagar o ${selectedCard.name} neste dia.`}
           </p>
         </div>
 
@@ -103,13 +121,18 @@ export default function CardPaymentFields({
           </button>
         )}
         {quickCardOpen && (
-          <QuickCreditCardForm
-            onCreated={(id) => {
-              onCardCreated(id)
-              setQuickCardOpen(false)
-            }}
-            onCancel={() => setQuickCardOpen(false)}
-          />
+          <section
+            aria-label="Cadastrar cartão durante a transação"
+            className="rounded-xl border border-[--brand-200] bg-[--bg-surface] p-3"
+          >
+            <CreditCardForm
+              onSave={saveCard}
+              onCancel={() => setQuickCardOpen(false)}
+              saving={saving}
+              error={cardError}
+              submitLabel="Salvar e usar cartão"
+            />
+          </section>
         )}
 
         {installments.length > 0 && (

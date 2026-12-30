@@ -36,6 +36,7 @@ import {
   shiftDueDate,
   splitInstallmentAmounts,
 } from '../domain/creditCards'
+import { cardsForForm, chosenCardId } from '../domain/cardWallet'
 import {
   DIRECT_CARD_MODE,
   buildCardInstallments,
@@ -179,6 +180,8 @@ export default function TransactionForm({
   const { showNotification } = useNotifications()
   const { categories } = useCategories()
   const { creditCards, loading: creditCardsLoading } = useCreditCards()
+  const mainCardRef = useRef('')
+  mainCardRef.current = chosenCardId(creditCards)
   const { goals } = useGoals()
   const accountContext = useAccounts()
   const accounts = accountContext?.accounts || []
@@ -230,7 +233,8 @@ export default function TransactionForm({
         txType: initialType,
         paymentMethod: initialPaymentMethod,
         isCredit: initialPaymentMethod === 'credit_card',
-        cardId: initialCardId,
+        cardId:
+          initialCardId || (initialPaymentMethod === 'credit_card' ? mainCardRef.current : ''),
         savingsMovement: initialSavingsMovement,
         savingsDestination: initialSavingsDestination,
         savingsInstitution: initialSavingsInstitution,
@@ -278,13 +282,14 @@ export default function TransactionForm({
           next.isInstallment = false
           if (value !== f.paymentMethod) next.dueDate = ''
           if (value !== 'credit_card') Object.assign(next, { cardId: '', cardName: '' })
+          else if (!transaction) next.cardId ||= mainCardRef.current
         }
         return next
       })
       if (INSTALLMENT_SOURCE_FIELDS.has(field)) setInstallmentEdits({})
       setErrors((e) => ({ ...e, [field]: '', installmentItems: '' }))
     },
-    [],
+    [transaction],
   )
 
   const isSavings = form.txType === 'savings'
@@ -626,24 +631,11 @@ export default function TransactionForm({
     }
   }
 
-  const activeCreditCards = creditCards.filter((card) => card.active !== false)
-  // Cartão excluído: a compra guarda nome e dias suficientes para continuar editável.
-  const removedCard =
-    form.cardId && form.cardId === transaction?.cardId
-      ? {
-          id: transaction.cardId,
-          name: transaction.cardName || 'Cartão removido',
-          last4: transaction.cardLast4,
-          closingDay: transaction.cardClosingDay,
-          dueDay: transaction.cardDueDay,
-          active: false,
-        }
-      : undefined
-  const selectedCreditCard = creditCards.find((card) => card.id === form.cardId) || removedCard
-  const selectableCards =
-    selectedCreditCard?.active === false
-      ? [...activeCreditCards, selectedCreditCard]
-      : activeCreditCards
+  const { selected: selectedCreditCard, options: selectableCards } = cardsForForm(
+    creditCards,
+    form.cardId,
+    transaction,
+  )
   // Sem cadastro (ex.: cartão de outra pessoa), vale a data de pagamento informada.
   const paymentCard =
     selectedCreditCard ||

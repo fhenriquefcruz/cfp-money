@@ -10,6 +10,7 @@ import React, {
   useState,
 } from 'react'
 import { useAuth } from './AuthContext'
+export { CreditCardsProvider, useCreditCards } from './CreditCardsContext'
 import {
   onTransactionsChange,
   getCategories,
@@ -24,10 +25,6 @@ import {
   addTransactionBatch as fbAddBatch,
   deleteTransactionBatch as fbDeleteBatch,
   commitTransactionSeriesOperation as fbCommitSeries,
-  getCreditCards,
-  addCreditCard,
-  updateCreditCard,
-  deleteCreditCard,
   addCategory,
   updateCategory,
   deleteCategory,
@@ -315,64 +312,6 @@ export const CategoriesProvider = ({ children, userId }) => {
     >
       {children}
     </CategoriesContext.Provider>
-  )
-}
-
-const CreditCardsContext = createContext({ creditCards: [], loading: true })
-export const useCreditCards = () => useContext(CreditCardsContext)
-
-export const CreditCardsProvider = ({ children, userId }) => {
-  const { showNotification } = useNotifications()
-  const [creditCards, setCreditCards] = useState(() =>
-    E2E_MODE ? createE2EAppState().creditCards : null,
-  )
-
-  useEffect(() => {
-    if (E2E_MODE) return undefined
-    if (!userId) {
-      setCreditCards([])
-      return undefined
-    }
-
-    setCreditCards(null)
-    getCreditCards(userId)
-      .then(setCreditCards)
-      .catch((error) => {
-        console.error('[Meu Real] cartões:', error)
-        setCreditCards([])
-      })
-
-    return undefined
-  }, [userId])
-
-  const mutateCreditCard = async (action, message, type) => {
-    if (!userId) return undefined
-    try {
-      const result = await action()
-      setCreditCards(await getCreditCards(userId))
-      showNotification(message, type)
-      return result
-    } catch (error) {
-      showNotification('Erro no cartão.', 'error')
-      throw error
-    }
-  }
-
-  return (
-    <CreditCardsContext.Provider
-      value={{
-        creditCards: creditCards ?? [],
-        loading: creditCards === null,
-        createCreditCard: (data) =>
-          mutateCreditCard(() => addCreditCard(userId, data), 'Cartão cadastrado!'),
-        editCreditCard: (id, data) =>
-          mutateCreditCard(() => updateCreditCard(userId, id, data), 'Cartão salvo!'),
-        removeCreditCard: (id) =>
-          mutateCreditCard(() => deleteCreditCard(userId, id), 'Cartão removido.', 'info'),
-      }}
-    >
-      {children}
-    </CreditCardsContext.Provider>
   )
 }
 

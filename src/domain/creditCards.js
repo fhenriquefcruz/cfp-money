@@ -4,6 +4,9 @@ function clampDay(day) {
   return Math.min(31, Math.max(1, Math.trunc(value)))
 }
 
+// Os dias do cartão são opcionais: vazio continua vazio, em vez de virar dia 1.
+const optionalDay = (day) => (Number(day) > 0 ? clampDay(day) : null)
+
 function asLocalDate(value) {
   if (value instanceof Date) {
     return new Date(value.getFullYear(), value.getMonth(), value.getDate())
@@ -58,41 +61,51 @@ export function normalizeCreditCard(card = {}) {
     last4: String(card.last4 || '')
       .replace(/\D/g, '')
       .slice(-4),
-    closingDay: clampDay(card.closingDay),
-    dueDay: clampDay(card.dueDay),
+    closingDay: optionalDay(card.closingDay),
+    dueDay: optionalDay(card.dueDay),
     limit: Math.max(0, Number(card.limit) || 0),
     active: card.active !== false,
   }
 }
 
+// Só com o dia do pagamento, a compra vai para o próximo dia desses.
+function scheduleDays(card = {}) {
+  const dueDay = optionalDay(card.dueDay)
+  const lastDayBefore = dueDay > 1 ? dueDay - 1 : 31
+  return {
+    dueDay: dueDay ?? 1,
+    closingDay: optionalDay(card.closingDay) ?? (dueDay ? lastDayBefore : 1),
+  }
+}
+
 export function calculateInvoiceSchedule(purchaseDate, rawCard, firstDueDate) {
   const purchase = asLocalDate(purchaseDate)
-  const card = normalizeCreditCard(rawCard)
+  const { closingDay, dueDay } = scheduleDays(rawCard)
 
-  const closingMonthOffset = purchase.getDate() > card.closingDay ? 1 : 0
+  const closingMonthOffset = purchase.getDate() > closingDay ? 1 : 0
 
   const closingMonth = new Date(purchase.getFullYear(), purchase.getMonth() + closingMonthOffset, 1)
 
   let closingDate = dateWithClampedDay(
     closingMonth.getFullYear(),
     closingMonth.getMonth(),
-    card.closingDay,
+    closingDay,
   )
 
-  const dueMonthOffset = card.dueDay > card.closingDay ? 0 : 1
+  const dueMonthOffset = dueDay > closingDay ? 0 : 1
   let dueDate = dateWithClampedDay(
     closingDate.getFullYear(),
     closingDate.getMonth() + dueMonthOffset,
-    card.dueDay,
+    dueDay,
   )
 
   if (firstDueDate) {
     dueDate = asLocalDate(firstDueDate)
-    const closingMonthOffset = card.dueDay > card.closingDay ? 0 : -1
+    const closingMonthOffset = dueDay > closingDay ? 0 : -1
     closingDate = dateWithClampedDay(
       dueDate.getFullYear(),
       dueDate.getMonth() + closingMonthOffset,
-      card.closingDay,
+      closingDay,
     )
   }
 

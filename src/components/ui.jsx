@@ -353,7 +353,7 @@ export const Card = ({
 }) => (
   <div
     className={clsx(
-      'aurora-card rounded-3xl',
+      'aurora-card min-w-0 rounded-3xl',
       CARD_VARIANTS[variant] || CARD_VARIANTS.default,
       interactive && 'aurora-card--interactive',
       padding && 'p-4',
