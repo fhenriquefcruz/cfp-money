@@ -1,11 +1,9 @@
 import React from 'react'
-import { reportShortcuts, resolveReportPeriod } from '../domain/reportPeriod'
+import { moveReportEnd, reportShortcuts } from '../domain/reportPeriod'
 import MonthPicker from './MonthPicker'
 
 // De um mês até outro, de qualquer ano. Os atalhos só preenchem as duas pontas.
 export default function ReportPeriodPicker({ period, onChange }) {
-  const change = (next) => onChange(resolveReportPeriod({ ...period, ...next }))
-
   return (
     <div role="group" aria-label="Período do relatório" className="grid min-w-0 gap-2">
       <div className="grid min-w-0 grid-cols-2 gap-2">
@@ -17,7 +15,7 @@ export default function ReportPeriodPicker({ period, onChange }) {
             <span aria-hidden="true">{text}</span>
             <MonthPicker
               value={period[end]}
-              onChange={(month) => change({ [end]: month })}
+              onChange={(month) => onChange(moveReportEnd(period, end, month))}
               label={label}
             />
           </div>
