@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { clsx } from 'clsx'
 import { CalendarDays, Plus, Settings2 } from 'lucide-react'
 import { useCreditCards, useInvoiceEvents, useTransactions } from '../contexts/AppContext'
 import { buildCreditCardCenter, monthKeyFromDate, shiftMonthKey } from '../domain/creditCardCenter'
@@ -7,7 +6,7 @@ import { summarizeCardLinks } from '../domain/cardLinkageSummary'
 import { auditLoadedCardInvoices } from '../domain/cardInvoiceReadOnlyAudit'
 import { summarizeCardInstallments } from '../domain/cardInstallments'
 import { buildInvoiceBlocks } from '../domain/invoiceBlocks'
-import { orderWallet } from '../domain/cardWallet'
+import { chosenCardId, orderWallet } from '../domain/cardWallet'
 import { localTodayIso } from '../domain/investmentDates'
 import { formatCurrency, formatDate } from '../utils'
 import { Button, Card } from './ui'
@@ -85,7 +84,7 @@ export default function CreditCardsDashboard({ params }) {
 
   const wallet = orderWallet(blocks, creditCards)
   const front = wallet.find((block) => block.id === frontId) || wallet[0]
-  const mainId = creditCards[0]?.id
+  const mainId = chosenCardId(creditCards)
   const savedCard = creditCards.find((card) => card.id === front?.id)
 
   const futureTotal = center.futureCommitmentTotal + installments.futureTotal
@@ -143,7 +142,7 @@ export default function CreditCardsDashboard({ params }) {
 
   return (
     <div className="operational-page credit-cards-premium min-w-0 w-full space-y-3 pb-24 lg:pb-6">
-      <Card>
+      <Card className="lg:flex lg:items-center lg:gap-8">
         <div className="credit-cards-period flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -180,56 +179,74 @@ export default function CreditCardsDashboard({ params }) {
         </div>
 
         {loadingData ? (
-          <div className="mt-4 h-20 animate-pulse rounded-2xl bg-[--bg-hover]" />
+          <div className="mt-4 h-20 flex-1 animate-pulse rounded-2xl bg-[--bg-hover] lg:mt-0" />
         ) : (
-          <div className="credit-cards-summary-grid mt-4">
-            <p className="text-xs font-semibold text-[--text-tertiary]">Falta pagar</p>
-            <p className="mt-0.5 text-2xl font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
-              {formatCurrency(remaining)}
-            </p>
-            {deadline && (
-              <p
-                className={`mt-1 text-xs font-semibold [overflow-wrap:anywhere] ${lateTotal > 0 ? 'text-[--danger-text]' : 'text-[--text-secondary]'}`}
-              >
-                {deadline}
+          <div className="credit-cards-summary-grid mt-4 min-w-0 flex-1 lg:mt-0 lg:flex lg:items-center lg:justify-between lg:gap-8">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-[--text-tertiary]">Falta pagar</p>
+              <p className="mt-0.5 text-2xl font-black tabular-nums text-[--text-primary] [overflow-wrap:anywhere]">
+                {formatCurrency(remaining)}
               </p>
-            )}
-            {(total > 0 || paid > 0) && (
-              <p className="mt-1 text-xs text-[--text-tertiary]">
-                Já pagou {formatCurrency(paid)} de {formatCurrency(total)}
-              </p>
-            )}
+            </div>
+            <div className="min-w-0 lg:text-right">
+              {deadline && (
+                <p
+                  className={`mt-1 text-xs font-semibold [overflow-wrap:anywhere] ${lateTotal > 0 ? 'text-[--danger-text]' : 'text-[--text-secondary]'}`}
+                >
+                  {deadline}
+                </p>
+              )}
+              {(total > 0 || paid > 0) && (
+                <p className="mt-1 text-xs text-[--text-tertiary]">
+                  Já pagou {formatCurrency(paid)} de {formatCurrency(total)}
+                </p>
+              )}
+            </div>
           </div>
         )}
       </Card>
 
       {!loadingData && (
         <>
-          <div className="credit-cards-premium__grid grid min-w-0 gap-3 lg:grid-cols-[5fr_7fr]">
-            <div>
+          <div className="credit-cards-premium__grid grid min-w-0 gap-3 lg:grid-cols-[400px_minmax(0,1fr)]">
+            <div className={front ? 'min-w-0' : 'lg:col-span-2'}>
               <CardWallet
                 blocks={wallet}
                 selectedId={front?.id}
                 mainId={mainId}
                 onSelect={setFrontId}
               />
-              <button
-                type="button"
-                onClick={() => setEditingCard(null)}
-                className={clsx(
-                  'mx-auto flex w-full max-w-[400px] items-center justify-center gap-2 text-sm font-bold text-[--text-brand] hover:bg-[--bg-hover]',
-                  front
-                    ? 'mt-2 min-h-11 rounded-xl'
-                    : 'aspect-[1.586] rounded-[18px] border-2 border-dashed border-[--border-field]',
-                )}
-              >
-                <Plus size={18} aria-hidden="true" />
-                Cadastrar cartão
-              </button>
+              {front ? (
+                <button
+                  type="button"
+                  onClick={() => setEditingCard(null)}
+                  className="mx-auto mt-2 flex min-h-11 w-full max-w-[400px] items-center justify-center gap-2 rounded-xl text-sm font-bold text-[--text-brand] hover:bg-[--bg-hover]"
+                >
+                  <Plus size={18} aria-hidden="true" />
+                  Cadastrar cartão
+                </button>
+              ) : (
+                <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-[18px] border-2 border-dashed border-[--border-field] p-5 text-center">
+                  <p className="text-sm text-[--text-secondary]">
+                    Cadastre um cartão ou lance uma compra no crédito.
+                  </p>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    icon={<Plus size={16} aria-hidden="true" />}
+                    onClick={() => setEditingCard(null)}
+                  >
+                    Cadastrar cartão
+                  </Button>
+                </div>
+              )}
             </div>
 
-            <div ref={initialCardId && !manageCards ? requestedRef : undefined} className="min-w-0">
-              {front ? (
+            {front && (
+              <div
+                ref={initialCardId && !manageCards ? requestedRef : undefined}
+                className="min-w-0"
+              >
                 <CreditCardDetails
                   key={front.id}
                   block={front}
@@ -238,23 +255,12 @@ export default function CreditCardsDashboard({ params }) {
                   canBeMain={Boolean(
                     savedCard && savedCard.active !== false && savedCard.id !== mainId,
                   )}
-                  onMain={() =>
-                    editCreditCard(savedCard.id, { defaultAt: Date.now() }).catch(() => {})
-                  }
+                  onMain={() => editCreditCard(savedCard.id, { defaultAt: Date.now() })}
                   onEdit={() => setEditingCard(savedCard)}
                   onManage={setManagingCardId}
                 />
-              ) : (
-                <Card className="h-full">
-                  <p className="text-sm font-black text-[--text-primary]">
-                    Nenhuma compra no cartão em {center.selectedMonthLabel.toLowerCase()}
-                  </p>
-                  <p className="mt-1 text-xs text-[--text-tertiary]">
-                    Ao lançar uma despesa, escolha Cartão de crédito e o dia em que vai pagar.
-                  </p>
-                </Card>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           {unlinkedCount > 0 && (
@@ -273,7 +279,7 @@ export default function CreditCardsDashboard({ params }) {
             </p>
           )}
 
-          <div className="grid min-w-0 gap-3 lg:grid-cols-2">
+          <div className="grid min-w-0 gap-3 lg:grid-cols-[400px_minmax(0,1fr)]">
             <SummarySection
               id="faturas-proximos-meses"
               icon={CalendarDays}

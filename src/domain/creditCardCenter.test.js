@@ -677,3 +677,9 @@ test('mostra competência com evento de fatura mesmo sem compras no mês', () =>
   })
   expect(center.availableInvoiceMonths).toEqual(['2026-01'])
 })
+
+test('cartão só com nome guarda a compra no mês dela, até o último dia', () => {
+  const semDia = { id: 'nome-so', name: 'Nubank' }
+  expect(invoiceDatesForMonth('2026-02', semDia).dueDate).toBe('2026-02-28')
+  expect(invoiceDatesForMonth('2026-12', semDia).dueDate).toBe('2026-12-31')
+})

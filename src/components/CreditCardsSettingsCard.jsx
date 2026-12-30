@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { useCreditCards } from '../contexts/AppContext'
 import CreditCardModal from './CreditCardModal'
 import { Button, Modal } from './ui'
+import { paymentDay } from '../domain/creditCards'
 
 export default function CreditCardsSettingsCard() {
   const { creditCards, removeCreditCard, loading } = useCreditCards()
@@ -66,9 +67,9 @@ export default function CreditCardsSettingsCard() {
                       </span>
                     )}
                   </div>
-                  {card.dueDay > 0 && (
+                  {paymentDay(card) > 0 && (
                     <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                      Costuma pagar no dia {card.dueDay}
+                      Costuma pagar no dia {paymentDay(card)}
                     </p>
                   )}
                 </div>

@@ -41,13 +41,20 @@ test('muitos cartões ficam recolhidos até a pessoa pedir', () => {
   render(<Wallet blocks={['a', 'b', 'c', 'd', 'e', 'f'].map((id) => block(id, `Cartão ${id}`))} />)
   const wallet = screen.getByRole('region', { name: 'Meus cartões' })
   expect(within(wallet).getAllByRole('listitem')).toHaveLength(4)
+  expect(
+    within(wallet)
+      .getAllByRole('listitem')
+      .map((item) => item.textContent.slice(0, 8)),
+  ).toEqual(['Cartão d', 'Cartão c', 'Cartão b', 'Cartão a'])
   fireEvent.click(screen.getByRole('button', { name: 'Mais 2 cartões' }))
   expect(within(wallet).getAllByRole('listitem')).toHaveLength(6)
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar menos' }))
+  expect(within(wallet).getAllByRole('listitem')).toHaveLength(4)
 })
 
 test('basta o nome para cadastrar; final e dia são conferidos quando preenchidos', () => {
   const onSave = vi.fn()
-  const { container } = render(<CreditCardForm onSave={onSave} onCancel={vi.fn()} />)
+  const { container } = render(<CreditCardForm card={null} onSave={onSave} onCancel={vi.fn()} />)
   const save = screen.getByRole('button', { name: 'Salvar cartão' })
 
   fireEvent.click(save)
@@ -67,5 +74,18 @@ test('basta o nome para cadastrar; final e dia são conferidos quando preenchido
   fireEvent.click(save)
   expect(onSave).toHaveBeenCalledWith(
     expect.objectContaining({ name: 'meu inter', dueDay: null, closingDay: null, limit: 5000 }),
+  )
+})
+
+test('Enter salva, e o dia novo de um cartão antigo não troca o dia das faturas dele', () => {
+  const onSave = vi.fn()
+  const card = { id: 'a', name: 'Antigo', closingDay: 5, dueDay: 12 }
+  render(<CreditCardForm card={card} onSave={onSave} onCancel={vi.fn()} />)
+  const day = screen.getByLabelText('Dia do pagamento')
+  expect(day).toHaveValue('12')
+  fireEvent.change(day, { target: { value: '20' } })
+  fireEvent.keyDown(day, { key: 'Enter' })
+  expect(onSave).toHaveBeenCalledWith(
+    expect.objectContaining({ closingDay: 5, dueDay: 12, payDay: 20 }),
   )
 })

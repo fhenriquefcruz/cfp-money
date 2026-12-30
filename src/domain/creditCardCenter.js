@@ -1,3 +1,4 @@
+import { invoiceMonthOf } from './creditCards'
 import { buildInvoiceLifecycle, getInvoiceEvents } from './invoiceLifecycle'
 
 function pad(value) {
@@ -50,8 +51,10 @@ export function labelForMonth(monthKey) {
 export function invoiceDatesForMonth(monthKey, rawCard = {}) {
   const [year, month] = monthKey.split('-').map(Number)
   const dueMonthIndex = month - 1
-  const dueDay = Number(rawCard.dueDay) || 1
-  const closingDay = Number(rawCard.closingDay) || 1
+  // Cartão sem dia: a compra vale até o fim do mês, para não aparecer atrasada antes da hora.
+  const noDays = !Number(rawCard.dueDay) && !Number(rawCard.closingDay)
+  const dueDay = noDays ? 31 : Number(rawCard.dueDay) || 1
+  const closingDay = noDays ? 30 : Number(rawCard.closingDay) || 1
   const closingMonthOffset = dueDay > closingDay ? 0 : -1
   const closingReference = new Date(year, dueMonthIndex + closingMonthOffset, 1)
 
@@ -84,16 +87,6 @@ export function isStructuredCreditTransaction(transaction = {}) {
   )
 }
 
-function inferInvoiceMonth(date, card = {}) {
-  if (!date) return ''
-  const closingDay = Number(card.closingDay) || 1
-  const offset =
-    (Number(String(date).slice(8, 10)) > closingDay ? 1 : 0) +
-    ((Number(card.dueDay) || 1) <= closingDay ? 1 : 0)
-
-  return shiftMonthKey(String(date).slice(0, 7), offset)
-}
-
 export function resolveCreditTransactionInvoiceMonth(transaction, card) {
   const explicitMonth = transaction.invoiceMonth || transaction.dueDate?.slice(0, 7)
   if (explicitMonth) return explicitMonth
@@ -101,7 +94,7 @@ export function resolveCreditTransactionInvoiceMonth(transaction, card) {
   const purchaseDate =
     transaction.purchaseDate || transaction.originalPurchaseDate || transaction.date
 
-  return inferInvoiceMonth(purchaseDate, card) || transaction.date?.slice(0, 7) || ''
+  return purchaseDate ? invoiceMonthOf(purchaseDate, card) : ''
 }
 
 function cardSnapshotFromTransaction(transaction) {

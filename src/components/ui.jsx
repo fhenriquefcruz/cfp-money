@@ -6,17 +6,20 @@ import { clsx } from 'clsx'
 import { Loader2 } from 'lucide-react'
 const CalendarDateField = React.lazy(() => import('./CalendarDateField'))
 
-export const Button = ({
-  children,
-  variant = 'primary',
-  size = 'md',
-  fullWidth = false,
-  loading = false,
-  icon,
-  iconRight,
-  className,
-  ...props
-}) => {
+export const Button = React.forwardRef(function Button(
+  {
+    children,
+    variant = 'primary',
+    size = 'md',
+    fullWidth = false,
+    loading = false,
+    icon,
+    iconRight,
+    className,
+    ...props
+  },
+  ref,
+) {
   const base =
     'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:opacity-50 disabled:cursor-not-allowed'
   const variants = {
@@ -34,6 +37,7 @@ export const Button = ({
   }
   return (
     <button
+      ref={ref}
       className={clsx(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
       disabled={loading || props.disabled}
       {...props}
@@ -44,7 +48,7 @@ export const Button = ({
       {!loading && iconRight && <span className="flex-shrink-0">{iconRight}</span>}
     </button>
   )
-}
+})
 
 const StandardInput = ({ label, error, icon, iconRight, className, ...props }) => {
   const generatedId = React.useId()

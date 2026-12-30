@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef, useState } from 'react'
 import { clsx } from 'clsx'
 import { formatCurrency, formatDate } from '../utils'
 import { Button, Card } from './ui'
@@ -14,7 +14,7 @@ const STATUS = {
   overpaid: 'Com crédito',
 }
 
-const cardLabel = ({ name, last4 }) => `${name}${last4 ? ` •••• ${last4}` : ''}`
+const cardLabel = ({ name, last4 }) => `${name}${last4 ? ` •• ${last4}` : ''}`
 
 function Fact({ label, children }) {
   return (
@@ -41,8 +41,10 @@ function LimitUsage({ invoice, installments }) {
     <div className="text-xs">
       <div className="flex justify-between gap-2">
         <span className="text-[--text-tertiary]">Limite em uso a partir deste mês</span>
-        <strong className={exceeded ? 'text-[--danger-text]' : 'text-[--text-primary]'}>
-          {usage}%
+        <strong
+          className={clsx('shrink-0', exceeded ? 'text-[--danger-text]' : 'text-[--text-primary]')}
+        >
+          {usage === 0 && committed > 0 ? 'menos de 1%' : `${usage}%`}
         </strong>
       </div>
       <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[--bg-hover]">
@@ -84,6 +86,18 @@ export default function CreditCardDetails({
   const name = invoice ? cardLabel(invoice.card) : 'Outros cartões'
   const hasInvoice = Boolean(invoice && (invoice.itemCount > 0 || invoice.events.length > 0))
   const status = hasInvoice ? STATUS[invoice.status] : ''
+  const [mainError, setMainError] = useState(false)
+  const editRef = useRef(null)
+  // O botão some quando dá certo; o foco passa para o vizinho.
+  const makeMain = async () => {
+    setMainError(false)
+    try {
+      await onMain()
+      editRef.current?.focus()
+    } catch {
+      setMainError(true)
+    }
+  }
   const canPay = Boolean(invoice && invoice.lifecycle.remainingAmount > 0)
 
   return (
@@ -104,24 +118,10 @@ export default function CreditCardDetails({
           </p>
         </div>
 
-        {(canPay || saved) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {canPay && (
-              <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
-                Registrar pagamento<span className="sr-only"> de {name}</span>
-              </Button>
-            )}
-            {canBeMain && (
-              <Button variant="secondary" size="sm" onClick={onMain}>
-                Usar como principal
-              </Button>
-            )}
-            {saved && (
-              <Button variant="secondary" size="sm" onClick={onEdit}>
-                Editar cartão
-              </Button>
-            )}
-          </div>
+        {canPay && (
+          <Button variant="primary" size="sm" onClick={() => onManage(invoice.card.id)}>
+            Registrar pagamento<span className="sr-only"> de {name}</span>
+          </Button>
         )}
 
         {canPay && installments.remaining > 0 && (
@@ -174,6 +174,24 @@ export default function CreditCardDetails({
           <Button variant="secondary" size="sm" onClick={() => onManage(invoice.card.id)}>
             Ver pagamentos<span className="sr-only"> de {name}</span>
           </Button>
+        )}
+
+        {saved && (
+          <div className="flex flex-wrap items-center gap-2">
+            {canBeMain && (
+              <Button variant="secondary" size="sm" onClick={makeMain}>
+                Usar como principal
+              </Button>
+            )}
+            <Button ref={editRef} variant="secondary" size="sm" onClick={onEdit}>
+              Editar cartão
+            </Button>
+          </div>
+        )}
+        {mainError && (
+          <p role="alert" className="text-xs font-semibold text-[--danger-text]">
+            Não foi possível mudar o cartão principal. Tente de novo.
+          </p>
         )}
       </section>
     </Card>

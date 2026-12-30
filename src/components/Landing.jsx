@@ -24,9 +24,9 @@ const benefits = [
   {
     icon: CalendarDays,
     eyebrow: 'Cada mês no lugar certo',
-    title: 'Parcelas no mês do vencimento',
+    title: 'Parcelas no mês em que você paga',
     description:
-      'Registre uma compra uma vez. Cada parcela aparece na fatura e nos totais do mês em que vence.',
+      'Registre uma compra uma vez. Cada parcela entra nos totais do mês em que você vai pagar.',
   },
   {
     icon: CreditCard,
@@ -86,7 +86,7 @@ function ProductPreview() {
               <span className="landing-preview__date">{date}</span>
               <div>
                 <strong>{month}</strong>
-                <span>{fraction} · vencimento dia 05</span>
+                <span>{fraction}, você paga no dia 05</span>
               </div>
               <b>R$ 300,00</b>
             </div>

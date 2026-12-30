@@ -1,4 +1,4 @@
-import { calculateInvoiceSchedule } from './creditCards'
+import { invoiceMonthOf } from './creditCards'
 
 const MONTH = /^[0-9]{4}-(0[1-9]|1[0-2])$/
 
@@ -23,9 +23,7 @@ export function previewCardReconciliation(transaction, card) {
   const month =
     transaction.invoiceMonth ||
     transaction.dueDate?.slice(0, 7) ||
-    (purchaseDate
-      ? calculateInvoiceSchedule(purchaseDate, card).invoiceMonth
-      : transaction.date?.slice(0, 7))
+    (purchaseDate ? invoiceMonthOf(purchaseDate, card) : transaction.date?.slice(0, 7))
 
   if (!MONTH.test(month || '')) {
     throw new Error('A competência da compra não pôde ser identificada.')

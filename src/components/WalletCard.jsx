@@ -35,13 +35,13 @@ function Rosette({ name }) {
 }
 
 // O cartão de plástico: a cor vem do nome, o contorno separa cartões parecidos.
-export default function WalletCard({ name, last4, main, compact, footer, className }) {
+export default function WalletCard({ name, last4, main, compact, preview, footer, className }) {
   const brand = cardBrand(name)
   return (
     <span
       data-brand={brand}
       className={clsx(
-        'relative isolate flex w-full flex-col justify-between overflow-hidden rounded-[18px] border border-white/25 bg-gradient-to-br from-white/20 via-transparent to-black/20 px-5 text-left shadow-lg',
+        'relative isolate flex w-full flex-col justify-between overflow-hidden rounded-[18px] border border-white/25 bg-gradient-to-br from-white/[.08] via-transparent to-black/20 px-5 text-left shadow-lg',
         compact ? 'h-16 pt-2.5' : 'aspect-[1.586] py-5',
         DARK_INK.has(brand) ? 'text-[--card-ink]' : 'text-white',
         className,
@@ -57,8 +57,9 @@ export default function WalletCard({ name, last4, main, compact, footer, classNa
       >
         <span
           className={clsx(
-            'min-w-0 truncate font-extrabold tracking-tight',
-            compact ? 'text-sm' : 'text-xl',
+            'min-w-0 font-extrabold tracking-tight',
+            preview ? 'line-clamp-2 text-base leading-tight' : 'truncate',
+            !preview && (compact ? 'text-sm' : 'text-xl'),
           )}
         >
           {name}

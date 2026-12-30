@@ -19,6 +19,7 @@ import {
   useTransactions,
 } from '../contexts/AppContext'
 import { Modal, Button, Input } from './ui'
+import CurrencyInput from './CurrencyInput'
 import CategoryIcon from './CategoryIcon'
 import CardPaymentFields from './CardPaymentFields'
 import TransactionAccountFields from './TransactionAccountFields'
@@ -33,6 +34,7 @@ import { format, addMonths } from 'date-fns'
 import {
   buildCreditTransaction,
   calculateInvoiceSchedule,
+  paymentDay,
   shiftDueDate,
   splitInstallmentAmounts,
 } from '../domain/creditCards'
@@ -49,68 +51,6 @@ import { useAccounts } from '../contexts/AccountsContext'
 import { canLinkAccount } from '../domain/accountTransactions'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { createPaymentStatusChange } from '../domain/paymentControl'
-
-function CurrencyInput({ id, label, value, onChange, error, placeholder = '0,00', required }) {
-  const generatedId = React.useId()
-  const inputId = id || generatedId
-  const errorId = `${inputId}-error`
-
-  return (
-    <div>
-      {label && (
-        <label
-          htmlFor={inputId}
-          className="text-sm font-medium text-[--text-secondary] block mb-1.5"
-        >
-          {label}
-          {required && (
-            <span aria-hidden="true" className="ml-0.5 text-[--danger-text]">
-              *
-            </span>
-          )}
-        </label>
-      )}
-      <div className="relative">
-        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-[--text-secondary] pointer-events-none">
-          R$
-        </span>
-        <input
-          id={inputId}
-          type="text"
-          inputMode="numeric"
-          required={required}
-          aria-invalid={error ? 'true' : undefined}
-          aria-describedby={error ? errorId : undefined}
-          placeholder={placeholder}
-          value={value}
-          onChange={(e) => onChange(maskCurrency(e.target.value))}
-          onKeyDown={(e) => {
-            const allowed = [
-              'Backspace',
-              'Delete',
-              'Tab',
-              'ArrowLeft',
-              'ArrowRight',
-              'ArrowUp',
-              'ArrowDown',
-            ]
-            if (allowed.includes(e.key) || e.ctrlKey || e.metaKey) return
-            if (!/^\d$/.test(e.key)) e.preventDefault()
-          }}
-          className={`w-full bg-[--bg-surface] border rounded-xl pl-10 pr-4 py-3 text-xl font-black
-            text-[--text-primary] placeholder:text-[--text-tertiary] focus:outline-none
-            focus:ring-2 focus:ring-[--brand-500] transition-all
-            ${error ? 'border-[--danger-border]' : 'border-[--border-default]'}`}
-        />
-      </div>
-      {error && (
-        <p id={errorId} className="text-xs text-[--danger-text] mt-1">
-          {error}
-        </p>
-      )}
-    </div>
-  )
-}
 
 // Mudar a compra refaz a sugestão das parcelas.
 const INSTALLMENT_SOURCE_FIELDS = new Set([
@@ -193,6 +133,7 @@ export default function TransactionForm({
   const submittingRef = useRef(false)
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [cardDraft, setCardDraft] = useState(false)
   const [installmentEdits, setInstallmentEdits] = useState({})
   const isEditing = !!transaction
   // Compras anteriores à etapa 1.4 continuam na fatura em que já estão.
@@ -554,7 +495,7 @@ export default function TransactionForm({
               firstDueDate: shiftDueDate(
                 paymentDate,
                 i,
-                form.dueDate ? undefined : paymentCard.dueDay,
+                form.dueDate ? undefined : paymentDay(paymentCard),
               ),
               card: paymentCard,
             })[0]
@@ -643,7 +584,7 @@ export default function TransactionForm({
   const staysInInvoice = keepsInvoice && Boolean(selectedCreditCard)
   const paymentDate =
     form.dueDate ||
-    (showCreditFields && selectedCreditCard?.dueDay && form.date
+    (showCreditFields && paymentDay(selectedCreditCard) && form.date
       ? calculateInvoiceSchedule(form.date, selectedCreditCard).dueDate
       : '')
   // Compra antiga sem cartão nem pagamento informado: só muda se a pessoa preencher.
@@ -688,10 +629,21 @@ export default function TransactionForm({
       closeOnEscape
       footer={
         <div className="grid grid-cols-2 gap-2">
+          {cardDraft && (
+            <p className="col-span-2 text-xs text-[--text-secondary]">
+              Salve ou cancele o cartão antes de adicionar.
+            </p>
+          )}
           <Button variant="secondary" fullWidth onClick={onClose}>
             Cancelar
           </Button>
-          <Button variant="primary" fullWidth loading={loading} onClick={handleSubmit}>
+          <Button
+            variant="primary"
+            fullWidth
+            loading={loading}
+            disabled={loading || cardDraft}
+            onClick={handleSubmit}
+          >
             {btnLabel()}
           </Button>
         </div>
@@ -935,6 +887,7 @@ export default function TransactionForm({
               isEditing={isEditing}
               keepsUnlinked={keepsUnlinked}
               staysInInvoice={staysInInvoice}
+              onDraft={setCardDraft}
               onCardCreated={(id) =>
                 setForm((current) => ({ ...current, cardId: id, cardName: '' }))
               }

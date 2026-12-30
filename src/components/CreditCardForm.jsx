@@ -1,21 +1,22 @@
-import React, { useState } from 'react'
-import { normalizeCreditCard } from '../domain/creditCards'
+import React, { useRef, useState } from 'react'
+import { normalizeCreditCard, paymentDay } from '../domain/creditCards'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
 import { Button, Input } from './ui'
 import WalletCard from './WalletCard'
 
-const EMPTY_CARD = { name: '', last4: '', dueDay: '', limit: '', active: true }
+const EMPTY_CARD = { name: '', last4: '', day: '', limit: '', active: true }
 
 // Basta o nome. O cartão ganha a cor do banco enquanto a pessoa escreve; o resto só aparece se pedir.
 export default function CreditCardForm({ card, onSave, onCancel, saving, error, submitLabel }) {
   const [form, setForm] = useState(() => ({
     ...EMPTY_CARD,
     ...card,
-    dueDay: card?.dueDay || '',
+    day: paymentDay(card) || '',
     limit: card?.limit ? maskCurrency(String(Math.round(card.limit * 100))) : '',
   }))
   const [more, setMore] = useState(Boolean(card))
   const [errors, setErrors] = useState({})
+  const formRef = useRef(null)
 
   const set = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))
@@ -26,17 +27,35 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
     const next = {}
     if (!form.name.trim()) next.name = 'Dê um nome ao cartão, como Nubank ou Cartão da Ana.'
     if (form.last4 && form.last4.length !== 4) next.last4 = 'Faltam números: são 4.'
-    if (form.dueDay && !(form.dueDay >= 1 && form.dueDay <= 31))
-      next.dueDay = 'Use um dia entre 1 e 31.'
+    if (form.day && !(form.day >= 1 && form.day <= 31)) next.day = 'Use um dia entre 1 e 31.'
     setErrors(next)
-    if (next.last4 || next.dueDay) setMore(true)
-    if (Object.keys(next).length) return
-    onSave(normalizeCreditCard({ ...form, limit: parseCurrency(form.limit) || 0 }))
+    if (Object.keys(next).length) {
+      setTimeout(() => formRef.current?.querySelector('[aria-invalid="true"]')?.focus())
+      return
+    }
+    const day = Number(form.day) || 0
+    onSave(
+      normalizeCreditCard({
+        ...form,
+        ...(card?.closingDay ? { payDay: day } : { dueDay: day }),
+        limit: parseCurrency(form.limit) || 0,
+      }),
+    )
   }
 
   return (
-    <div className="space-y-4">
+    <div
+      ref={formRef}
+      className="space-y-4"
+      onKeyDown={(event) => {
+        // Dentro de Nova transação não pode haver outro <form>; aqui o Enter salva só o cartão.
+        if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') return
+        event.preventDefault()
+        if (!saving) submit()
+      }}
+    >
       <WalletCard
+        preview
         name={form.name.trim() || 'Seu cartão'}
         last4={form.last4}
         className="mx-auto max-w-[220px]"
@@ -48,6 +67,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
         placeholder="Ex.: Nubank"
         maxLength={60}
         error={errors.name}
+        autoFocus
       />
       {!more && (
         <button
@@ -69,15 +89,16 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
               autoComplete="off"
               placeholder="Opcional"
               error={errors.last4}
+              autoFocus={!card}
             />
             <Input
-              label="Dia que costuma pagar"
-              value={form.dueDay}
-              onChange={(event) => set('dueDay', event.target.value.replace(/\D/g, '').slice(0, 2))}
+              label="Dia do pagamento"
+              value={form.day}
+              onChange={(event) => set('day', event.target.value.replace(/\D/g, '').slice(0, 2))}
               inputMode="numeric"
               autoComplete="off"
               placeholder="Opcional"
-              error={errors.dueDay}
+              error={errors.day}
             />
           </div>
           <Input

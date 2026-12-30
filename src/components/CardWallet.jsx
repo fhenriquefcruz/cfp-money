@@ -16,7 +16,9 @@ export default function CardWallet({ blocks, selectedId, mainId, onSelect }) {
 
   const front = blocks.find((block) => block.id === selectedId) || blocks[0]
   const behind = blocks.filter((block) => block !== front)
-  const hidden = showAll ? 0 : Math.max(0, behind.length - BEHIND)
+  const extra = behind.length - BEHIND
+  // De trás para a frente: logo atrás do cartão da frente fica o mais importante.
+  const stack = (showAll ? behind : behind.slice(0, BEHIND)).reverse()
 
   // Ao trazer um cartão para a frente, o foco vai junto com ele.
   useEffect(() => {
@@ -28,17 +30,18 @@ export default function CardWallet({ blocks, selectedId, mainId, onSelect }) {
 
   return (
     <section aria-label="Meus cartões" className="mx-auto w-full max-w-[400px]">
-      {hidden > 0 && (
+      {extra > 0 && (
         <button
           type="button"
-          onClick={() => setShowAll(true)}
+          aria-expanded={showAll}
+          onClick={() => setShowAll((current) => !current)}
           className="mb-1 min-h-11 w-full rounded-xl text-xs font-bold text-[--text-brand] hover:bg-[--bg-hover]"
         >
-          Mais {hidden} {hidden === 1 ? 'cartão' : 'cartões'}
+          {showAll ? 'Mostrar menos' : `Mais ${extra} ${extra === 1 ? 'cartão' : 'cartões'}`}
         </button>
       )}
       <ul>
-        {[...behind.slice(hidden), front].map((block) => {
+        {[...stack, front].map((block) => {
           const selected = block === front
           return (
             <motion.li
@@ -55,12 +58,12 @@ export default function CardWallet({ blocks, selectedId, mainId, onSelect }) {
                   movedRef.current = !selected
                   onSelect(block.id)
                 }}
-                className="block w-full rounded-[18px]"
+                className="block w-full rounded-[18px] [&:focus-visible>span]:ring-[3px] [&:focus-visible>span]:ring-inset [&:focus-visible>span]:ring-current"
               >
                 <WalletCard
                   name={nameOf(block)}
                   last4={block.invoice?.card.last4}
-                  main={block.id === mainId && blocks.length > 1}
+                  main={block.id === mainId}
                   compact={!selected}
                   footer={
                     <span>
