@@ -196,7 +196,7 @@ export function createE2EAppState() {
         id: 'card-nubank',
         name: 'Nubank',
         last4: '4582',
-        brand: 'mastercard',
+        network: 'mastercard',
         limit: 8000,
         closingDay: 5,
         dueDay: 12,

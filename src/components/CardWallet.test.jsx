@@ -63,7 +63,7 @@ test('basta o nome para cadastrar; final e dia são conferidos quando preenchido
   fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'meu inter' } })
   expect(container.querySelector('[data-brand="inter"]')).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Final do cartão, dia e limite' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Bandeira, final, dia e limite' }))
   fireEvent.change(screen.getByLabelText('Últimos 4 números'), { target: { value: '12' } })
   fireEvent.click(save)
   expect(screen.getByText('Faltam números: são 4.')).toBeVisible()
@@ -88,4 +88,26 @@ test('Enter salva, e o dia novo de um cartão antigo não troca o dia das fatura
   expect(onSave).toHaveBeenCalledWith(
     expect.objectContaining({ closingDay: 5, dueDay: 12, payDay: 20 }),
   )
+})
+
+test('os 6 primeiros números escolhem a bandeira e não são salvos', () => {
+  const onSave = vi.fn()
+  render(<CreditCardForm card={{ id: 'a', name: 'Inter' }} onSave={onSave} onCancel={vi.fn()} />)
+  const digits = screen.getByLabelText('6 primeiros números')
+  const network = screen.getByLabelText('Bandeira')
+
+  fireEvent.change(digits, { target: { value: '4111 1111 1111 1111' } })
+  expect(digits).toHaveValue('411111')
+  expect(network).toHaveValue('visa')
+  expect(screen.getByRole('status')).toHaveTextContent('Parece ser Visa')
+
+  fireEvent.change(digits, { target: { value: '999999' } })
+  expect(network).toHaveValue('')
+  expect(screen.getByRole('status')).toHaveTextContent('Não reconhecemos')
+
+  fireEvent.change(digits, { target: { value: '411111' } })
+  fireEvent.change(network, { target: { value: 'elo' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }))
+  expect(onSave.mock.calls[0][0].network).toBe('elo')
+  expect(JSON.stringify(onSave.mock.calls[0][0])).not.toContain('411111')
 })

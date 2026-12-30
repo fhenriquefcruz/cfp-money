@@ -1,3 +1,5 @@
+import { networkName } from './cardNetwork'
+
 function clampDay(day) {
   const value = Number(day)
   if (!Number.isFinite(value)) return 1
@@ -65,6 +67,7 @@ export function normalizeCreditCard(card = {}) {
     last4: String(card.last4 || '')
       .replace(/\D/g, '')
       .slice(-4),
+    network: networkName(card.network) ? card.network : '',
     closingDay: optionalDay(card.closingDay),
     dueDay: optionalDay(card.dueDay),
     ...(card.payDay != null && { payDay: optionalDay(card.payDay) ?? 0 }),
