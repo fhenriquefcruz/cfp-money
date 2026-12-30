@@ -8,10 +8,12 @@ import { workingLabel } from '../utils/workingLabel'
 const CalendarDateField = React.lazy(() => import('./CalendarDateField'))
 
 function busyLabel(children, loadingLabel, wait) {
-  if (wait === 'offline') return 'Esperando a internet voltar'
+  if (wait === 'offline') return 'Sem internet'
   const text = React.Children.toArray(children).join('')
   const label = loadingLabel || (text.includes('[object') ? 'Só um instante' : workingLabel(text))
-  return wait === 'slow' ? `Ainda ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label
+  // Só o verbo: a frase mais comprida faria o botão crescer e empurrar a tela.
+  const [verb] = label.split(' ')
+  return wait === 'slow' && verb.endsWith('ndo') ? `Ainda ${verb.toLowerCase()}` : label
 }
 
 export const Button = React.forwardRef(function Button(
@@ -23,6 +25,7 @@ export const Button = React.forwardRef(function Button(
     loading = false,
     loadingLabel,
     disabled,
+    onClick,
     icon,
     iconRight,
     className,
@@ -54,11 +57,16 @@ export const Button = React.forwardRef(function Button(
         variants[variant],
         sizes[size],
         fullWidth && 'w-full',
-        loading ? 'button-working' : 'disabled:opacity-50',
+        loading
+          ? 'button-working cursor-progress px-2 motion-reduce:after:hidden'
+          : 'disabled:opacity-50',
         className,
       )}
-      disabled={loading || disabled}
+      // Ocupado, o botão ignora toques sem perder o foco: o teclado não volta ao começo da tela.
+      disabled={!loading && disabled}
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
+      onClick={loading ? (event) => event.preventDefault() : onClick}
       {...props}
     >
       {!loading && icon && <span className="flex-shrink-0">{icon}</span>}

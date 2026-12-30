@@ -24,6 +24,9 @@ function calendarMonth(value) {
     : new Date(new Date().getFullYear(), new Date().getMonth(), 1)
 }
 
+// O aviso não nasce escondido atrás do rodapé da janela.
+const showError = (element) => element?.scrollIntoView?.({ block: 'nearest' })
+
 export default function CalendarDateField({
   label,
   error,
@@ -190,7 +193,7 @@ export default function CalendarDateField({
         </button>
       </div>
       {error && (
-        <p id={errorId} className="text-xs text-[--danger-text]">
+        <p id={errorId} ref={showError} className="text-xs text-[--danger-text]">
           {error}
         </p>
       )}

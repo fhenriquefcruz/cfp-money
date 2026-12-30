@@ -689,7 +689,11 @@ export default function TransactionList() {
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
         <TransactionPageHeader invoiceView onNew={handleNew} onChange={changeView} />
-        <React.Suspense fallback={<Working label="Abrindo as suas faturas" />}>
+        <React.Suspense
+          fallback={
+            <Working label="Abrindo as suas faturas" onRetry={() => window.location.reload()} />
+          }
+        >
           <CreditCardsDashboard key={searchParams.toString()} params={searchParams} />
         </React.Suspense>
         <TransactionMobileAction onNew={handleNew} />

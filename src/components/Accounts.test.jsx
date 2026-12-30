@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import Accounts from './Accounts'
 import { AccountsProvider } from '../contexts/AccountsContext'
 vi.mock('../contexts/AppContext', () => ({
+  useNotifications: () => ({ showNotification: () => {} }),
   useTransactions: () => ({ transactions: [], loading: false }),
 }))
 function TestAccounts({ userId }) {

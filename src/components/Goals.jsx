@@ -11,8 +11,10 @@ import { getGoalEffectiveCurrent } from '../domain/savings'
 import { localTodayIso } from '../domain/investmentDates'
 import { moneyProblem, readMoney, writeMoney } from '../domain/tolerantInput'
 import { submitWith, useFieldCheck } from '../hooks/useFieldCheck'
+import { useSaving } from '../hooks/useSaving'
 import GoalIconField, { GoalIcon } from './GoalIconField'
 import MoneyInput from './MoneyInput'
+import { CancelButton, SavingNote } from './SavingActions'
 
 function GoalCard({ goal, transactions, onEdit, onDelete, onContribute }) {
   const effectiveCurrent = getGoalEffectiveCurrent(goal, transactions)
@@ -165,16 +167,21 @@ export default function Goals() {
     deadline: '',
     emoji: '🎯',
   })
-  const [loading, setLoading] = useState(false)
-  const [saveError, setSaveError] = useState('')
   const [contributing, setContributing] = useState(null)
   const [contributionAmount, setContributionAmount] = useState('')
   const [contributionDestination, setContributionDestination] = useState('')
   const [contributionInstitution, setContributionInstitution] = useState('')
-  const [contributionError, setContributionError] = useState('')
-  const [contributionLoading, setContributionLoading] = useState(false)
   const [deleteCandidate, setDeleteCandidate] = useState(null)
-  const [deleteLoading, setDeleteLoading] = useState(false)
+  // As mensagens de sucesso e de erro destas gravações já vêm dos dados.
+  const goalSaving = useSaving(
+    () => {
+      setModalOpen(false)
+      setEditing(null)
+    },
+    { announce: false },
+  )
+  const contributionSaving = useSaving(() => setContributing(null), { announce: false })
+  const deleteSaving = useSaving(() => setDeleteCandidate(null), { announce: false })
 
   const check = useFieldCheck(form, {
     name: (value) => (value.trim() ? '' : 'Dê um nome à meta.'),
@@ -223,38 +230,23 @@ export default function Goals() {
       })
     }
     check.reset()
-    setSaveError('')
+    goalSaving.setError('')
     setModalOpen(true)
   }
 
-  const handleClose = () => {
-    setModalOpen(false)
-    setEditing(null)
-  }
-
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!check.checkAll()) return
-    setLoading(true)
-    setSaveError('')
-    try {
-      const data = {
-        name: form.name.trim(),
-        targetAmount: readMoney(form.targetAmount) / 100,
-        currentAmount: (readMoney(form.currentAmount) || 0) / 100,
-        deadline: form.deadline || null,
-        emoji: form.emoji || '🎯',
-      }
-      if (editing) {
-        await editGoal(editing.id, data)
-      } else {
-        await createGoal(data)
-      }
-      handleClose()
-    } catch {
-      setSaveError('Não foi possível salvar a meta. Confira a conexão e tente de novo.')
-    } finally {
-      setLoading(false)
+    const data = {
+      name: form.name.trim(),
+      targetAmount: readMoney(form.targetAmount) / 100,
+      currentAmount: (readMoney(form.currentAmount) || 0) / 100,
+      deadline: form.deadline || null,
+      emoji: form.emoji || '🎯',
     }
+    goalSaving.run(
+      () => (editing ? editGoal(editing.id, data) : createGoal(data)),
+      'Não foi possível salvar a meta. Confira a conexão e tente de novo.',
+    )
   }
 
   const handleContribute = (goal) => {
@@ -263,67 +255,45 @@ export default function Goals() {
       .sort((first, second) => String(second.date || '').localeCompare(String(first.date || '')))[0]
 
     contributionCheck.reset()
-    setContributionError('')
+    contributionSaving.setError('')
     setContributing(goal)
     setContributionAmount('')
     setContributionDestination(lastLinkedMovement?.savingsDestination || goal.name)
     setContributionInstitution(lastLinkedMovement?.savingsInstitution || '')
   }
 
-  const handleContributionSave = async () => {
+  const handleContributionSave = () => {
     if (!contributing || !contributionCheck.checkAll()) return
-    const value = readMoney(contributionAmount) / 100
-
-    setContributionLoading(true)
-    setContributionError('')
-    try {
-      await createTransaction({
-        type: 'income',
-        isSavings: true,
-        savingsMovement: 'deposit',
-        savingsDestination: contributionDestination.trim(),
-        savingsInstitution: contributionInstitution.trim(),
-        goalId: contributing.id,
-        amount: value,
-        description: `Aporte para ${contributing.name}`,
-        categoryId: '_savings',
-        categoryName: 'Poupança',
-        categoryColor: '#c49d6b',
-        categoryIcon: 'wallet',
-        paymentMethod: 'pix',
-        date: localTodayIso(),
-        dueDate: '',
-        notes: '',
-        isRecurring: false,
-      })
-      setContributing(null)
-      setContributionAmount('')
-      setContributionDestination('')
-      setContributionInstitution('')
-    } catch {
-      setContributionError(
-        'Não foi possível registrar o aporte. Confira a conexão e tente de novo.',
-      )
-    } finally {
-      setContributionLoading(false)
-    }
+    contributionSaving.run(
+      () =>
+        createTransaction({
+          type: 'income',
+          isSavings: true,
+          savingsMovement: 'deposit',
+          savingsDestination: contributionDestination.trim(),
+          savingsInstitution: contributionInstitution.trim(),
+          goalId: contributing.id,
+          amount: readMoney(contributionAmount) / 100,
+          description: `Aporte para ${contributing.name}`,
+          categoryId: '_savings',
+          categoryName: 'Poupança',
+          categoryColor: '#c49d6b',
+          categoryIcon: 'wallet',
+          paymentMethod: 'pix',
+          date: localTodayIso(),
+          dueDate: '',
+          notes: '',
+          isRecurring: false,
+        }),
+      'Não foi possível registrar o aporte. Confira a conexão e tente de novo.',
+    )
   }
 
-  const handleDelete = (goal) => {
-    setDeleteCandidate(goal)
-  }
-
-  const confirmDelete = async () => {
-    if (!deleteCandidate) return
-
-    setDeleteLoading(true)
-    try {
-      await removeGoal(deleteCandidate.id)
-      setDeleteCandidate(null)
-    } finally {
-      setDeleteLoading(false)
-    }
-  }
+  const confirmDelete = () =>
+    deleteSaving.run(
+      () => removeGoal(deleteCandidate.id),
+      'Não foi possível excluir a meta. Confira a conexão e tente de novo.',
+    )
 
   // Ordenar: não concluídas primeiro, depois por prazo
   const sortedGoals = [...goals].sort((a, b) => {
@@ -425,7 +395,7 @@ export default function Goals() {
                 goal={goal}
                 transactions={transactions}
                 onEdit={handleOpen}
-                onDelete={handleDelete}
+                onDelete={setDeleteCandidate}
                 onContribute={handleContribute}
               />
             ))}
@@ -433,7 +403,11 @@ export default function Goals() {
         </div>
       )}
 
-      <Modal isOpen={modalOpen} onClose={handleClose} title={editing ? 'Editar meta' : 'Nova meta'}>
+      <Modal
+        isOpen={modalOpen}
+        onClose={goalSaving.close}
+        title={editing ? 'Editar meta' : 'Nova meta'}
+      >
         <form
           ref={check.formRef}
           onSubmit={submitWith(handleSave)}
@@ -507,12 +481,8 @@ export default function Goals() {
             </div>
           )}
 
-          {saveError && (
-            <p role="alert" className="text-sm text-[--danger-text]">
-              {saveError}
-            </p>
-          )}
-          <Button type="submit" variant="primary" fullWidth loading={loading}>
+          <SavingNote saving={goalSaving} />
+          <Button type="submit" variant="primary" fullWidth loading={goalSaving.busy}>
             {editing ? 'Salvar alterações' : 'Criar meta'}
           </Button>
         </form>
@@ -520,12 +490,7 @@ export default function Goals() {
 
       <Modal
         isOpen={Boolean(contributing)}
-        onClose={() => {
-          setContributing(null)
-          setContributionAmount('')
-          setContributionDestination('')
-          setContributionInstitution('')
-        }}
+        onClose={contributionSaving.close}
         title={contributing ? `Aporte em ${contributing.name}` : 'Registrar aporte'}
       >
         {contributing && (
@@ -604,23 +569,15 @@ export default function Goals() {
               </div>
             )}
 
-            {contributionError && (
-              <p role="alert" className="text-sm text-[--danger-text]">
-                {contributionError}
-              </p>
-            )}
-            <Button variant="primary" fullWidth type="submit" loading={contributionLoading}>
+            <SavingNote saving={contributionSaving} />
+            <Button variant="primary" fullWidth type="submit" loading={contributionSaving.busy}>
               Confirmar aporte
             </Button>
           </form>
         )}
       </Modal>
 
-      <Modal
-        isOpen={Boolean(deleteCandidate)}
-        onClose={() => setDeleteCandidate(null)}
-        title="Excluir meta"
-      >
+      <Modal isOpen={Boolean(deleteCandidate)} onClose={deleteSaving.close} title="Excluir meta">
         {deleteCandidate && (
           <div className="space-y-4">
             <div className="rounded-2xl border border-[--danger-border] bg-[--danger-bg] p-4">
@@ -633,16 +590,15 @@ export default function Goals() {
               </p>
             </div>
 
+            <SavingNote saving={deleteSaving} />
             <div className="grid grid-cols-2 gap-3">
-              <Button variant="secondary" fullWidth onClick={() => setDeleteCandidate(null)}>
-                Cancelar
-              </Button>
+              <CancelButton saving={deleteSaving} fullWidth />
               <Button
                 variant="primary"
                 fullWidth
                 className="bg-[--danger-icon] hover:opacity-90"
                 onClick={confirmDelete}
-                loading={deleteLoading}
+                loading={deleteSaving.busy}
               >
                 Excluir meta
               </Button>

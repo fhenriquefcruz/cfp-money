@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 export const SLOW_AFTER = 8000
 
 // Nenhuma espera fica sem notícia: diz quando demorou demais e quando a causa é a internet.
-export function useWait(waiting) {
+// `attempt` recomeça a contagem quando a pessoa tenta de novo.
+export function useWait(waiting, attempt = 0) {
   const [state, setState] = useState('')
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export function useWait(waiting) {
       window.removeEventListener('offline', update)
       setState('')
     }
-  }, [waiting])
+  }, [waiting, attempt])
 
   return state
 }

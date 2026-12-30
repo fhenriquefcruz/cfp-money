@@ -11,7 +11,7 @@ const ENFORCE_LEGAL_GATE = import.meta.env.VITE_ENFORCE_LEGAL_GATE === 'true'
 const LegalAcceptanceModal = lazy(() => import('./LegalAcceptanceModal'))
 
 const LegalGateLoader = () => (
-  <div className="pointer-events-none fixed bottom-4 right-4 z-50 rounded-xl border border-[--border-default] bg-[--bg-surface] p-3 shadow-lg">
+  <div className="working pointer-events-none fixed bottom-28 right-4 z-50 lg:bottom-4 rounded-xl border border-[--border-default] bg-[--bg-surface] p-3 shadow-lg">
     <Working label="Conferindo os Termos" lines={1} />
   </div>
 )

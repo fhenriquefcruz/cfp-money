@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BellRing,
   CalendarDays,
@@ -78,7 +78,7 @@ export default function EmailNotificationsCard() {
     [consent, settings],
   )
 
-  useEffect(() => {
+  const load = useCallback(() => {
     let active = true
 
     if (!user?.uid) {
@@ -104,6 +104,7 @@ export default function EmailNotificationsCard() {
       active = false
     }
   }, [user?.uid])
+  useEffect(load, [load])
 
   const update = (field, value) =>
     setSettings((current) => ({
@@ -200,7 +201,7 @@ export default function EmailNotificationsCard() {
     >
       <div className="space-y-5">
         {loading ? (
-          <Working label="Buscando as suas preferências" />
+          <Working label="Buscando as suas preferências" onRetry={load} />
         ) : (
           <>
             <div className="rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-3">

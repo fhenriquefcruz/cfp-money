@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({ createGoal: vi.fn(), createTransaction: vi.fn() 
 const goals = [{ id: 'g1', name: 'Viagem', targetAmount: 1000, currentAmount: 0 }]
 
 vi.mock('../contexts/AppContext', () => ({
+  useNotifications: () => ({ showNotification: () => {} }),
   useGoals: () => ({ goals, createGoal: api.createGoal, editGoal: vi.fn(), removeGoal: vi.fn() }),
   useTransactions: () => ({ transactions: [], createTransaction: api.createTransaction }),
 }))

@@ -1,16 +1,21 @@
-import React from 'react'
+import React, { useState } from 'react'
 import clsx from 'clsx'
 import { useWait } from '../hooks/useWait'
 import { Button } from './ui'
 
 const NOTES = {
   slow: 'Está demorando mais que o normal. Confira a sua internet.',
-  offline: 'Você está sem internet. Continuamos assim que ela voltar.',
+  offline: 'Você está sem internet. Confira o Wi-Fi ou os dados do celular.',
 }
 
 // Mostra o que está sendo feito e o lugar do que vai aparecer, no lugar da rodinha.
 export default function Working({ label, lines = 3, onRetry, className }) {
-  const wait = useWait(true)
+  const [attempt, setAttempt] = useState(0)
+  const wait = useWait(true, attempt)
+  const retry = () => {
+    setAttempt((count) => count + 1)
+    onRetry()
+  }
   return (
     <div className={clsx('working w-full', className)}>
       <p role="status" className="text-sm font-semibold text-[--text-secondary]">
@@ -31,7 +36,7 @@ export default function Working({ label, lines = 3, onRetry, className }) {
         ))}
       </div>
       {wait === 'slow' && onRetry && (
-        <Button variant="secondary" size="sm" className="mt-4" onClick={onRetry}>
+        <Button variant="secondary" size="sm" className="mt-4" onClick={retry}>
           Tentar de novo
         </Button>
       )}

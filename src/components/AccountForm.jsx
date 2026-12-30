@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import {
   ACCOUNT_ICONS,
   ACCOUNT_TYPES,
@@ -7,7 +7,9 @@ import {
   parseAccountBalance,
 } from '../domain/accounts'
 import { useFieldCheck } from '../hooks/useFieldCheck'
+import { useSaving } from '../hooks/useSaving'
 import MoneyInput from './MoneyInput'
+import SavingActions from './SavingActions'
 import { Button, Input, Modal, Select } from './ui'
 
 export default function AccountForm({ account, onClose, onSave }) {
@@ -19,9 +21,8 @@ export default function AccountForm({ account, onClose, onSave }) {
     icon: account?.icon ?? 'landmark',
     balance: accountBalanceInput(account?.initialBalanceCents ?? 0),
   }))
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const lock = useRef(false)
+  const saving = useSaving(onClose)
+  const { busy } = saving
   const [showLook, setShowLook] = useState(false)
   const needsInstitution = ['bank', 'broker'].includes(fields.type)
   const check = useFieldCheck(fields, {
@@ -40,9 +41,9 @@ export default function AccountForm({ account, onClose, onSave }) {
   const change = (key) => (event) =>
     setFields((current) => ({ ...current, [key]: event.target.value }))
 
-  async function submit(event) {
+  function submit(event) {
     event.preventDefault()
-    if (lock.current || !check.checkAll()) return
+    if (busy || !check.checkAll()) return
     let input
     try {
       input = normalizeAccountFields({
@@ -50,34 +51,22 @@ export default function AccountForm({ account, onClose, onSave }) {
         initialBalanceCents: parseAccountBalance(fields.balance),
       })
     } catch (validationError) {
-      setError(validationError.message)
+      saving.setError(validationError.message)
       return
     }
-    lock.current = true
-    setBusy(true)
-    setError('')
-    try {
-      await onSave(input)
-      onClose()
-    } catch {
-      setError(
-        'Não foi possível salvar a conta. Confira a conexão e a lista antes de tentar novamente.',
-      )
-    } finally {
-      lock.current = false
-      setBusy(false)
-    }
+    saving.run(
+      () => onSave(input),
+      'Não foi possível salvar a conta. Confira a conexão e a lista antes de tentar novamente.',
+    )
   }
 
   return (
     <Modal
       isOpen
       title={account ? 'Editar conta' : 'Nova conta'}
-      onClose={() => {
-        if (!lock.current) onClose()
-      }}
-      closeOnBackdrop={!busy}
-      closeOnEscape={!busy}
+      onClose={saving.close}
+      closeOnBackdrop={!saving.locked}
+      closeOnEscape={!saving.locked}
     >
       <form ref={check.formRef} className="space-y-4" onSubmit={submit} noValidate>
         <Input
@@ -147,19 +136,11 @@ export default function AccountForm({ account, onClose, onSave }) {
             </Select>
           </div>
         )}
-        {error && (
-          <p role="alert" className="text-sm text-[--danger-text]">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-            Cancelar
-          </Button>
+        <SavingActions saving={saving}>
           <Button type="submit" loading={busy}>
             {account ? 'Salvar alterações' : 'Criar conta'}
           </Button>
-        </div>
+        </SavingActions>
       </form>
     </Modal>
   )

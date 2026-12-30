@@ -17,9 +17,11 @@ import {
   getInvestments,
   updateInvestment,
 } from '../repositories/appRepository'
+import { useSaving } from '../hooks/useSaving'
 import { formatCurrency } from '../utils'
 import { InvestmentForm, InvestmentMovementForm } from './InvestmentForms'
 import PageHeader from './PageHeader'
+import SavingActions from './SavingActions'
 import { Button, Card, Modal } from './ui'
 import Working from './Working'
 
@@ -115,43 +117,34 @@ function InvestmentCard({ investment, today, onAction }) {
 }
 
 function DeleteDialog({ investment, onConfirm, onClose }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-
-  const confirm = async () => {
-    setBusy(true)
-    setError('')
-    try {
-      await onConfirm()
-      onClose()
-    } catch {
-      setError('Não foi possível excluir. Confira a conexão e tente novamente.')
-      setBusy(false)
-    }
-  }
-
+  const saving = useSaving(onClose)
   return (
     <Modal
       isOpen
       title="Excluir investimento"
-      onClose={() => !busy && onClose()}
-      closeOnBackdrop={!busy}
-      closeOnEscape={!busy}
+      onClose={saving.close}
+      closeOnBackdrop={!saving.locked}
+      closeOnEscape={!saving.locked}
     >
       <div className="space-y-4">
         <p>
           Excluir {investment.name}? O registro sai do app e não pode ser recuperado. Nada muda na
           instituição.
         </p>
-        {error && <p role="alert">{error}</p>}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="secondary" disabled={busy} onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button variant="danger" loading={busy} onClick={confirm}>
+        <SavingActions saving={saving}>
+          <Button
+            variant="danger"
+            loading={saving.busy}
+            onClick={() =>
+              saving.run(
+                onConfirm,
+                'Não foi possível excluir. Confira a conexão e tente novamente.',
+              )
+            }
+          >
             Excluir
           </Button>
-        </div>
+        </SavingActions>
       </div>
     </Modal>
   )
@@ -229,7 +222,7 @@ export default function Investments() {
           </div>
         </Card>
       ) : !investments ? (
-        <Working label="Buscando os seus investimentos" />
+        <Working label="Buscando os seus investimentos" onRetry={load} />
       ) : investments.length === 0 ? (
         <Card>
           <p className="font-bold text-[--text-primary]">Nenhum investimento cadastrado</p>

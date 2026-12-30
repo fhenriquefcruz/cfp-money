@@ -22,28 +22,39 @@ test('o botão diz o que está fazendo, trava e avisa quando demora ou falta int
   const { rerender } = render(<Button loading>Salvar {3} contas</Button>)
   const button = screen.getByRole('button')
   expect(button).toHaveTextContent('Salvando 3 contas')
-  expect(button).toBeDisabled()
+  expect(button).toHaveAttribute('aria-disabled', 'true')
   expect(button).toHaveAttribute('aria-busy', 'true')
 
   act(() => vi.advanceTimersByTime(SLOW_AFTER))
-  expect(button).toHaveTextContent('Ainda salvando 3 contas')
+  expect(button).toHaveTextContent('Ainda salvando')
   setOnline(false)
-  expect(button).toHaveTextContent('Esperando a internet voltar')
+  expect(button).toHaveTextContent('Sem internet')
   setOnline(true)
-  expect(button).toHaveTextContent('Ainda salvando 3 contas')
+  expect(button).toHaveTextContent('Ainda salvando')
 
   rerender(<Button>Salvar {3} contas</Button>)
   expect(button).toHaveTextContent('Salvar 3 contas')
   expect(button).toBeEnabled()
 })
 
-test('desativar por outro motivo não destrava o botão ocupado', () => {
-  render(
-    <Button loading disabled={false}>
-      Salvar
-    </Button>,
+test('ocupado, o botão ignora toques e envios, mas mantém o foco', () => {
+  const click = vi.fn()
+  const submit = vi.fn((event) => event.preventDefault())
+  const view = (loading) => (
+    <form onSubmit={submit}>
+      <Button type="submit" loading={loading} disabled={false} onClick={click}>
+        Salvar
+      </Button>
+    </form>
   )
-  expect(screen.getByRole('button')).toBeDisabled()
+  const { rerender } = render(view(false))
+  const button = screen.getByRole('button')
+  button.focus()
+  rerender(view(true))
+  fireEvent.click(button)
+  expect(click).not.toHaveBeenCalled()
+  expect(submit).not.toHaveBeenCalled()
+  expect(button).toHaveFocus()
 })
 
 test('a espera da tela só oferece tentar de novo quando demora', () => {
@@ -55,4 +66,6 @@ test('a espera da tela só oferece tentar de novo quando demora', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Está demorando mais que o normal')
   fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
   expect(retry).toHaveBeenCalledOnce()
+  // O toque responde: a contagem recomeça e o aviso de demora sai.
+  expect(screen.queryByRole('button')).toBeNull()
 })

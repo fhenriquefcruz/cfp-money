@@ -20,7 +20,7 @@ import {
 } from './contexts/AppContext'
 import { AccountsProvider } from './contexts/AccountsContext'
 import { ThemeProvider } from './contexts/ThemeContext'
-import Navigation from './components/Navigation'
+import Navigation, { screenName } from './components/Navigation'
 import BlockedAccountGate from './components/BlockedAccountGate'
 import Onboarding from './components/Onboarding'
 import LegalGate from './components/LegalGate'
@@ -97,7 +97,7 @@ const AppRoutes = () => {
                       key={pathname}
                       fallback={
                         <Working
-                          label="Abrindo a tela"
+                          label={`Abrindo ${screenName(pathname)}`}
                           lines={5}
                           onRetry={reload}
                           className="p-4"
