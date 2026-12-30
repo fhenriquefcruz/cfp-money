@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   Clock3,
   Mail,
-  RefreshCw,
   Send,
   ShieldCheck,
   Target,
@@ -25,6 +24,7 @@ import {
 } from '../services/notificationService'
 import SummarySection from './SummarySection'
 import { Button } from './ui'
+import Working from './Working'
 
 const WEEKDAYS = [
   [1, 'Segunda-feira'],
@@ -200,9 +200,7 @@ export default function EmailNotificationsCard() {
     >
       <div className="space-y-5">
         {loading ? (
-          <div className="flex min-h-24 items-center justify-center">
-            <RefreshCw size={21} className="animate-spin text-[--brand-600]" />
-          </div>
+          <Working label="Buscando as suas preferências" />
         ) : (
           <>
             <div className="rounded-2xl border border-[--border-default] bg-[--bg-subtle] p-3">

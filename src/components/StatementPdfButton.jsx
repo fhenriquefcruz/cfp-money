@@ -57,9 +57,10 @@ export default function StatementPdfButton({
       icon={<FileText size={14} />}
       onClick={handleExport}
       loading={exporting}
+      loadingLabel="Montando o PDF"
       {...props}
     >
-      {exporting ? 'Gerando...' : 'PDF'}
+      PDF
     </Button>
   )
 }

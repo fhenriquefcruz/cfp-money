@@ -3,8 +3,16 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
-import { Loader2 } from 'lucide-react'
+import { useWait } from '../hooks/useWait'
+import { workingLabel } from '../utils/workingLabel'
 const CalendarDateField = React.lazy(() => import('./CalendarDateField'))
+
+function busyLabel(children, loadingLabel, wait) {
+  if (wait === 'offline') return 'Esperando a internet voltar'
+  const text = React.Children.toArray(children).join('')
+  const label = loadingLabel || (text.includes('[object') ? 'Só um instante' : workingLabel(text))
+  return wait === 'slow' ? `Ainda ${label.charAt(0).toLowerCase()}${label.slice(1)}` : label
+}
 
 export const Button = React.forwardRef(function Button(
   {
@@ -13,6 +21,8 @@ export const Button = React.forwardRef(function Button(
     size = 'md',
     fullWidth = false,
     loading = false,
+    loadingLabel,
+    disabled,
     icon,
     iconRight,
     className,
@@ -20,8 +30,9 @@ export const Button = React.forwardRef(function Button(
   },
   ref,
 ) {
+  const wait = useWait(loading)
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:opacity-50 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:cursor-not-allowed'
   const variants = {
     primary: 'glass-action bg-[--brand-600] text-[--on-primary] hover:bg-[--brand-700]',
     secondary:
@@ -38,13 +49,24 @@ export const Button = React.forwardRef(function Button(
   return (
     <button
       ref={ref}
-      className={clsx(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
-      disabled={loading || props.disabled}
+      className={clsx(
+        base,
+        variants[variant],
+        sizes[size],
+        fullWidth && 'w-full',
+        loading ? 'button-working' : 'disabled:opacity-50',
+        className,
+      )}
+      disabled={loading || disabled}
+      aria-busy={loading || undefined}
       {...props}
     >
-      {loading && <Loader2 size={16} className="animate-spin" />}
       {!loading && icon && <span className="flex-shrink-0">{icon}</span>}
-      {children}
+      {loading ? (
+        <span aria-live="polite">{busyLabel(children, loadingLabel, wait)}</span>
+      ) : (
+        children
+      )}
       {!loading && iconRight && <span className="flex-shrink-0">{iconRight}</span>}
     </button>
   )

@@ -130,6 +130,7 @@ export default function TransactionForm({
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
   const [loading, setLoading] = useState(false)
+  const [step, setStep] = useState('')
   const submittingRef = useRef(false)
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
@@ -546,7 +547,8 @@ export default function TransactionForm({
           )
         } else {
           let failures = 0
-          for (const file of attachmentFiles) {
+          for (const [index, file] of attachmentFiles.entries()) {
+            setStep(`Enviando anexo ${index + 1} de ${attachmentFiles.length}`)
             try {
               await uploadTransactionAttachment(user.uid, savedTransactionId, file, 'transaction')
             } catch (error) {
@@ -574,6 +576,7 @@ export default function TransactionForm({
     } finally {
       submittingRef.current = false
       setLoading(false)
+      setStep('')
     }
   }
 
@@ -646,6 +649,7 @@ export default function TransactionForm({
             variant="primary"
             fullWidth
             loading={loading}
+            loadingLabel={step}
             disabled={loading || cardDraft}
             onClick={handleSubmit}
           >

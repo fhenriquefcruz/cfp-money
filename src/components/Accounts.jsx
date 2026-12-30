@@ -5,6 +5,7 @@ import { useTransactions } from '../contexts/AppContext'
 import { registeredAccountSummary } from '../domain/accountTransactions'
 import { ACCOUNT_TYPES, formatAccountBalance } from '../domain/accounts'
 import { Button, Card, Modal } from './ui'
+import Working from './Working'
 import AccountForm from './AccountForm'
 import PageHeader from './PageHeader'
 
@@ -132,7 +133,7 @@ function AccountsPage() {
         </p>
       </Card>
       {loading ? (
-        <p role="status">Carregando contas…</p>
+        <Working label="Buscando as suas contas" />
       ) : error ? (
         <Card>
           <p role="alert">{error}</p>

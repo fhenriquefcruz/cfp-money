@@ -62,7 +62,7 @@ export const AuthProvider = ({ children }) => {
         'Este e-mail já possui uma conta. Entre com e-mail e senha para vinculá-la ao Google.',
       'auth/credential-already-in-use': 'Esta Conta do Google já está vinculada a outro usuário.',
     }
-    setError(messages[err.code] || err.message || 'Erro desconhecido.')
+    setError(messages[err.code] || 'Não deu certo agora. Tente de novo em instantes.')
     throw err
   }
 

@@ -5,6 +5,11 @@ import { useFieldCheck } from '../hooks/useFieldCheck'
 import { Button, Input } from './ui'
 
 const PASSWORD_LENGTH = 6
+const WORKING = {
+  login: 'Conferindo seus dados',
+  register: 'Criando sua conta',
+  forgot: 'Enviando o link',
+}
 const field = 'min-h-12 rounded-2xl bg-[--bg-elevated] shadow-sm'
 
 const checkEmail = (value) => {
@@ -165,6 +170,7 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
         size="lg"
         fullWidth
         loading={loading}
+        loadingLabel={WORKING[mode]}
         disabled={loading || disabled}
         className="login-primary-action min-h-[52px] rounded-2xl text-[15px] shadow-lg"
         iconRight={<ArrowRight size={17} />}

@@ -1,8 +1,9 @@
 import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react'
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react'
+import { AlertTriangle, RefreshCw } from 'lucide-react'
 import { getPrivacyStatus, recordLegalAcceptance } from '../services/privacyGateway'
 import { LEGAL_VERSIONS } from '../content/legalVersions'
 import { Button, Modal } from './ui'
+import Working from './Working'
 import { E2E_MODE } from '../e2e/runtime'
 
 const ENFORCE_LEGAL_GATE = import.meta.env.VITE_ENFORCE_LEGAL_GATE === 'true'
@@ -11,7 +12,7 @@ const LegalAcceptanceModal = lazy(() => import('./LegalAcceptanceModal'))
 
 const LegalGateLoader = () => (
   <div className="pointer-events-none fixed bottom-4 right-4 z-50 rounded-xl border border-[--border-default] bg-[--bg-surface] p-3 shadow-lg">
-    <Loader2 size={18} className="animate-spin text-[--brand-600]" />
+    <Working label="Conferindo os Termos" lines={1} />
   </div>
 )
 

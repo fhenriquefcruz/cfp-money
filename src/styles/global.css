@@ -144,6 +144,44 @@ img {
   }
 }
 
+/* Entra só depois de um instante: carregamento rápido não pisca na tela. */
+.working {
+  animation: fadeIn 150ms 120ms both;
+}
+
+.working__line {
+  background: linear-gradient(
+      90deg,
+      var(--bg-hover) 30%,
+      var(--border-default) 50%,
+      var(--bg-hover) 70%
+    )
+    0 0 / 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+.button-working {
+  position: relative;
+  overflow: hidden;
+}
+
+.button-working::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent 30%, currentColor 50%, transparent 70%) 0 0 / 200%
+    100%;
+  animation: shimmer 1.2s linear infinite;
+}
+
+/* O toque responde no mesmo quadro, antes de qualquer trabalho. */
+button:not(:disabled):active,
+a:active {
+  opacity: 0.7;
+  transition-duration: 0s;
+}
+
 /* ═══════════════════════════════════════
    TOAST ANIMATIONS
 ═══════════════════════════════════════ */

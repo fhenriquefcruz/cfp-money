@@ -21,6 +21,7 @@ import { formatCurrency } from '../utils'
 import { InvestmentForm, InvestmentMovementForm } from './InvestmentForms'
 import PageHeader from './PageHeader'
 import { Button, Card, Modal } from './ui'
+import Working from './Working'
 
 const money = (cents) => formatCurrency(cents / 100)
 
@@ -228,7 +229,7 @@ export default function Investments() {
           </div>
         </Card>
       ) : !investments ? (
-        <p role="status">Carregando investimentos…</p>
+        <Working label="Buscando os seus investimentos" />
       ) : investments.length === 0 ? (
         <Card>
           <p className="font-bold text-[--text-primary]">Nenhum investimento cadastrado</p>

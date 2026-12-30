@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Clock3, Download, FileText, RefreshCw, ShieldCheck, Trash2, XCircle } from 'lucide-react'
+import { Clock3, Download, FileText, ShieldCheck, Trash2, XCircle } from 'lucide-react'
 import {
   cancelAccountDeletion,
   exportMyData,
@@ -11,6 +11,7 @@ import { LEGAL_VERSIONS } from '../content/legalVersions'
 import LegalDocument from './LegalDocument'
 import SummarySection from './SummarySection'
 import { Button, Modal } from './ui'
+import Working from './Working'
 
 const DELETION_PHRASE = 'EXCLUIR MINHA CONTA'
 
@@ -154,9 +155,7 @@ export default function PrivacyDataCard() {
       >
         <div className="space-y-4">
           {loading ? (
-            <div className="flex min-h-20 items-center justify-center">
-              <RefreshCw size={18} className="animate-spin text-[--brand-600]" />
-            </div>
+            <Working label="Buscando os seus dados de privacidade" onRetry={loadStatus} />
           ) : (
             <>
               <div className="rounded-2xl border border-[--border-default] p-3">

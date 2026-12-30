@@ -24,6 +24,7 @@ import {
 } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { Button, EmptyState, Input, Modal } from './ui'
+import Working from './Working'
 import TransactionForm from './TransactionForm'
 import TransactionRow from './TransactionRow'
 import TransactionAttachmentManager from './TransactionAttachmentManager'
@@ -688,13 +689,7 @@ export default function TransactionList() {
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
         <TransactionPageHeader invoiceView onNew={handleNew} onChange={changeView} />
-        <React.Suspense
-          fallback={
-            <p role="status" className="text-sm text-[--text-tertiary]">
-              Carregando faturas…
-            </p>
-          }
-        >
+        <React.Suspense fallback={<Working label="Abrindo as suas faturas" />}>
           <CreditCardsDashboard key={searchParams.toString()} params={searchParams} />
         </React.Suspense>
         <TransactionMobileAction onNew={handleNew} />
