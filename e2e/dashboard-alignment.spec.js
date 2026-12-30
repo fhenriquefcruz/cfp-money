@@ -16,7 +16,7 @@ for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
       ),
     )
     const boxes = await page.evaluate(() =>
-      [...document.querySelectorAll('.dashboard-premium .aurora-card, .dashboard-premium__toolbar')]
+      [...document.querySelectorAll('.dashboard-premium .aurora-card')]
         .filter((card) => !card.parentElement.closest('.aurora-card'))
         .map((card) => {
           const { left, right, top, bottom } = card.getBoundingClientRect()
@@ -38,7 +38,7 @@ for (const width of [320, 390, 820, 1024, 1280, 1440, 1920]) {
       for (const box of row) expect(Math.abs(box.bottom - row[0].bottom)).toBeLessThanOrEqual(1)
       if (row.length > 1) splits.add(Math.round(row[0].right))
     }
-    expect(rows.length).toBeGreaterThan(4)
+    expect(rows.length).toBeGreaterThan(3)
     expect(splits.size).toBeLessThanOrEqual(1)
     expect(new Set(boxes.map((box) => box.radius)).size).toBe(1)
   })
@@ -68,7 +68,7 @@ test('no celular o Início cabe em duas telas e abre o detalhe com um toque', as
   await expect(page.locator('.dashboard-finance-chart .recharts-area-area')).toHaveCount(2)
 })
 
-test('limite estourado aparece em primeiro lugar nas prioridades do Início', async ({ page }) => {
+test('limite estourado aparece em primeiro lugar no próximo passo do Início', async ({ page }) => {
   await prepareE2EPage(page, '/transactions')
   await (await newTransactionButton(page)).click()
   const dialog = page.getByRole('dialog', { name: 'Nova transação' })
@@ -79,11 +79,28 @@ test('limite estourado aparece em primeiro lugar nas prioridades do Início', as
   await expect(dialog).toBeHidden()
 
   await page.evaluate(() => (window.location.hash = '#/dashboard'))
-  const priorities = page.getByRole('button', { name: /^Suas prioridades agora/ })
-  await expect(priorities).toContainText(/Alimentação passou .* do limite/)
-  if ((await priorities.getAttribute('aria-expanded')) === 'false') await priorities.click()
+  const nextStep = page.getByRole('region', { name: 'Próximo passo' })
+  await expect(nextStep).toContainText(/^Alimentação passou .* do limite/)
   await page.getByRole('link', { name: 'Revisar orçamento' }).click()
   await expect(page.getByRole('heading', { name: 'Orçamento', level: 1 })).toBeVisible()
+})
+
+test('o Início leva ao relatório do mês exibido e abre o formulário de transação', async ({
+  page,
+}) => {
+  await prepareE2EPage(page, '/dashboard')
+  await page.getByRole('button', { name: 'Visualizar mês anterior' }).click()
+  const report = page.getByRole('link', { name: /^Relatório de/ })
+  const address = await report.getAttribute('href')
+  expect(address).toMatch(/from=(\d{4}-\d{2})&to=\1$/)
+  await report.click()
+  await expect(page.getByRole('heading', { name: 'Relatórios', level: 1 })).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`${address.replace('?', '\\?')}$`))
+
+  await page.evaluate(() => (window.location.hash = '#/dashboard'))
+  await page.getByRole('link', { name: 'Nova transação', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Nova transação' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/transactions$/)
 })
 
 test('o endereço antigo do Money leva ao Início', async ({ page }) => {

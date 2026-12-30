@@ -20,7 +20,7 @@ import {
 } from './contexts/AppContext'
 import { AccountsProvider } from './contexts/AccountsContext'
 import { ThemeProvider } from './contexts/ThemeContext'
-import Sidebar from './components/Sidebar'
+import Navigation from './components/Navigation'
 import BlockedAccountGate from './components/BlockedAccountGate'
 import Onboarding from './components/Onboarding'
 import LegalGate from './components/LegalGate'
@@ -86,10 +86,10 @@ const AppRoutes = () => {
           <InvoiceEventsProvider userId={user.uid}>
             <GoalsProvider userId={user.uid}>
               <div className="aurora-app-shell flex h-dvh min-h-0 overflow-hidden bg-[--bg-app]">
-                <Sidebar />
+                <Navigation />
                 <main
                   ref={mainRef}
-                  className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:px-8 lg:py-8"
+                  className="aurora-main min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-3 sm:px-5 sm:py-5 md:px-6 md:py-6 lg:scroll-pt-24 lg:px-8 lg:pb-8 lg:pt-[92px]"
                 >
                   <Suspense fallback={<LoadingScreen />}>
                     <BlockedAccountGate>

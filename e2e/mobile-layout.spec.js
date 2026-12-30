@@ -88,7 +88,7 @@ test('trocar de aba abre a nova tela no topo e marca onde a pessoa está', async
   await prepareE2EPage(page, '/dashboard')
   const main = page.locator('.aurora-main')
   const bar = page.locator('.aurora-bottom-nav')
-  await expect(page.getByRole('heading', { name: 'Início', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^Início/, level: 1 })).toBeVisible()
   await main.evaluate((element) => element.scrollTo({ top: 1500, behavior: 'instant' }))
   await bar.getByRole('link', { name: 'Transações' }).click()
   await expect(page.getByRole('heading', { name: 'Transações', level: 1 })).toBeInViewport()

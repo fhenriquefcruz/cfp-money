@@ -1,4 +1,3 @@
-// src/components/Dashboard.jsx
 import React, { Suspense, lazy, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
@@ -7,8 +6,6 @@ import {
   Plus,
   ArrowRight,
   Target,
-  ChevronLeft,
-  ChevronRight,
   CheckCircle2,
   PiggyBank,
   PieChart,
@@ -24,13 +21,12 @@ import {
   useTransactions,
 } from '../contexts/AppContext'
 import { Card, Button, ProgressBar, EmptyState } from './ui'
-import InfoTooltip from './InfoTooltip'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
 import BudgetAlertsSection from './BudgetAlertsSection'
 import CategoryReviewNotice from './CategoryReviewNotice'
-import PrioritiesSection from './PrioritiesSection'
+import NextStep from './NextStep'
 import RecentTransaction from './RecentTransaction'
-import PageHeader from './PageHeader'
+import DashboardHero from './DashboardHero'
 import { decorateCategoryBreakdown } from '../domain/categoryComposition'
 import PaymentControlCard from './PaymentControlCard'
 import SummarySection from './SummarySection'
@@ -49,8 +45,7 @@ import { buildNearPayments, buildPaymentControlOverview } from '../domain/paymen
 import { buildFinancialHealth } from '../domain/financialHealth'
 import { budgetMonthKey, buildMonthlyBudgetOverview } from '../domain/budgetPeriods'
 import { buildSavingsOverview, getGoalEffectiveCurrent } from '../domain/savings'
-import { format, subMonths, addMonths } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { subMonths } from 'date-fns'
 
 const DashboardEvolution = lazy(() => import('./DashboardEvolution'))
 
@@ -72,11 +67,6 @@ export default function Dashboard() {
   const [viewDate, setViewDate] = useState(new Date())
   const year = viewDate.getFullYear()
   const month = viewDate.getMonth()
-  const rawMonthLabel = format(viewDate, "MMMM 'de' yyyy", { locale: ptBR })
-  const monthLabel = rawMonthLabel.charAt(0).toUpperCase() + rawMonthLabel.slice(1)
-  const rawCompactMonthLabel = format(viewDate, 'MMMM yyyy', { locale: ptBR })
-  const compactMonthLabel =
-    rawCompactMonthLabel.charAt(0).toUpperCase() + rawCompactMonthLabel.slice(1)
   const isCurrentMonth = year === new Date().getFullYear() && month === new Date().getMonth()
 
   const currentSummary = useMemo(() => getSummary(year, month), [year, month, transactions])
@@ -86,7 +76,6 @@ export default function Dashboard() {
     () => getSummary(previousViewDate.getFullYear(), previousViewDate.getMonth()),
     [previousViewDate, transactions],
   )
-  const previousMonthLabel = format(previousViewDate, 'MMMM', { locale: ptBR })
   const previousCategoryTotals = useMemo(
     () => getCategoryTotals(previousViewDate.getFullYear(), previousViewDate.getMonth()),
     [previousViewDate, transactions],
@@ -208,7 +197,7 @@ export default function Dashboard() {
     }
   }, [currentSummary, budgetOverview, paymentSummary.overdueCount, categoryReviewCount])
 
-  // A maior já está nas prioridades do mês atual.
+  // A maior já está no próximo passo do mês atual.
   const otherBudgetAlerts = isCurrentMonth ? budgetAlerts.slice(1) : budgetAlerts
 
   const greeting = () => {
@@ -233,143 +222,36 @@ export default function Dashboard() {
       className="dashboard-premium dashboard-v58 mx-auto min-w-0 max-w-[1680px] space-y-4 pb-24 lg:pb-6"
     >
       <motion.div {...fade}>
-        <PageHeader
-          className="dashboard-premium__toolbar"
-          title="Início"
-          subtitle={`${greeting()}, ${user?.displayName?.split(' ')[0] || 'usuário'}`}
-          period={
-            <div className="dashboard-month-nav flex min-w-0 flex-nowrap items-center gap-1">
-              <button
-                onClick={() => setViewDate((d) => subMonths(d, 1))}
-                className="w-11 h-11 -ml-3 inline-flex items-center justify-center rounded-xl hover:bg-[--bg-hover] text-[--text-tertiary] transition-colors"
-                aria-label="Visualizar mês anterior"
-              >
-                <ChevronLeft size={16} />
-              </button>
-              <span className="min-w-0 text-xs font-bold text-[--text-secondary] min-[360px]:text-sm sm:text-base">
-                <span className="sm:hidden">{compactMonthLabel}</span>
-                <span className="hidden sm:inline">{monthLabel}</span>
-              </span>
-              <button
-                onClick={() => setViewDate((d) => addMonths(d, 1))}
-                className="w-11 h-11 inline-flex items-center justify-center rounded-xl hover:bg-[--bg-hover] text-[--text-tertiary] transition-colors"
-                aria-label="Visualizar próximo mês"
-              >
-                <ChevronRight size={16} />
-              </button>
-              {!isCurrentMonth && (
-                <button
-                  onClick={() => setViewDate(new Date())}
-                  className="dashboard-today min-h-11 px-2 text-xs text-[--text-brand] hover:underline"
-                >
-                  Hoje
-                </button>
-              )}
-            </div>
-          }
-          actions={
-            <>
-              <Link to="/transactions" className="dashboard-quick-add w-auto flex-shrink-0">
-                <Button
-                  variant="primary"
-                  icon={<Plus />}
-                  size="sm"
-                  aria-label="Nova transação"
-                  className="dashboard-quick-add__button"
-                >
-                  <span className="dashboard-quick-add__label">Nova transação</span>
-                </Button>
-              </Link>
-            </>
-          }
-        />
+        <DashboardHero
+          greeting={`${greeting()}, ${user?.displayName?.split(' ')[0] || 'usuário'}`}
+          date={viewDate}
+          isCurrentMonth={isCurrentMonth}
+          onChange={setViewDate}
+          summary={currentSummary}
+          insight={periodInsight}
+          loading={isLoading}
+        >
+          {isCurrentMonth && (
+            <NextStep
+              transactions={transactions}
+              loading={
+                transactionsLoading ||
+                budgetsLoading ||
+                categoriesLoading ||
+                creditCardsLoading ||
+                goalsLoading ||
+                invoiceEventsLoading
+              }
+              paymentSummary={nearPayments}
+              budgetAlerts={budgetAlerts}
+              balance={currentSummary.balance}
+              healthReport={healthReport}
+              goals={goals}
+              categoryReviewCount={categoryReviewCount}
+            />
+          )}
+        </DashboardHero>
       </motion.div>
-
-      <motion.div {...fade} transition={{ delay: 0.05 }}>
-        <Card variant="hero" className="dashboard-period-summary dashboard-period-hero">
-          <div className="dashboard-period-hero__main">
-            <div className="dashboard-period-hero__amount">
-              <div className="dashboard-period-hero__eyebrow">
-                <span>Resultado do período</span>
-                <InfoTooltip text="Receitas menos despesas do mês. Compras parceladas entram pelo vencimento de cada parcela. Não representa saldo bancário." />
-              </div>
-              <p className="dashboard-period-hero__value">
-                {isLoading ? '—' : formatCurrency(currentSummary.balance)}
-              </p>
-              <div className="dashboard-period-hero__context">
-                <span className="dashboard-period-hero__status" data-tone={periodInsight.tone}>
-                  {periodInsight.statusLabel}
-                </span>
-                {periodInsight.comparisonDelta !== null && (
-                  <span
-                    className="dashboard-period-hero__comparison"
-                    data-tone={periodInsight.comparisonTone}
-                  >
-                    {periodInsight.comparisonDelta > 0
-                      ? `${formatCurrency(periodInsight.comparisonDelta)} melhor que ${previousMonthLabel}`
-                      : periodInsight.comparisonDelta < 0
-                        ? `${formatCurrency(Math.abs(periodInsight.comparisonDelta))} pior que ${previousMonthLabel}`
-                        : `Mesmo resultado de ${previousMonthLabel}`}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            <div className="dashboard-period-hero__signal">
-              <p className="dashboard-period-hero__story">
-                {periodInsight.expenseIncomeRatio === null ? (
-                  periodInsight.story
-                ) : (
-                  <>
-                    Você gastou <strong>{periodInsight.expenseIncomeRatio}%</strong> do que recebeu
-                  </>
-                )}
-              </p>
-              <div className="dashboard-period-hero__track" aria-hidden="true">
-                <span
-                  data-tone={periodInsight.expenseIncomeRatio > 100 ? 'negative' : 'positive'}
-                  style={{ width: `${Math.min(100, periodInsight.expenseIncomeRatio || 0)}%` }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="dashboard-period-hero__metrics">
-            {[
-              ['Receitas', currentSummary.income, 'income'],
-              ['Despesas', currentSummary.expenses, 'expense'],
-            ].map(([label, value, kind]) => (
-              <div key={label} className="dashboard-period-metric" data-kind={kind}>
-                <p className="dashboard-period-metric__label">
-                  <span aria-hidden="true" />
-                  {label}
-                </p>
-                <p className="dashboard-period-metric__value">{formatCurrency(value)}</p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      </motion.div>
-
-      {isCurrentMonth && (
-        <PrioritiesSection
-          transactions={transactions}
-          loading={
-            transactionsLoading ||
-            budgetsLoading ||
-            categoriesLoading ||
-            creditCardsLoading ||
-            goalsLoading ||
-            invoiceEventsLoading
-          }
-          paymentSummary={nearPayments}
-          budgetAlerts={budgetAlerts}
-          balance={currentSummary.balance}
-          healthReport={healthReport}
-          goals={goals}
-          categoryReviewCount={categoryReviewCount}
-        />
-      )}
 
       {/* Cada bloco responde a uma pergunta em uma linha; o detalhe abre com um toque. */}
       <motion.div className="dashboard-sections" {...fade} transition={{ delay: 0.1 }}>
@@ -452,9 +334,6 @@ export default function Dashboard() {
           help="Parcelas contam no mês em que vencem."
           className="dashboard-spending-composition"
         >
-          {categoryReviewCount > 0 && (
-            <CategoryReviewNotice summary={categoryReviewSummary} compact />
-          )}
           <CategoryCompositionVisual
             items={categoryBreakdown}
             maxVisible={5}
@@ -462,6 +341,7 @@ export default function Dashboard() {
               `/transactions?category=${encodeURIComponent(item.categoryId)}&month=${budgetOverview.monthKey}`
             }
           />
+          {categoryReviewCount > 0 && <CategoryReviewNotice summary={categoryReviewSummary} />}
         </SummarySection>
 
         <SummarySection

@@ -32,12 +32,9 @@ import StatementPdfButton from './StatementPdfButton'
 import TransactionCsvImportModal from './TransactionCsvImportModal'
 import TransactionBulkPayments from './TransactionBulkPayments'
 import TransactionSavedViews from './TransactionSavedViews'
-import {
-  TransactionMobileAction,
-  TransactionPageHeader,
-  TransactionViewSwitcher,
-} from './TransactionPageHeader'
-import { SpendingByCategory, TransactionSummary } from './TransactionSummary'
+import { TransactionMobileAction, TransactionPageHeader } from './TransactionPageHeader'
+import TransactionPeriodCard from './TransactionPeriodCard'
+import { SpendingByCategory } from './TransactionSummary'
 import CategoryReviewNotice from './CategoryReviewNotice'
 import { dateGroupMeta } from '../domain/dateGroups'
 import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
@@ -455,6 +452,15 @@ export default function TransactionList() {
     setModalOpen(true)
   }
 
+  // Quem toca em Nova transação no Início já chega com o formulário aberto.
+  useEffect(() => {
+    if (!searchParams.has('new')) return
+    handleNew()
+    const next = new URLSearchParams(searchParams)
+    next.delete('new')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
+
   const handleCsvImport = async (items) => {
     const ids = await importTransactionBatch(items)
     setLastImportIds(ids || [])
@@ -680,8 +686,7 @@ export default function TransactionList() {
         data-tour="transactions"
         className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
       >
-        <TransactionPageHeader invoiceView onNew={handleNew} />
-        <TransactionViewSwitcher invoiceView onChange={changeView} />
+        <TransactionPageHeader invoiceView onNew={handleNew} onChange={changeView} />
         <React.Suspense
           fallback={
             <p role="status" className="text-sm text-[--text-tertiary]">
@@ -709,7 +714,7 @@ export default function TransactionList() {
       className="operational-page transactions-premium mx-auto min-w-0 max-w-[1600px] space-y-4 pb-28 lg:pb-6"
     >
       {/* Header */}
-      <TransactionPageHeader invoiceView={false} onNew={handleNew}>
+      <TransactionPageHeader invoiceView={false} onNew={handleNew} onChange={changeView}>
         <Button
           variant="ghost"
           size="sm"
@@ -734,81 +739,32 @@ export default function TransactionList() {
         />
       </TransactionPageHeader>
 
-      <TransactionViewSwitcher invoiceView={false} onChange={changeView} />
-
-      <div className="aurora-card rounded-3xl p-3 sm:p-4">
-        {visibleMonthKey ? (
-          <div
-            role="group"
-            aria-label="Mês exibido"
-            className="flex items-center justify-between gap-3"
-          >
-            <button
-              type="button"
-              onClick={() => navigateMonth(-1)}
-              aria-label="Ver mês anterior"
-              className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-[--border-subtle] text-[--text-secondary] transition-colors hover:border-[--brand-400] hover:bg-[--brand-50] hover:text-[--text-brand]"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div className="min-w-0 flex-1 text-center">
-              <p className="text-base font-black text-[--text-primary] min-[360px]:text-lg sm:text-xl">
-                {monthTitle(visibleMonthKey)}
-              </p>
-              <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                {summary.count} {summary.count === 1 ? 'lançamento' : 'lançamentos'}
-              </p>
-              {visibleMonthKey !== currentMonthKey && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDateRange(getCurrentMonthRange())
-                    setPage(1)
-                  }}
-                  className="mt-1 text-xs font-bold text-[--text-brand] hover:underline"
-                >
-                  Voltar ao mês atual
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigateMonth(1)}
-              aria-label="Ver próximo mês"
-              className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-[--border-subtle] text-[--text-secondary] transition-colors hover:border-[--brand-400] hover:bg-[--brand-50] hover:text-[--text-brand]"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.16em] text-[--text-tertiary]">
-                Período filtrado
-              </p>
-              <p className="mt-1 text-base font-black text-[--text-primary]">
-                {RANGE_FILTERS.find((item) => item.id === selectedRangeFilter)?.label ||
-                  'Período personalizado'}
-              </p>
-              <p className="mt-0.5 text-xs text-[--text-tertiary]">
-                {dateRange.from || 'Início'} → {dateRange.to || 'Hoje'}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setDateRange(getCurrentMonthRange())
-                setPage(1)
-              }}
-            >
-              Voltar à navegação mensal
-            </Button>
-          </div>
+      <TransactionPeriodCard
+        monthTitle={visibleMonthKey ? monthTitle(visibleMonthKey) : ''}
+        rangeLabel={
+          RANGE_FILTERS.find((item) => item.id === selectedRangeFilter)?.label ||
+          'Período personalizado'
+        }
+        range={dateRange}
+        summary={summary}
+        isCurrentMonth={visibleMonthKey === currentMonthKey}
+        onMove={navigateMonth}
+        onReset={() => {
+          setDateRange(getCurrentMonthRange())
+          setPage(1)
+        }}
+      >
+        {categoryReviewQueue.length > 0 && (
+          <CategoryReviewNotice
+            summary={categoryReviewSummary}
+            reviewActive={categoryReviewOnly}
+            onReview={() => {
+              setCategoryReviewOnly((value) => !value)
+              setPage(1)
+            }}
+          />
         )}
-      </div>
+      </TransactionPeriodCard>
 
       {lastImportIds.length > 0 && (
         <div className="transaction-import-undo">
@@ -820,19 +776,6 @@ export default function TransactionList() {
             Desfazer importação
           </Button>
         </div>
-      )}
-
-      <TransactionSummary summary={summary} />
-
-      {categoryReviewQueue.length > 0 && (
-        <CategoryReviewNotice
-          summary={categoryReviewSummary}
-          reviewActive={categoryReviewOnly}
-          onReview={() => {
-            setCategoryReviewOnly((value) => !value)
-            setPage(1)
-          }}
-        />
       )}
 
       {/* Busca + filtros */}
@@ -1157,8 +1100,8 @@ export default function TransactionList() {
                 const daily = summarizeTransactions(txs)
                 const meta = dateGroupMeta(date)
                 return (
-                  <div key={date}>
-                    <div className="flex items-center justify-between gap-3 border-b border-[--border-subtle] bg-[--bg-subtle] px-3 py-2 sm:px-4">
+                  <div key={date} className="border-t border-[--border-subtle] first:border-t-0">
+                    <div className="flex items-end justify-between gap-3 px-3 pb-1 pt-5 sm:px-4">
                       <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-xs text-[--text-secondary]">
                         <span className="text-sm font-black text-[--text-primary]">
                           {meta.day} {meta.month}
@@ -1181,7 +1124,7 @@ export default function TransactionList() {
                         </p>
                       )}
                     </div>
-                    <div className="divide-y divide-[--border-subtle]">
+                    <div>
                       {txs.map((tx) => (
                         <TransactionRow
                           key={tx.id}

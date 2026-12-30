@@ -120,9 +120,7 @@ describe('Budgets auditability', () => {
   it('avisa quando uma classificação suspeita pode distorcer o orçamento', () => {
     renderBudgets()
 
-    expect(screen.getByText(/para\s+conferir/i)).toBeInTheDocument()
-
-    expect(screen.getByRole('link', { name: /Revisar agora/i })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /para conferir/i })).toHaveAttribute(
       'href',
       '/transactions?month=2026-09&review=categories',
     )

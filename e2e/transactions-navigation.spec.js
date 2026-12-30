@@ -30,7 +30,6 @@ test.describe('Navegação mensal de Transações', () => {
     await expect(period).toBeVisible()
     await period.selectOption('last_3_months')
 
-    await expect(page.getByText('Período filtrado')).toBeVisible()
     await expect(page.getByText('Últimos 3 meses').first()).toBeVisible()
     await expect(page.getByRole('button', { name: 'Voltar à navegação mensal' })).toBeVisible()
   })

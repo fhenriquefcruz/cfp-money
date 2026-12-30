@@ -26,6 +26,10 @@
     radial-gradient(circle at 91% 6%, rgb(92 159 255 / 29%), transparent 33%),
     radial-gradient(circle at 5% 96%, rgb(21 112 213 / 18%), transparent 38%),
     linear-gradient(125deg, #0b2349, #143b7c 64%, #194b95);
+  --hero-text: #deecff;
+  --hero-ink: #12499c;
+  --hero-good: #8fe0b0;
+  --hero-bad: #ffb4ae;
   --ambient:
     radial-gradient(
       ellipse 60% 40% at 92% 0,

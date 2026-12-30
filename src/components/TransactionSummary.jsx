@@ -17,7 +17,7 @@ export function TransactionSummary({ summary }) {
     ['Guardado', summary.savings, 'text-[--text-brand]'],
   ]
   return (
-    <dl className="aurora-card grid grid-cols-2 gap-x-4 gap-y-2 rounded-2xl px-4 py-3 sm:grid-cols-4">
+    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[--border-subtle] pt-3 sm:grid-cols-4 sm:text-center">
       {items.map(([label, value, color]) => (
         <div key={label} className="min-w-0">
           <dt className="text-xs text-[--text-tertiary]">{label}</dt>
