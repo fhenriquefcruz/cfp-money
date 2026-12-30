@@ -7,6 +7,7 @@ test('cadastra, resgata parte e exclui um investimento fictício', async ({ page
   const form = page.getByRole('dialog', { name: 'Novo investimento' })
   await form.getByLabel('Nome').fill('CDB fictício com um nome comprido para testar a quebra')
   await form.getByLabel('Valor aplicado (R$)').fill('1.000,00')
+  await form.getByRole('button', { name: 'Valor de hoje, vencimento e instituição' }).click()
   await form.getByLabel('Valor atual (R$)').fill('1.100,00')
   await form.getByRole('button', { name: 'Adicionar' }).click()
 

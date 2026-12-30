@@ -332,6 +332,9 @@ function ExperienceTabs({ mode, onChange }) {
 export default function Login({ initialMode = 'login' }) {
   const { loginEmail, loginGoogle, register, forgotPassword, error, clearError } = useAuth()
   const [mode, setMode] = useState(initialMode)
+  // Fica aqui para o e-mail digitado continuar ao trocar entre entrar, criar conta e nova senha.
+  const [email, setEmail] = useState('')
+  const [emailDone, setEmailDone] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isGoogleLoading, setIsGoogleLoading] = useState(false)
   const [successMsg, setSuccessMsg] = useState('')
@@ -342,6 +345,7 @@ export default function Login({ initialMode = 'login' }) {
 
   const switchMode = (nextMode) => {
     setMode(nextMode)
+    setEmailDone(false)
     setSuccessMsg('')
     clearError()
   }
@@ -469,7 +473,7 @@ export default function Login({ initialMode = 'login' }) {
           </div>
         </aside>
 
-        <main className="relative flex min-h-screen items-center justify-center px-4 py-20 sm:px-8 xl:px-12">
+        <main className="relative flex min-h-screen items-start justify-center px-4 py-20 sm:px-8 xl:px-12">
           <div className="w-full max-w-[480px]">
             <div className="mb-7 lg:hidden">
               <BrandMark compact />
@@ -525,7 +529,7 @@ export default function Login({ initialMode = 'login' }) {
                     {content.title}
                   </h2>
                   <p className="mt-2 max-w-md text-sm leading-6 text-[--text-secondary]">
-                    {content.description}
+                    {emailDone ? 'Falta pouco: seu nome e uma senha.' : content.description}
                   </p>
                 </div>
 
@@ -554,7 +558,7 @@ export default function Login({ initialMode = 'login' }) {
                   )}
                 </div>
 
-                {mode !== 'forgot' && (
+                {mode !== 'forgot' && !emailDone && (
                   <div className="mt-6">
                     <button
                       type="button"
@@ -576,18 +580,24 @@ export default function Login({ initialMode = 'login' }) {
                   </div>
                 )}
 
-                <LoginForm
-                  mode={mode}
-                  action={content.action}
-                  loading={isLoading}
-                  disabled={isGoogleLoading}
-                  onForgot={() => switchMode('forgot')}
-                  onEdit={() => {
-                    clearError()
-                    setSuccessMsg('')
-                  }}
-                  onSubmit={handleSubmit}
-                />
+                <div className={emailDone || mode === 'forgot' ? 'mt-6' : ''}>
+                  <LoginForm
+                    mode={mode}
+                    action={content.action}
+                    loading={isLoading}
+                    disabled={isGoogleLoading}
+                    email={email}
+                    onEmailChange={setEmail}
+                    emailDone={emailDone}
+                    onEmailDone={() => setEmailDone(true)}
+                    onForgot={() => switchMode('forgot')}
+                    onEdit={() => {
+                      clearError()
+                      setSuccessMsg('')
+                    }}
+                    onSubmit={handleSubmit}
+                  />
+                </div>
 
                 <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3">
                   <ShieldCheck size={15} className="mt-0.5 flex-shrink-0 text-[--success-icon]" />

@@ -19,6 +19,6 @@ test('colar aceita o valor escrito de qualquer jeito', () => {
   expect(onChange).toHaveBeenLastCalledWith('1.234,50')
   paste('50')
   expect(onChange).toHaveBeenLastCalledWith('50,00')
-  expect(paste('sem valor')).toBe(0)
+  for (const text of ['sem valor', 'US$ 50', '1,234', '2 mil e 500']) expect(paste(text)).toBe(1)
   expect(onChange).toHaveBeenCalledTimes(2)
 })

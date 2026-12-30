@@ -26,6 +26,8 @@ const visibleTexts = () => {
     if (!node && !isField) continue
     if (element.closest('[disabled],[aria-disabled="true"],script,style,option')) continue
     let style = getComputedStyle(element)
+    // Escondido de verdade, inclusive para o leitor de tela. Transparência não conta como escondido.
+    if (style.visibility !== 'visible') continue
     let box = element.getBoundingClientRect()
     if (isField) {
       const start = box.left + Number.parseFloat(style.paddingLeft)
