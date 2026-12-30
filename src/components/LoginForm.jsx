@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { ArrowRight, Check, Eye, EyeOff, Lock, Mail, User } from 'lucide-react'
 import { cleanEmail, isEmail, suggestEmail } from '../domain/tolerantInput'
+import { afterTap } from '../hooks/afterTap'
 import { useFieldCheck } from '../hooks/useFieldCheck'
 import { Button, Input } from './ui'
 
@@ -10,27 +11,44 @@ const field = 'min-h-12 rounded-2xl bg-[--bg-elevated] shadow-sm'
 const checkEmail = (value) => {
   const email = cleanEmail(value)
   if (!email) return 'Escreva seu e-mail.'
+  if (/\s/.test(email)) return 'O e-mail não pode ter espaço.'
   if (!email.includes('@')) return 'Falta o @, como em nome@exemplo.com.'
-  return isEmail(email) ? '' : 'Falta o final do endereço, como em nome@exemplo.com.'
+  return isEmail(email) ? '' : 'Confira o final do endereço, como em nome@exemplo.com.'
+}
+
+const passwordProblem = (length) => {
+  const missing = PASSWORD_LENGTH - length
+  if (missing <= 0) return ''
+  if (!length) return `Use ${PASSWORD_LENGTH} caracteres ou mais.`
+  return missing === 1 ? 'Falta 1 caractere.' : `Faltam ${missing} caracteres.`
 }
 
 function PasswordHint({ length }) {
-  const missing = PASSWORD_LENGTH - length
-  if (missing <= 0)
+  if (length >= PASSWORD_LENGTH)
     return (
       <span className="inline-flex items-center gap-1.5 text-[--success-text]">
         <Check size={13} aria-hidden="true" /> Tamanho certo
       </span>
     )
-  if (!length) return `Use ${PASSWORD_LENGTH} caracteres ou mais.`
-  return missing === 1 ? 'Falta 1 caractere.' : `Faltam ${missing} caracteres.`
+  return passwordProblem(length)
 }
 
 // Criar conta começa só pelo e-mail; nome e senha aparecem quando ele está certo.
-export default function LoginForm({ mode, action, loading, disabled, onForgot, onEdit, onSubmit }) {
+export default function LoginForm({
+  mode,
+  action,
+  loading,
+  disabled,
+  email,
+  onEmailChange,
+  emailDone,
+  onEmailDone,
+  onForgot,
+  onEdit,
+  onSubmit,
+}) {
   const isRegister = mode === 'register'
-  const [form, setForm] = useState({ name: '', email: '', password: '' })
-  const [emailDone, setEmailDone] = useState(false)
+  const [form, setForm] = useState({ name: '', email, password: '' })
   const [showPassword, setShowPassword] = useState(false)
   const showRest = !isRegister || emailDone
   const [emailLeft, setEmailLeft] = useState(false)
@@ -41,13 +59,12 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
   if (isRegister && emailDone)
     rules.name = (value) => (value.trim() ? '' : 'Diga como podemos chamar você.')
   if (mode === 'login') rules.password = (value) => (value ? '' : 'Escreva sua senha.')
-  if (isRegister && emailDone)
-    rules.password = (value) =>
-      value.length < PASSWORD_LENGTH ? `Use ${PASSWORD_LENGTH} caracteres ou mais.` : ''
+  if (isRegister && emailDone) rules.password = (value) => passwordProblem(value.length)
   const check = useFieldCheck(form, rules)
 
   const set = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }))
+    if (name === 'email') onEmailChange(value)
     onEdit()
   }
 
@@ -56,7 +73,7 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
     if (!check.checkAll()) return
     if (!showRest) {
       check.reset()
-      setEmailDone(true)
+      onEmailDone()
       return
     }
     onSubmit({ ...form, name: form.name.trim(), email: cleanEmail(form.email) })
@@ -69,6 +86,7 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
           label="E-mail"
           type="text"
           inputMode="email"
+          enterKeyHint={showRest ? 'next' : 'go'}
           autoCapitalize="none"
           spellCheck={false}
           placeholder="voce@exemplo.com"
@@ -79,7 +97,8 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
           }}
           onBlur={() => {
             check.leave('email')()
-            setTimeout(() => setEmailLeft(true), 150)
+            if (isEmail(form.email)) set('email', cleanEmail(form.email))
+            afterTap(() => setEmailLeft(true))
           }}
           icon={<Mail size={17} />}
           error={check.errors.email}
@@ -91,7 +110,10 @@ export default function LoginForm({ mode, action, loading, disabled, onForgot, o
         {suggestion && (
           <button
             type="button"
-            onClick={() => set('email', suggestion)}
+            onClick={() => {
+              set('email', suggestion)
+              check.formRef.current?.querySelector('input')?.focus()
+            }}
             className="min-h-11 px-1 text-left text-sm font-bold text-[--text-brand] hover:underline"
           >
             Você quis dizer {suggestion}?

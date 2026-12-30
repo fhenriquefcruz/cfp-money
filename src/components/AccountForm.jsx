@@ -109,6 +109,8 @@ export default function AccountForm({ account, onClose, onSave }) {
         />
         <MoneyInput
           label="Saldo inicial (R$)"
+          // O teclado de números do iPhone não tem o sinal de menos, e a conta pode começar negativa.
+          inputMode="text"
           required
           value={fields.balance}
           onChange={(balance) => setFields((current) => ({ ...current, balance }))}
@@ -129,6 +131,7 @@ export default function AccountForm({ account, onClose, onSave }) {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               label="Cor"
+              autoFocus
               type="color"
               value={fields.color}
               onChange={change('color')}

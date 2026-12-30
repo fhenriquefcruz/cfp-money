@@ -5,8 +5,8 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ChevronDown } from 'lucide-react'
 import { useBudgets, useCategories, useTransactions } from '../contexts/AppContext'
-import { useFieldCheck } from '../hooks/useFieldCheck'
-import { readMoney, writeMoney } from '../domain/tolerantInput'
+import { submitWith, useFieldCheck } from '../hooks/useFieldCheck'
+import { moneyProblem, readMoney, writeMoney } from '../domain/tolerantInput'
 import MoneyInput from './MoneyInput'
 import { Button, Card, EmptyState, Modal } from './ui'
 import { formatCurrency } from '../utils'
@@ -159,8 +159,7 @@ export default function Budgets() {
   const [saveError, setSaveError] = useState('')
   const check = useFieldCheck(form, {
     categoryId: (value) => (value ? '' : 'Escolha uma categoria.'),
-    amount: (value) =>
-      readMoney(value) > 0 ? '' : 'Escreva um valor maior que zero, como 500 ou 1.234,56.',
+    amount: (value) => moneyProblem(value),
   })
 
   const expenseCategories = useMemo(
@@ -435,11 +434,15 @@ export default function Budgets() {
         onClose={() => setModalOpen(false)}
         title={`Limite a partir de ${selectedLabel.toLowerCase()}`}
       >
-        <div ref={check.formRef} className="space-y-4">
-          <div className="rounded-2xl border border-[--brand-200] bg-[--brand-50] p-3 text-xs leading-relaxed text-[--brand-700]">
-            Este limite passa a valer em {selectedLabel.toLowerCase()} e continua nos meses
-            seguintes até você alterá-lo novamente. Meses anteriores não serão modificados.
-          </div>
+        <form
+          ref={check.formRef}
+          onSubmit={submitWith(handleSave)}
+          className="space-y-4"
+          noValidate
+        >
+          <p className="text-sm text-[--text-secondary]">
+            Vale de {selectedLabel.toLowerCase()} em diante, até você mudar.
+          </p>
           <div>
             <label
               htmlFor="budget-category"
@@ -458,7 +461,7 @@ export default function Budgets() {
                   categoryId: event.target.value,
                 }))
               }
-              className="w-full rounded-xl border border-[--border-default] bg-[--bg-surface] px-4 py-2.5 text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500]"
+              className={`min-h-11 w-full rounded-xl border bg-[--bg-surface] px-4 py-2.5 text-[--text-primary] focus:outline-none focus:ring-2 focus:ring-[--brand-500] ${check.errors.categoryId ? 'border-[--danger-icon]' : 'border-[--border-default]'}`}
             >
               <option value="">Selecione uma categoria</option>
               {expenseCategories.map((category) => (
@@ -488,10 +491,10 @@ export default function Budgets() {
             </p>
           )}
 
-          <Button variant="primary" fullWidth onClick={handleSave} loading={saving}>
+          <Button type="submit" variant="primary" fullWidth loading={saving}>
             Salvar orçamento
           </Button>
-        </div>
+        </form>
       </Modal>
     </div>
   )

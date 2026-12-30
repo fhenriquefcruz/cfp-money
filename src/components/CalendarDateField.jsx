@@ -156,9 +156,9 @@ export default function CalendarDateField({
           aria-invalid={error ? 'true' : undefined}
           aria-describedby={error ? errorId : props['aria-describedby']}
           className={clsx(
-            'meu-real-date-input w-full min-w-0 rounded-xl border bg-[--bg-surface] px-4 py-2.5 pr-11 text-sm text-[--text-primary] transition-colors focus:outline-none focus:ring-2 focus:ring-[--brand-500]',
+            'meu-real-date-input min-h-11 w-full min-w-0 rounded-xl border bg-[--bg-surface] px-4 py-2.5 pr-11 text-sm text-[--text-primary] transition-colors focus:outline-none focus:ring-2 focus:ring-[--brand-500]',
             icon && 'pl-10',
-            error ? 'border-[--danger-border]' : 'border-[--border-default]',
+            error ? 'border-[--danger-icon]' : 'border-[--border-default]',
             disabled && 'cursor-not-allowed opacity-60',
             !disabled && 'cursor-pointer',
             className,
@@ -171,7 +171,7 @@ export default function CalendarDateField({
           aria-label={`Abrir calendário${label ? ` de ${label}` : ''}`}
           aria-expanded={isOpen}
           aria-controls={isOpen ? calendarId : undefined}
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-[--brand-700] transition-colors hover:bg-[--brand-100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--brand-500] disabled:opacity-50"
+          className="absolute right-0 top-0 flex h-full min-h-11 w-11 items-center justify-center rounded-lg text-[--brand-700] transition-colors hover:bg-[--brand-100] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[--brand-500] disabled:opacity-50"
         >
           <svg
             aria-hidden="true"

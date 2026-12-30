@@ -1,27 +1,7 @@
 // src/components/Goals.jsx
 import React, { useMemo, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Pencil,
-  Trash2,
-  Home,
-  Car,
-  Plane,
-  GraduationCap,
-  Briefcase,
-  Landmark,
-  Target,
-  Gem,
-  Palette,
-  Flame,
-  Zap,
-  Star,
-  PartyPopper,
-  Coins,
-  TrendingUp,
-  Clock3,
-  CheckCircle2,
-} from 'lucide-react'
+import { Pencil, Trash2, Clock3, CheckCircle2 } from 'lucide-react'
 import { useGoals, useTransactions } from '../contexts/AppContext'
 import { Card, Button, Input, Modal, ProgressBar, EmptyState } from './ui'
 import { formatCurrency, formatDate } from '../utils'
@@ -29,35 +9,10 @@ import InfoTooltip from './InfoTooltip'
 import { buildGoalPlan, buildGoalsOverview } from '../domain/goalPlanning'
 import { getGoalEffectiveCurrent } from '../domain/savings'
 import { localTodayIso } from '../domain/investmentDates'
-import { readMoney, writeMoney } from '../domain/tolerantInput'
-import { useFieldCheck } from '../hooks/useFieldCheck'
+import { moneyProblem, readMoney, writeMoney } from '../domain/tolerantInput'
+import { submitWith, useFieldCheck } from '../hooks/useFieldCheck'
+import GoalIconField, { GoalIcon } from './GoalIconField'
 import MoneyInput from './MoneyInput'
-
-const positiveMoney = (value) =>
-  readMoney(value) > 0 ? '' : 'Escreva um valor maior que zero, como 500 ou 1.234,56.'
-
-const GOAL_ICONS = [
-  { value: '🏠', label: 'Casa', Icon: Home },
-  { value: '🚗', label: 'Carro', Icon: Car },
-  { value: '✈️', label: 'Viagem', Icon: Plane },
-  { value: '🎓', label: 'Estudos', Icon: GraduationCap },
-  { value: '💼', label: 'Trabalho', Icon: Briefcase },
-  { value: '🏦', label: 'Banco', Icon: Landmark },
-  { value: '🎯', label: 'Alvo', Icon: Target },
-  { value: '💎', label: 'Conquista', Icon: Gem },
-  { value: '🌈', label: 'Sonho', Icon: Palette },
-  { value: '🔥', label: 'Prioridade', Icon: Flame },
-  { value: '⚡', label: 'Energia', Icon: Zap },
-  { value: '🌟', label: 'Destaque', Icon: Star },
-  { value: '🎉', label: 'Celebração', Icon: PartyPopper },
-  { value: '💰', label: 'Dinheiro', Icon: Coins },
-  { value: '📈', label: 'Crescimento', Icon: TrendingUp },
-]
-
-export function GoalIcon({ value, size = 20 }) {
-  const Icon = GOAL_ICONS.find((item) => item.value === value)?.Icon || Target
-  return <Icon size={size} aria-hidden="true" strokeWidth={1.8} />
-}
 
 function GoalCard({ goal, transactions, onEdit, onDelete, onContribute }) {
   const effectiveCurrent = getGoalEffectiveCurrent(goal, transactions)
@@ -223,16 +178,13 @@ export default function Goals() {
 
   const check = useFieldCheck(form, {
     name: (value) => (value.trim() ? '' : 'Dê um nome à meta.'),
-    targetAmount: positiveMoney,
-    currentAmount: (value) =>
-      !value.trim() || (readMoney(value) >= 0 && readMoney(value) !== null)
-        ? ''
-        : 'Escreva um valor em reais, como 2.000,00.',
+    targetAmount: (value) => moneyProblem(value),
+    currentAmount: (value) => moneyProblem(value, { optional: true, zero: true }),
   })
   const contributionCheck = useFieldCheck(
     { amount: contributionAmount, destination: contributionDestination },
     {
-      amount: positiveMoney,
+      amount: (value) => moneyProblem(value),
       destination: (value) => (value.trim() ? '' : 'Diga onde o dinheiro ficará.'),
     },
   )
@@ -482,7 +434,12 @@ export default function Goals() {
       )}
 
       <Modal isOpen={modalOpen} onClose={handleClose} title={editing ? 'Editar meta' : 'Nova meta'}>
-        <div ref={check.formRef} className="space-y-4">
+        <form
+          ref={check.formRef}
+          onSubmit={submitWith(handleSave)}
+          className="space-y-4"
+          noValidate
+        >
           <Input
             label="Nome da meta"
             placeholder="Viagem de férias"
@@ -505,6 +462,7 @@ export default function Goals() {
             <div className="space-y-1.5">
               <MoneyInput
                 label="Quanto já tem guardado? (R$)"
+                autoFocus={!editing}
                 placeholder="2.000,00"
                 value={form.currentAmount}
                 onChange={(currentAmount) => setForm((f) => ({ ...f, currentAmount }))}
@@ -525,29 +483,10 @@ export default function Goals() {
             </button>
           )}
 
-          <div>
-            <label className="text-sm font-medium text-[--text-secondary] block mb-1.5">
-              Ícone
-            </label>
-            <div className="flex gap-2 flex-wrap">
-              {GOAL_ICONS.map(({ value, label, Icon }) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setForm((f) => ({ ...f, emoji: value }))}
-                  aria-label={label}
-                  aria-pressed={form.emoji === value}
-                  className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-all ${
-                    form.emoji === value
-                      ? 'border-[--brand-500] bg-[--brand-50]'
-                      : 'border-[--border-default] hover:bg-[--bg-hover]'
-                  }`}
-                >
-                  <Icon size={20} aria-hidden="true" strokeWidth={1.8} />
-                </button>
-              ))}
-            </div>
-          </div>
+          <GoalIconField
+            value={form.emoji}
+            onChange={(emoji) => setForm((f) => ({ ...f, emoji }))}
+          />
 
           <Input
             label="Prazo (opcional)"
@@ -573,10 +512,10 @@ export default function Goals() {
               {saveError}
             </p>
           )}
-          <Button variant="primary" fullWidth onClick={handleSave} loading={loading}>
+          <Button type="submit" variant="primary" fullWidth loading={loading}>
             {editing ? 'Salvar alterações' : 'Criar meta'}
           </Button>
-        </div>
+        </form>
       </Modal>
 
       <Modal
@@ -590,7 +529,12 @@ export default function Goals() {
         title={contributing ? `Aporte em ${contributing.name}` : 'Registrar aporte'}
       >
         {contributing && (
-          <div ref={contributionCheck.formRef} className="space-y-4">
+          <form
+            ref={contributionCheck.formRef}
+            onSubmit={submitWith(handleContributionSave)}
+            className="space-y-4"
+            noValidate
+          >
             <div className="rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-4">
               <p className="text-xs text-[--text-tertiary]">Situação atual</p>
               <div className="mt-2 grid grid-cols-2 gap-3">
@@ -665,15 +609,10 @@ export default function Goals() {
                 {contributionError}
               </p>
             )}
-            <Button
-              variant="primary"
-              fullWidth
-              onClick={handleContributionSave}
-              loading={contributionLoading}
-            >
+            <Button variant="primary" fullWidth type="submit" loading={contributionLoading}>
               Confirmar aporte
             </Button>
-          </div>
+          </form>
         )}
       </Modal>
 

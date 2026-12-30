@@ -28,7 +28,7 @@ test('nova meta diz o que falta, aceita o valor como a pessoa escreve e avisa se
 
   fireEvent.click(save)
   expect(within(dialog).getByText('Dê um nome à meta.')).toBeInTheDocument()
-  expect(within(dialog).getByText(/maior que zero/)).toBeInTheDocument()
+  expect(within(dialog).getByText('Escreva um valor, como 500 ou 1.234,56.')).toBeInTheDocument()
   expect(api.createGoal).not.toHaveBeenCalled()
 
   fill(dialog, 'Nome da meta', 'Reserva')

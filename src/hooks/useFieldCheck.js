@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { afterTap } from './afterTap'
 
 // Confere cada campo quando a pessoa sai dele. Campo vazio só é cobrado ao enviar.
 // `rules` tem uma função por campo, que devolve a frase do problema ou vazio.
@@ -13,8 +14,7 @@ export function useFieldCheck(values, rules) {
     errors,
     leave: (name) => () => {
       if (!String(values[name] ?? '').trim()) return
-      // Espera o toque terminar: o aviso empurraria o botão que a pessoa está apertando.
-      setTimeout(() => setSeen((current) => ({ ...current, [name]: true })), 150)
+      afterTap(() => setSeen((current) => ({ ...current, [name]: true })))
     },
     reset: () => setSeen({}),
     // Mostra tudo o que falta e leva o foco ao primeiro campo com problema.
@@ -27,4 +27,9 @@ export function useFieldCheck(values, rules) {
       return valid
     },
   }
+}
+
+export const submitWith = (action) => (event) => {
+  event.preventDefault()
+  action()
 }

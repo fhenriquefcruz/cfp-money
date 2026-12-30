@@ -50,6 +50,7 @@ import { UNCLASSIFIED_SAVINGS_DESTINATION } from '../domain/savings'
 import { useAccounts } from '../contexts/AccountsContext'
 import { canLinkAccount } from '../domain/accountTransactions'
 import { maskCurrency, parseCurrency } from '../domain/currencyMask'
+import { formatTransactionIsoDate } from '../domain/transactionDates'
 import { createPaymentStatusChange } from '../domain/paymentControl'
 
 // Mudar a compra refaz a sugestão das parcelas.
@@ -267,7 +268,7 @@ export default function TransactionForm({
   // Datas trocadas aparecem na hora, sem esperar o envio.
   const dueDateProblem =
     isExpense && form.dueDate && form.date && form.dueDate < form.date
-      ? 'O pagamento não pode ser anterior à compra'
+      ? `O pagamento está antes da compra. Escolha ${formatTransactionIsoDate(form.date)} ou depois.`
       : ''
 
   const validate = () => {
@@ -279,7 +280,6 @@ export default function TransactionForm({
     if (!form.date) errs.date = 'Data obrigatória'
     if (showCreditFields && !paymentDate && !keepsUnlinked)
       errs.dueDate = 'Informe o dia em que você vai pagar'
-    if (dueDateProblem) errs.dueDate = dueDateProblem
     if (form.isInstallment && parseInt(form.installments) < 2)
       errs.installments = 'Mínimo 2 parcelas'
     if (showCreditFields && paymentCard && form.isInstallment && !errs.installments) {
@@ -290,7 +290,8 @@ export default function TransactionForm({
       }
     }
     setErrors(errs)
-    return Object.keys(errs).length === 0
+    if (dueDateProblem && !showCreditFields) setShowAdvanced(true)
+    return Object.keys(errs).length === 0 && !dueDateProblem
   }
 
   const handleAttachmentSelection = (event) => {
@@ -973,6 +974,7 @@ export default function TransactionForm({
                     value={form.dueDate}
                     onChange={update('dueDate')}
                     icon={<Calendar size={15} />}
+                    error={dueDateProblem}
                   />
                 )}
 
