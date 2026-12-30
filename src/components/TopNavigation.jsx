@@ -28,7 +28,7 @@ export default function TopNavigation({
         <span className="aurora-brand-mark flex h-9 w-9 items-center justify-center rounded-xl">
           <TrendingUp size={17} />
         </span>
-        <span className="hidden text-base font-black min-[1360px]:block">Meu Real</span>
+        <span className="hidden text-base font-black min-[1440px]:block">Meu Real</span>
       </Link>
 
       <nav
@@ -42,12 +42,12 @@ export default function TopNavigation({
             className={({ isActive }) =>
               clsx(
                 pill,
-                'gap-2 px-2.5 text-[13px] font-semibold min-[1360px]:px-3 min-[1360px]:text-sm',
+                'gap-2 px-2.5 text-[13px] font-semibold min-[1440px]:px-3 min-[1440px]:text-sm',
                 isActive ? 'bg-[--brand-50] text-[--text-brand]' : 'text-[--text-secondary]',
               )
             }
           >
-            <Icon size={18} aria-hidden="true" className="hidden shrink-0 min-[1360px]:block" />
+            <Icon size={18} aria-hidden="true" className="hidden shrink-0 min-[1440px]:block" />
             {label}
           </NavLink>
         ))}
@@ -76,6 +76,12 @@ function AccountMenu({ accountItems, profileName, avatarSrc, onAvatarError, onLo
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   const buttonRef = useRef(null)
+
+  // Escolher um destino fecha o menu e devolve o foco ao botão, mesmo se já estava na tela.
+  const choose = () => {
+    setOpen(false)
+    buttonRef.current?.focus()
+  }
 
   useEffect(() => setOpen(false), [pathname])
 
@@ -136,6 +142,7 @@ function AccountMenu({ accountItems, profileName, avatarSrc, onAvatarError, onLo
           <NavLink
             key={to}
             to={to}
+            onClick={choose}
             className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium text-[--text-secondary] no-underline hover:bg-[--bg-hover] hover:text-[--text-primary] hover:no-underline"
           >
             <Icon size={18} aria-hidden="true" />

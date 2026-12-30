@@ -101,6 +101,8 @@ test('o Início leva ao relatório do mês exibido e abre o formulário de trans
   await page.getByRole('link', { name: 'Nova transação', exact: true }).click()
   await expect(page.getByRole('dialog', { name: 'Nova transação' })).toBeVisible()
   await expect(page).toHaveURL(/#\/transactions$/)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.transaction-tools')).toBeFocused()
 })
 
 test('o endereço antigo do Money leva ao Início', async ({ page }) => {

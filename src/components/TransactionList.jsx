@@ -455,6 +455,8 @@ export default function TransactionList() {
   // Quem toca em Nova transação no Início já chega com o formulário aberto.
   useEffect(() => {
     if (!searchParams.has('new')) return
+    // O link do Início já saiu da tela: ao fechar, o foco volta para a lista.
+    toolsRef.current?.focus({ preventScroll: true })
     handleNew()
     const next = new URLSearchParams(searchParams)
     next.delete('new')

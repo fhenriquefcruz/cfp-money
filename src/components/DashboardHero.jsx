@@ -129,7 +129,7 @@ export default function DashboardHero({
             ].map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt>{label}</dt>
-                <dd className="text-base font-bold tabular-nums text-white [overflow-wrap:anywhere]">
+                <dd className="text-[clamp(0.8125rem,4vw,1rem)] font-bold tabular-nums text-white [overflow-wrap:anywhere]">
                   {formatCurrency(value)}
                 </dd>
               </div>
