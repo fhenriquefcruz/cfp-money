@@ -43,11 +43,15 @@ if (assets.length === 0) {
   throw new Error('Nenhum asset versionado foi encontrado em dist/assets.')
 }
 
+const shellFiles = readdirSync(join(root, 'public')).sort()
+const shell = Buffer.concat(shellFiles.map((file) => readFileSync(join(root, 'public', file))))
 const fingerprint = assets.map((asset) => `${asset.file}:${asset.bytes}`).join('\n')
 const hash = createHash('sha256')
   .update(source)
   .update('\n')
   .update(fingerprint)
+  // Ícones, manifesto e tela sem conexão também saem do cache: mudou um deles, muda a versão.
+  .update(shell)
   .digest('hex')
   .slice(0, 12)
 
