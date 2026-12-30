@@ -1,7 +1,7 @@
 import React from 'react'
 import { clsx } from 'clsx'
 import { cardBrand } from '../domain/cardWallet'
-import NetworkMark from './NetworkMark'
+import { networkName } from '../domain/cardNetwork'
 
 const DARK_INK = new Set(['inter', 'bb'])
 
@@ -88,19 +88,26 @@ export default function WalletCard({
             </span>
           )}
         </span>
-        <NetworkMark network={network} />
       </span>
       {!compact && (
         <span className="relative flex items-end justify-between gap-3">
           {footer}
-          {main && (
-            <span
-              className="shrink-0 rounded-full border border-current px-2.5 py-0.5 text-xs font-bold"
-              style={{ backgroundColor: `var(--card-${brand})` }}
-            >
-              Principal
-            </span>
-          )}
+          <span className="ml-auto flex shrink-0 flex-col items-end gap-1.5">
+            {main && (
+              <span
+                className="shrink-0 rounded-full border border-current px-2.5 py-0.5 text-xs font-bold"
+                style={{ backgroundColor: `var(--card-${brand})` }}
+              >
+                Principal
+              </span>
+            )}
+            {network && (
+              <span className="text-sm font-extrabold leading-5">
+                <span className="sr-only">{networkName(network)}</span>
+                <span aria-hidden="true">{network === 'amex' ? 'Amex' : networkName(network)}</span>
+              </span>
+            )}
+          </span>
         </span>
       )}
     </span>

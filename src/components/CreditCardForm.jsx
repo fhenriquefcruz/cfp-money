@@ -19,6 +19,7 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
   const [more, setMore] = useState(Boolean(card))
   // Fica fora de `form` de propósito: serve só para descobrir a bandeira e nunca é salvo.
   const [firstSix, setFirstSix] = useState('')
+  const [guess, setGuess] = useState('')
   const { formRef, errors, leave, checkAll } = useFieldCheck(form, {
     name: (value) => (value.trim() ? '' : 'Dê um nome ao cartão, como Nubank ou Cartão da Ana.'),
     last4: (value) => (!value || value.length === 4 ? '' : 'Faltam números: são 4.'),
@@ -27,18 +28,21 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
 
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
+  // Vale a última ação: número reconhecido troca a bandeira; o não reconhecido só apaga um palpite.
   const changeFirstSix = (value) => {
     const digits = value.replace(/\D/g, '').slice(0, 6)
     setFirstSix(digits)
-    if (digits.length === 6) set('network', detectNetwork(digits))
+    if (digits.length < 6) return
+    const network = detectNetwork(digits)
+    if (network || guess) set('network', network)
+    setGuess(network)
   }
-  const found = networkName(detectNetwork(firstSix))
   const networkHint =
-    firstSix.length < 6
-      ? 'Os 6 primeiros só servem para descobrir a bandeira. Eles não ficam salvos.'
-      : found
-        ? `Parece ser ${found}. Se não for, troque ao lado.`
-        : 'Não reconhecemos esses números. Escolha a bandeira ao lado.'
+    firstSix.length === 6 && guess
+      ? `Parece ser ${networkName(guess)}. Se não for, troque em Bandeira.`
+      : firstSix.length === 6 && !form.network
+        ? 'Não reconhecemos esses números. Escolha em Bandeira.'
+        : 'Com eles descobrimos a bandeira, como Visa, Mastercard ou Elo. Não ficam salvos.'
 
   const submit = () => {
     if (!checkAll()) return
@@ -86,13 +90,13 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
           onClick={() => setMore(true)}
           className="min-h-11 text-sm font-bold text-[--text-brand] hover:underline"
         >
-          Bandeira, final, dia e limite
+          Mais dados do cartão (opcional)
         </button>
       )}
       {more && (
         <>
           <div>
-            <div className="grid grid-cols-2 items-end gap-3">
+            <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
               <Input
                 label="6 primeiros números"
                 value={firstSix}
@@ -106,9 +110,12 @@ export default function CreditCardForm({ card, onSave, onCancel, saving, error, 
               <Select
                 label="Bandeira"
                 value={form.network || ''}
-                onChange={(event) => set('network', event.target.value)}
+                onChange={(event) => {
+                  setGuess('')
+                  set('network', event.target.value)
+                }}
               >
-                <option value="">Não informar</option>
+                <option value="">Não sei</option>
                 {NETWORK_OPTIONS.map(({ id, name }) => (
                   <option key={id} value={id}>
                     {name}

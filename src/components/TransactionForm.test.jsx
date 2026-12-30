@@ -295,7 +295,7 @@ describe('TransactionForm credit card integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cadastrar um cartão meu' }))
     fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'Cartão Bike' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Bandeira, final, dia e limite' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mais dados do cartão (opcional)' }))
     fireEvent.change(screen.getByLabelText('Dia do pagamento'), { target: { value: '5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar e usar cartão' }))
 

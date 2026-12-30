@@ -45,7 +45,7 @@ test('cartão pode ser identificado no próprio lançamento sem abrir outro menu
     dialog.getByRole('region', { name: 'Cadastrar cartão durante a transação' }),
   ).toBeVisible()
   await expect(dialog.getByLabel('Nome do cartão')).toBeVisible()
-  await dialog.getByRole('button', { name: 'Bandeira, final, dia e limite' }).click()
+  await dialog.getByRole('button', { name: 'Mais dados do cartão (opcional)' }).click()
   await expect(dialog.getByLabel('Dia do pagamento')).toBeVisible()
   await expect(dialog.getByLabel('Quando você vai pagar?', { exact: true })).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Salvar e usar cartão' })).toBeVisible()
@@ -169,7 +169,7 @@ test('os 6 primeiros números descobrem a bandeira do cartão', async ({ page })
   await dialog.getByLabel('Pagamento', { exact: true }).selectOption('credit_card')
   await dialog.getByRole('button', { name: 'Cadastrar um cartão meu' }).click()
   await dialog.getByLabel('Nome do cartão').fill('Inter')
-  await dialog.getByRole('button', { name: 'Bandeira, final, dia e limite' }).click()
+  await dialog.getByRole('button', { name: 'Mais dados do cartão (opcional)' }).click()
   await dialog.getByLabel('6 primeiros números').pressSequentially('650031')
 
   await expect(dialog.getByLabel('Bandeira', { exact: true })).toHaveValue('elo')

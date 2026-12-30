@@ -63,7 +63,7 @@ test('basta o nome para cadastrar; final e dia são conferidos quando preenchido
   fireEvent.change(screen.getByLabelText('Nome do cartão'), { target: { value: 'meu inter' } })
   expect(container.querySelector('[data-brand="inter"]')).toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Bandeira, final, dia e limite' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Mais dados do cartão (opcional)' }))
   fireEvent.change(screen.getByLabelText('Últimos 4 números'), { target: { value: '12' } })
   fireEvent.click(save)
   expect(screen.getByText('Faltam números: são 4.')).toBeVisible()
@@ -107,6 +107,9 @@ test('os 6 primeiros números escolhem a bandeira e não são salvos', () => {
 
   fireEvent.change(digits, { target: { value: '411111' } })
   fireEvent.change(network, { target: { value: 'elo' } })
+  expect(screen.getByRole('status')).toHaveTextContent('Não ficam salvos')
+  fireEvent.change(digits, { target: { value: '999999' } })
+  expect(network).toHaveValue('elo')
   fireEvent.click(screen.getByRole('button', { name: 'Salvar cartão' }))
   expect(onSave.mock.calls[0][0].network).toBe('elo')
   expect(JSON.stringify(onSave.mock.calls[0][0])).not.toContain('411111')
