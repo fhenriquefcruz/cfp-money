@@ -15,6 +15,11 @@ const requiredFiles = [
   'public/offline.html',
   'public/icon-192.png',
   'public/icon-512.png',
+  'public/icon-maskable-512.png',
+  'public/apple-touch-icon.png',
+  'public/compartilhar.jpg',
+  'public/robots.txt',
+  'public/sitemap.xml',
   'scripts/generate-service-worker.mjs',
 ]
 
