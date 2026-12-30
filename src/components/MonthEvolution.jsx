@@ -157,16 +157,10 @@ export default function MonthEvolution({ getMonths, monthCount }) {
               selected.balance < 0 ? 'text-[--danger-text]' : 'text-[--text-brand]',
             ],
           ].map(([label, value, color]) => (
-            <div
-              key={label}
-              className="flex min-w-0 items-baseline justify-between gap-3 sm:block"
-            >
+            <div key={label} className="flex min-w-0 items-baseline justify-between gap-3 sm:block">
               <dt>{label}</dt>
               <dd
-                className={clsx(
-                  'text-sm font-black tabular-nums [overflow-wrap:anywhere]',
-                  color,
-                )}
+                className={clsx('text-sm font-black tabular-nums [overflow-wrap:anywhere]', color)}
               >
                 {formatCurrency(value)}
               </dd>
