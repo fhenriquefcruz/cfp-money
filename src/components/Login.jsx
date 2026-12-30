@@ -10,7 +10,6 @@ import {
   Check,
   ChevronRight,
   CircleDollarSign,
-  Loader2,
   Orbit,
   ShieldCheck,
   Sparkles,
@@ -567,12 +566,8 @@ export default function Login({ initialMode = 'login' }) {
                       disabled={isLoading || isGoogleLoading}
                       className="flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl border border-[--border-default] bg-[--bg-surface] px-4 text-sm font-bold text-[--text-primary] shadow-sm transition-all hover:-translate-y-0.5 hover:border-[--brand-300] hover:bg-[--bg-hover] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[--brand-500] disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {isGoogleLoading ? (
-                        <Loader2 size={18} className="animate-spin text-[--brand-600]" />
-                      ) : (
-                        <GoogleMark />
-                      )}
-                      Continuar com Google
+                      <GoogleMark />
+                      {isGoogleLoading ? 'Esperando o Google' : 'Continuar com Google'}
                     </button>
 
                     <div className="my-4 flex items-center gap-3" aria-hidden="true">

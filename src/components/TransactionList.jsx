@@ -11,8 +11,6 @@ import {
   X,
   ArrowLeftRight,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   ArrowUpDown,
 } from 'lucide-react'
 import {
@@ -24,6 +22,7 @@ import {
 } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { Button, EmptyState, Input, Modal } from './ui'
+import Working from './Working'
 import TransactionForm from './TransactionForm'
 import TransactionRow from './TransactionRow'
 import TransactionAttachmentManager from './TransactionAttachmentManager'
@@ -690,9 +689,7 @@ export default function TransactionList() {
         <TransactionPageHeader invoiceView onNew={handleNew} onChange={changeView} />
         <React.Suspense
           fallback={
-            <p role="status" className="text-sm text-[--text-tertiary]">
-              Carregando faturas…
-            </p>
+            <Working label="Abrindo as suas faturas" onRetry={() => window.location.reload()} />
           }
         >
           <CreditCardsDashboard key={searchParams.toString()} params={searchParams} />

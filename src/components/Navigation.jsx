@@ -39,6 +39,11 @@ const NAV_ITEMS = [
 const PROFILE_ITEM = { to: '/profile', icon: UserIcon, label: 'Perfil' }
 const ADMIN_ITEM = { to: '/admin', icon: ShieldIcon, label: 'Admin' }
 
+export function screenName(pathname) {
+  const item = [...NAV_ITEMS, PROFILE_ITEM, ADMIN_ITEM].find(({ to }) => to === pathname)
+  return item?.label || 'a tela'
+}
+
 const MOBILE_PRIMARY_PATHS = ['/dashboard', '/transactions', '/savings', '/goals']
 
 const NavItem = ({ to, icon: Icon, label, onClick }) => (

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { localTodayIso } from '../domain/investmentDates'
 import {
   INVESTMENT_KINDS,
@@ -9,7 +9,9 @@ import {
 } from '../domain/investments'
 import { moneyProblem } from '../domain/tolerantInput'
 import { useFieldCheck } from '../hooks/useFieldCheck'
+import { useSaving } from '../hooks/useSaving'
 import MoneyInput from './MoneyInput'
+import SavingActions from './SavingActions'
 import { Button, Input, Modal, Select } from './ui'
 
 const pastDate = (value) => {
@@ -17,69 +19,44 @@ const pastDate = (value) => {
   return value > localTodayIso() ? 'Escolha hoje ou um dia que já passou.' : ''
 }
 
-// Mesmo envio para os dois formulários: valida, trava o clique duplo e mostra o erro.
-function useSubmit(check, prepare, onSave, onClose) {
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const lock = useRef(false)
-
-  const submit = async (event) => {
+// Mesmo envio para os dois formulários: confere os campos e só então salva.
+function useSubmit(check, prepare, onSave, onClose, name) {
+  const saving = useSaving(onClose)
+  const submit = (event) => {
     event.preventDefault()
-    if (lock.current || !check.checkAll()) return
+    if (saving.busy || !check.checkAll()) return
     let changes
     try {
       changes = prepare()
     } catch (validationError) {
-      setError(validationError.message)
+      saving.setError(validationError.message)
       return
     }
-    lock.current = true
-    setBusy(true)
-    setError('')
-    try {
-      await onSave(changes)
-      onClose()
-    } catch (saveError) {
-      setError(
-        saveError.userMessage ||
-          'Não foi possível salvar. Confira a conexão e a lista antes de tentar novamente.',
-      )
-    } finally {
-      lock.current = false
-      setBusy(false)
-    }
+    saving.run(
+      () => onSave(changes),
+      (problem) =>
+        problem.userMessage ||
+        'Não foi possível salvar. Confira a conexão e a lista antes de tentar novamente.',
+      name,
+    )
   }
 
-  return { error, busy, submit, formRef: check.formRef }
+  return { saving, submit, formRef: check.formRef }
 }
 
-function FormModal({ title, form, submitLabel, onClose, children }) {
-  const { error, busy, submit, formRef } = form
+function FormModal({ title, form, submitLabel, children }) {
+  const { saving, submit, formRef } = form
   return (
-    <Modal
-      isOpen
-      title={title}
-      onClose={() => !busy && onClose()}
-      closeOnBackdrop={false}
-      closeOnEscape={!busy}
-    >
+    <Modal isOpen title={title} {...saving.modal} closeOnBackdrop={false}>
       <form ref={formRef} className="space-y-4" onSubmit={submit} noValidate>
-        <fieldset disabled={busy} className="min-w-0 space-y-4">
+        <fieldset disabled={saving.busy} className="min-w-0 space-y-4">
           {children}
         </fieldset>
-        {error && (
-          <p role="alert" className="text-sm text-[--danger-text]">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-            Cancelar
-          </Button>
-          <Button type="submit" loading={busy}>
+        <SavingActions saving={saving}>
+          <Button type="submit" loading={saving.busy}>
             {submitLabel}
           </Button>
-        </div>
+        </SavingActions>
       </form>
     </Modal>
   )
@@ -124,6 +101,7 @@ export function InvestmentForm({ investment, onSave, onClose }) {
       ),
     onSave,
     onClose,
+    `investimento “${fields.name.trim()}”`,
   )
 
   return (
@@ -131,7 +109,6 @@ export function InvestmentForm({ investment, onSave, onClose }) {
       title={investment ? 'Editar investimento' : 'Novo investimento'}
       submitLabel={investment ? 'Salvar alterações' : 'Adicionar'}
       form={form}
-      onClose={onClose}
     >
       <Input
         label="Nome"
@@ -227,15 +204,11 @@ export function InvestmentMovementForm({ investment, onSave, onClose }) {
       ),
     onSave,
     onClose,
+    `movimento em “${investment.name}”`,
   )
 
   return (
-    <FormModal
-      title={`Movimentar ${investment.name}`}
-      submitLabel="Confirmar"
-      form={form}
-      onClose={onClose}
-    >
+    <FormModal title={`Movimentar ${investment.name}`} submitLabel="Confirmar" form={form}>
       <Select label="O que aconteceu?" value={type} onChange={(e) => setType(e.target.value)}>
         {Object.entries(MOVEMENTS).map(([id, [label]]) => (
           <option key={id} value={id}>

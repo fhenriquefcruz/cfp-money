@@ -1,10 +1,13 @@
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import { Archive, Banknote, Circle, Landmark, Plus, TrendingUp, Wallet } from 'lucide-react'
 import { useAccounts } from '../contexts/AccountsContext'
 import { useTransactions } from '../contexts/AppContext'
 import { registeredAccountSummary } from '../domain/accountTransactions'
 import { ACCOUNT_TYPES, formatAccountBalance } from '../domain/accounts'
+import { useSaving } from '../hooks/useSaving'
+import SavingActions from './SavingActions'
 import { Button, Card, Modal } from './ui'
+import Working from './Working'
 import AccountForm from './AccountForm'
 import PageHeader from './PageHeader'
 
@@ -82,31 +85,40 @@ function AccountRow({ account, onEdit, onArchive }) {
   )
 }
 
+function ArchiveDialog({ account, onArchive, onClose }) {
+  const saving = useSaving(onClose)
+  return (
+    <Modal isOpen title="Arquivar conta" {...saving.modal}>
+      <div className="space-y-4">
+        <p>
+          Arquivar {account.name}? A conta será preservada no histórico, sem excluir dados. A
+          reativação não está disponível nesta etapa.
+        </p>
+        <SavingActions saving={saving}>
+          <Button
+            loading={saving.busy}
+            onClick={() =>
+              saving.run(
+                onArchive,
+                'Não foi possível arquivar. Verifique a conexão e atualize a lista.',
+                `arquivamento da conta “${account.name}”`,
+              )
+            }
+          >
+            Confirmar arquivamento
+          </Button>
+        </SavingActions>
+      </div>
+    </Modal>
+  )
+}
+
 function AccountsPage() {
   const { accounts, loading, error, retry, create, edit, archive } = useAccounts()
   const [form, setForm] = useState(null)
   const [toArchive, setToArchive] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const [archiveError, setArchiveError] = useState('')
-  const lock = useRef(false)
   const active = accounts.filter((account) => !account.archived)
   const archived = accounts.filter((account) => account.archived)
-
-  async function confirmArchive() {
-    if (lock.current) return
-    lock.current = true
-    setBusy(true)
-    setArchiveError('')
-    try {
-      await archive(toArchive.id)
-      setToArchive(null)
-    } catch {
-      setArchiveError('Não foi possível arquivar. Verifique a conexão e atualize a lista.')
-    } finally {
-      lock.current = false
-      setBusy(false)
-    }
-  }
 
   return (
     <div className="space-y-5">
@@ -132,7 +144,7 @@ function AccountsPage() {
         </p>
       </Card>
       {loading ? (
-        <p role="status">Carregando contas…</p>
+        <Working label="Buscando as suas contas" onRetry={retry} />
       ) : error ? (
         <Card>
           <p role="alert">{error}</p>
@@ -157,10 +169,7 @@ function AccountsPage() {
                     key={account.id}
                     account={account}
                     onEdit={(item) => setForm({ account: item })}
-                    onArchive={(item) => {
-                      setArchiveError('')
-                      setToArchive(item)
-                    }}
+                    onArchive={setToArchive}
                   />
                 ))}
               </div>
@@ -190,31 +199,11 @@ function AccountsPage() {
         />
       )}
       {toArchive && (
-        <Modal
-          isOpen
-          title="Arquivar conta"
-          onClose={() => {
-            if (!lock.current) setToArchive(null)
-          }}
-          closeOnBackdrop={!busy}
-          closeOnEscape={!busy}
-        >
-          <div className="space-y-4">
-            <p>
-              Arquivar {toArchive.name}? A conta será preservada no histórico, sem excluir dados. A
-              reativação não está disponível nesta etapa.
-            </p>
-            {archiveError && <p role="alert">{archiveError}</p>}
-            <div className="flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" disabled={busy} onClick={() => setToArchive(null)}>
-                Cancelar
-              </Button>
-              <Button loading={busy} onClick={confirmArchive}>
-                Confirmar arquivamento
-              </Button>
-            </div>
-          </div>
-        </Modal>
+        <ArchiveDialog
+          account={toArchive}
+          onArchive={() => archive(toArchive.id)}
+          onClose={() => setToArchive(null)}
+        />
       )}
     </div>
   )

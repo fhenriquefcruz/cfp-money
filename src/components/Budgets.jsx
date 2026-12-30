@@ -6,8 +6,10 @@ import { ptBR } from 'date-fns/locale'
 import { ChevronDown } from 'lucide-react'
 import { useBudgets, useCategories, useTransactions } from '../contexts/AppContext'
 import { submitWith, useFieldCheck } from '../hooks/useFieldCheck'
+import { useSaving } from '../hooks/useSaving'
 import { moneyProblem, readMoney, writeMoney } from '../domain/tolerantInput'
 import MoneyInput from './MoneyInput'
+import { SavingNote } from './SavingActions'
 import { Button, Card, EmptyState, Modal } from './ui'
 import { formatCurrency } from '../utils'
 import {
@@ -155,8 +157,7 @@ export default function Budgets() {
   const [selectedMonth, setSelectedMonth] = useState(requestedMonth || currentMonthKey)
   const [modalOpen, setModalOpen] = useState(false)
   const [form, setForm] = useState({ categoryId: '', amount: '' })
-  const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
+  const saving = useSaving(() => setModalOpen(false), { announce: false })
   const check = useFieldCheck(form, {
     categoryId: (value) => (value ? '' : 'Escolha uma categoria.'),
     amount: (value) => moneyProblem(value),
@@ -208,23 +209,17 @@ export default function Budgets() {
       amount: amount === '' ? '' : writeMoney(moneyToCents(amount)),
     })
     check.reset()
-    setSaveError('')
+    saving.setError('')
     setModalOpen(true)
   }
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!check.checkAll()) return
-
-    setSaving(true)
-    setSaveError('')
-    try {
-      await saveBudget(form.categoryId, readMoney(form.amount) / 100, selectedMonth)
-      setModalOpen(false)
-    } catch {
-      setSaveError('Não foi possível salvar o orçamento. Confira a conexão e tente de novo.')
-    } finally {
-      setSaving(false)
-    }
+    saving.run(
+      () => saveBudget(form.categoryId, readMoney(form.amount) / 100, selectedMonth),
+      'Não foi possível salvar o orçamento. Confira a conexão e tente de novo.',
+      `limite de “${expenseCategories.find(({ id }) => id === form.categoryId)?.name}”`,
+    )
   }
 
   const isCurrentMonth = selectedMonth === currentMonthKey
@@ -431,7 +426,7 @@ export default function Budgets() {
 
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        {...saving.modal}
         title={`Limite a partir de ${selectedLabel.toLowerCase()}`}
       >
         <form
@@ -485,13 +480,8 @@ export default function Budgets() {
             onBlur={check.leave('amount')}
             error={check.errors.amount}
           />
-          {saveError && (
-            <p role="alert" className="text-sm text-[--danger-text]">
-              {saveError}
-            </p>
-          )}
-
-          <Button type="submit" variant="primary" fullWidth loading={saving}>
+          <SavingNote saving={saving} />
+          <Button type="submit" variant="primary" fullWidth loading={saving.busy}>
             Salvar orçamento
           </Button>
         </form>

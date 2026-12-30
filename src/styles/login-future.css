@@ -159,24 +159,6 @@
     inset 0 1px rgba(255, 255, 255, 0.12) !important;
 }
 
-.login-primary-action::before {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background: linear-gradient(
-    110deg,
-    transparent 15%,
-    rgba(255, 255, 255, 0.16) 48%,
-    transparent 78%
-  );
-  transform: translateX(-120%);
-  transition: transform 650ms var(--ease-out);
-}
-
-.login-primary-action:hover::before {
-  transform: translateX(120%);
-}
-
 .login-primary-action:hover {
   transform: translateY(-1px);
   box-shadow:

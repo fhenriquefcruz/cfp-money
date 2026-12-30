@@ -127,17 +127,12 @@ export const BudgetsProvider = ({ children }) => {
   const saveBudget = useCallback(
     async (categoryId, amount, monthKey) => {
       if (!user?.uid) return
-      try {
-        const items = Array.isArray(categoryId) ? categoryId : [{ categoryId, amount }]
-        await Promise.all(
-          items.map((item) => setBudget(user.uid, item.categoryId, item.amount, monthKey)),
-        )
-        await refreshBudgets()
-        showNotification('Orçamento salvo e vigente a partir deste mês!')
-      } catch (error) {
-        showNotification('Erro ao salvar.', 'error')
-        throw error
-      }
+      const items = Array.isArray(categoryId) ? categoryId : [{ categoryId, amount }]
+      await Promise.all(
+        items.map((item) => setBudget(user.uid, item.categoryId, item.amount, monthKey)),
+      )
+      await refreshBudgets()
+      showNotification('Orçamento salvo e vigente a partir deste mês!')
     },
     [user?.uid, showNotification, refreshBudgets],
   )
@@ -198,18 +193,15 @@ export const GoalsProvider = ({ children, userId }) => {
 
   const mutateGoal = async (action, message, type, e2eMutation) => {
     if (!userId) return
-    try {
-      if (E2E_MODE) {
-        setGoals((current) => e2eMutation(current ?? []))
-      } else {
-        await action()
-        setGoals(await getGoals(userId))
-      }
-      showNotification(message, type)
-    } catch (error) {
-      showNotification('Erro na meta.', 'error')
-      throw error
+    if (E2E_MODE) {
+      setGoals((current) => e2eMutation(current ?? []))
+    } else {
+      await action()
+      // A meta já está salva: falhar só ao reler a lista não pode parecer que ela se perdeu.
+      const saved = await getGoals(userId).catch(() => null)
+      if (saved) setGoals(saved)
     }
+    showNotification(message, type)
   }
 
   const createGoal = (data) =>
@@ -571,30 +563,25 @@ export const TransactionsProvider = ({ children }) => {
     async (data) => {
       if (!user?.uid) return
       const preparedData = ensureTransactionPaymentDefaults(data)
-      try {
-        const transactionId = E2E_MODE
-          ? `e2e-transaction-${Date.now()}`
-          : await addTransaction(user.uid, preparedData)
+      const transactionId = E2E_MODE
+        ? `e2e-transaction-${Date.now()}`
+        : await addTransaction(user.uid, preparedData)
 
-        if (E2E_MODE) {
-          dispatch({
-            type: 'E2E_ADD_TRANSACTION',
-            payload: {
-              ...preparedData,
-              id: transactionId,
-              createdAt: new Date().toISOString(),
-            },
-          })
-        }
-
-        const place = describeSavedPurchase(preparedData)
-        showNotification(place ? `Compra salva! ${place}` : 'Transação adicionada!')
-        checkBudgetAlert(preparedData, transactionId)
-        return transactionId
-      } catch (e) {
-        showNotification('Erro ao adicionar transação.', 'error')
-        throw e
+      if (E2E_MODE) {
+        dispatch({
+          type: 'E2E_ADD_TRANSACTION',
+          payload: {
+            ...preparedData,
+            id: transactionId,
+            createdAt: new Date().toISOString(),
+          },
+        })
       }
+
+      const place = describeSavedPurchase(preparedData)
+      showNotification(place ? `Compra salva! ${place}` : 'Transação adicionada!')
+      checkBudgetAlert(preparedData, transactionId)
+      return transactionId
     },
     [user?.uid, showNotification, checkBudgetAlert],
   )
@@ -603,37 +590,29 @@ export const TransactionsProvider = ({ children }) => {
     async (items) => {
       if (!user?.uid) return
       const preparedItems = items.map(ensureTransactionPaymentDefaults)
-      try {
-        const transactionIds = E2E_MODE
-          ? preparedItems.map((_, index) => `e2e-batch-${Date.now()}-${index}`)
-          : await fbAddBatch(user.uid, preparedItems)
+      const transactionIds = E2E_MODE
+        ? preparedItems.map((_, index) => `e2e-batch-${Date.now()}-${index}`)
+        : await fbAddBatch(user.uid, preparedItems)
 
-        if (E2E_MODE) {
-          dispatch({
-            type: 'E2E_ADD_TRANSACTION_BATCH',
-            payload: preparedItems.map((item, index) => ({
-              ...item,
-              id: transactionIds[index],
-              createdAt: new Date().toISOString(),
-            })),
-          })
-        }
-
-        checkBudgetAlert(preparedItems, transactionIds)
-        const firstPlace = describeSavedPurchase(preparedItems[0]).replace(
-          'Está',
-          'A primeira está',
-        )
-        showNotification(
-          preparedItems[0]?.isInstallment
-            ? `${preparedItems.length} parcelas criadas! ${firstPlace}`.trim()
-            : `${preparedItems.length} entradas recorrentes criadas! ${firstPlace}`.trim(),
-        )
-        return transactionIds
-      } catch (e) {
-        showNotification('Erro ao criar transações.', 'error')
-        throw e
+      if (E2E_MODE) {
+        dispatch({
+          type: 'E2E_ADD_TRANSACTION_BATCH',
+          payload: preparedItems.map((item, index) => ({
+            ...item,
+            id: transactionIds[index],
+            createdAt: new Date().toISOString(),
+          })),
+        })
       }
+
+      checkBudgetAlert(preparedItems, transactionIds)
+      const firstPlace = describeSavedPurchase(preparedItems[0]).replace('Está', 'A primeira está')
+      showNotification(
+        preparedItems[0]?.isInstallment
+          ? `${preparedItems.length} parcelas criadas! ${firstPlace}`.trim()
+          : `${preparedItems.length} entradas recorrentes criadas! ${firstPlace}`.trim(),
+      )
+      return transactionIds
     },
     [user?.uid, showNotification, checkBudgetAlert],
   )
@@ -694,36 +673,31 @@ export const TransactionsProvider = ({ children }) => {
   const editTransaction = useCallback(
     async (id, data) => {
       if (!user?.uid) return
-      try {
-        if (E2E_MODE) {
-          dispatch({ type: 'E2E_UPDATE_TRANSACTION', payload: { id, data } })
-        } else {
-          // O pagamento segue o protocolo próprio; as regras recusam os dois juntos.
-          const { paymentStatus, isPaid, paidAt: _paidAt, ...fields } = data
-          const current = stateRef.current.transactions.find((item) => item.id === id)
-          await updateTransaction(user.uid, id, fields)
-          if (
-            paymentStatus &&
-            accountSettlementState(current) !== (isPaid ? 'confirmed' : 'pending')
-          ) {
-            try {
-              await settle(current, isPaid)
-            } catch (error) {
-              checkBudgetAlert({ ...data, id }, id)
-              showNotification(
-                `Transação salva, mas o pagamento não mudou. ${error.userMessage || 'Tente pela lista.'}`,
-                'warning',
-              )
-              return
-            }
+      if (E2E_MODE) {
+        dispatch({ type: 'E2E_UPDATE_TRANSACTION', payload: { id, data } })
+      } else {
+        // O pagamento segue o protocolo próprio; as regras recusam os dois juntos.
+        const { paymentStatus, isPaid, paidAt: _paidAt, ...fields } = data
+        const current = stateRef.current.transactions.find((item) => item.id === id)
+        await updateTransaction(user.uid, id, fields)
+        if (
+          paymentStatus &&
+          accountSettlementState(current) !== (isPaid ? 'confirmed' : 'pending')
+        ) {
+          try {
+            await settle(current, isPaid)
+          } catch (error) {
+            checkBudgetAlert({ ...data, id }, id)
+            showNotification(
+              `Transação salva, mas o pagamento não mudou. ${error.userMessage || 'Tente pela lista.'}`,
+              'warning',
+            )
+            return
           }
         }
-        checkBudgetAlert({ ...data, id }, id)
-        showNotification(`Transação atualizada! ${describeSavedPurchase(data)}`.trim())
-      } catch (e) {
-        showNotification('Erro ao atualizar transação.', 'error')
-        throw e
       }
+      checkBudgetAlert({ ...data, id }, id)
+      showNotification(`Transação atualizada! ${describeSavedPurchase(data)}`.trim())
     },
     [user?.uid, showNotification, checkBudgetAlert, settle],
   )

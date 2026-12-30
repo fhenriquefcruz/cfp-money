@@ -3,8 +3,18 @@ import React from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
-import { Loader2 } from 'lucide-react'
+import { useWait } from '../hooks/useWait'
+import { workingLabel } from '../utils/workingLabel'
 const CalendarDateField = React.lazy(() => import('./CalendarDateField'))
+
+function busyLabel(children, loadingLabel, wait) {
+  if (wait === 'offline') return 'Sem internet'
+  const text = React.Children.toArray(children).join('')
+  const label = loadingLabel || (text.includes('[object') ? 'Só um instante' : workingLabel(text))
+  // Só o verbo: a frase mais comprida faria o botão crescer e empurrar a tela.
+  const [verb] = label.split(' ')
+  return wait === 'slow' && verb.endsWith('ndo') ? `Ainda ${verb.toLowerCase()}` : label
+}
 
 export const Button = React.forwardRef(function Button(
   {
@@ -13,6 +23,9 @@ export const Button = React.forwardRef(function Button(
     size = 'md',
     fullWidth = false,
     loading = false,
+    loadingLabel,
+    disabled,
+    onClick,
     icon,
     iconRight,
     className,
@@ -20,8 +33,9 @@ export const Button = React.forwardRef(function Button(
   },
   ref,
 ) {
+  const wait = useWait(loading)
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:opacity-50 disabled:cursor-not-allowed'
+    'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[--brand-500] disabled:cursor-not-allowed'
   const variants = {
     primary: 'glass-action bg-[--brand-600] text-[--on-primary] hover:bg-[--brand-700]',
     secondary:
@@ -38,13 +52,29 @@ export const Button = React.forwardRef(function Button(
   return (
     <button
       ref={ref}
-      className={clsx(base, variants[variant], sizes[size], fullWidth && 'w-full', className)}
-      disabled={loading || props.disabled}
+      className={clsx(
+        base,
+        variants[variant],
+        sizes[size],
+        fullWidth && 'w-full',
+        loading
+          ? 'button-working cursor-progress px-2 motion-reduce:after:hidden'
+          : 'disabled:opacity-50',
+        className,
+      )}
+      // Ocupado, o botão ignora toques sem perder o foco: o teclado não volta ao começo da tela.
+      disabled={!loading && disabled}
+      aria-disabled={loading || undefined}
+      aria-busy={loading || undefined}
+      onClick={loading ? (event) => event.preventDefault() : onClick}
       {...props}
     >
-      {loading && <Loader2 size={16} className="animate-spin" />}
       {!loading && icon && <span className="flex-shrink-0">{icon}</span>}
-      {children}
+      {loading ? (
+        <span aria-live="polite">{busyLabel(children, loadingLabel, wait)}</span>
+      ) : (
+        children
+      )}
       {!loading && iconRight && <span className="flex-shrink-0">{iconRight}</span>}
     </button>
   )
@@ -187,10 +217,13 @@ export const Modal = ({
   const titleId = React.useId()
   const dialogRef = React.useRef(null)
   const onCloseRef = React.useRef(onClose)
+  // Em referência: travar o Esc durante um envio não pode refazer o foco da janela.
+  const closeOnEscapeRef = React.useRef(closeOnEscape)
 
   React.useEffect(() => {
     onCloseRef.current = onClose
-  }, [onClose])
+    closeOnEscapeRef.current = closeOnEscape
+  }, [onClose, closeOnEscape])
 
   React.useEffect(() => {
     if (!isOpen) return undefined
@@ -212,7 +245,7 @@ export const Modal = ({
       const dialog = dialogRef.current
       // O foco pode ainda não ter chegado à janela ou ter saído da tela; a de cima fecha com Esc.
       const lostFocus = !dialog?.contains(document.activeElement)
-      if (event.key === 'Escape' && closeOnEscape && lostFocus) {
+      if (event.key === 'Escape' && closeOnEscapeRef.current && lostFocus) {
         if ([...document.querySelectorAll('[role="dialog"]')].at(-1) === dialog)
           onCloseRef.current()
         return
@@ -280,7 +313,7 @@ export const Modal = ({
       window.visualViewport?.removeEventListener('resize', keepFocusedControlVisible)
       previouslyFocused?.focus?.()
     }
-  }, [closeOnEscape, isOpen])
+  }, [isOpen])
 
   if (!isOpen || typeof document === 'undefined') return null
   const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' }
@@ -321,7 +354,8 @@ export const Modal = ({
             <button
               type="button"
               onClick={onClose}
-              className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-primary]"
+              disabled={!closeOnEscape}
+              className="w-11 h-11 -mr-2 inline-flex items-center justify-center rounded-xl text-[--text-tertiary] hover:bg-[--bg-hover] hover:text-[--text-primary] disabled:opacity-40"
               aria-label={`Fechar ${title}`}
             >
               &times;

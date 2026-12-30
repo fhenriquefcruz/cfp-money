@@ -26,6 +26,7 @@ export default function LegalAcceptanceModal({
           fullWidth
           disabled={!accepted}
           loading={saving}
+          loadingLabel="Registrando o seu aceite"
           icon={<FileCheck2 size={15} />}
           onClick={onConfirm}
         >

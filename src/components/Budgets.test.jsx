@@ -11,6 +11,7 @@ const appMocks = vi.hoisted(() => ({
 }))
 
 vi.mock('../contexts/AppContext', () => ({
+  useNotifications: () => ({ showNotification: () => {} }),
   useTransactions: () => ({
     transactions: [
       {

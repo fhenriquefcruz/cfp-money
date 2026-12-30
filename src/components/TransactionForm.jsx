@@ -24,6 +24,8 @@ import CategoryIcon from './CategoryIcon'
 import CardPaymentFields from './CardPaymentFields'
 import TransactionAccountFields from './TransactionAccountFields'
 import TransactionFilesField from './TransactionFilesField'
+import { CancelButton, SavingNote } from './SavingActions'
+import { useSaving } from '../hooks/useSaving'
 import { useAuth } from '../contexts/AuthContext'
 import {
   uploadTransactionAttachment,
@@ -130,8 +132,9 @@ export default function TransactionForm({
   const [settlement, setSettlement] = useState('unchanged')
   const [form, setForm] = useState(EMPTY_FORM)
   const [errors, setErrors] = useState({})
-  const [loading, setLoading] = useState(false)
-  const submittingRef = useRef(false)
+  const [step, setStep] = useState('')
+  const saving = useSaving(onClose, { announce: false })
+  const loading = saving.busy
   const [attachmentFiles, setAttachmentFiles] = useState([])
   const [showAdvanced, setShowAdvanced] = useState(false)
   const [cardDraft, setCardDraft] = useState(false)
@@ -309,10 +312,9 @@ export default function TransactionForm({
     }
   }
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e?.preventDefault()
-    // Toque duplo: o segundo envio chega antes de o botão bloquear.
-    if (submittingRef.current || !validate()) return
+    if (loading || !validate()) return
     if (
       !eligible &&
       !showCreditFields &&
@@ -337,8 +339,6 @@ export default function TransactionForm({
       showNotification('Selecione uma conta ativa.', 'error')
       return
     }
-    submittingRef.current = true
-    setLoading(true)
 
     const cat = categories.find((c) => c.id === form.categoryId)
     const baseAmount = parseCurrency(form.amount)
@@ -383,7 +383,8 @@ export default function TransactionForm({
         : {}),
     }
 
-    try {
+    const save = async (isOpen) => {
+      setStep('')
       let savedTransactionId = isEditing ? transaction.id : null
       if (isEditing) {
         let editData
@@ -547,7 +548,8 @@ export default function TransactionForm({
           )
         } else {
           let failures = 0
-          for (const file of attachmentFiles) {
+          for (const [index, file] of attachmentFiles.entries()) {
+            if (isOpen()) setStep(`Enviando anexo ${index + 1} de ${attachmentFiles.length}`)
             try {
               await uploadTransactionAttachment(user.uid, savedTransactionId, file, 'transaction')
             } catch (error) {
@@ -565,17 +567,12 @@ export default function TransactionForm({
           }
         }
       }
-      onClose()
-    } catch (error) {
-      console.error('Erro ao salvar transação:', error)
-      showNotification(
-        'Não foi possível salvar a transação. Seus dados foram preservados. Tente novamente.',
-        'error',
-      )
-    } finally {
-      submittingRef.current = false
-      setLoading(false)
     }
+    saving.run(
+      save,
+      'Não foi possível salvar a transação. Seus dados foram preservados. Tente novamente.',
+      `transação “${baseData.description || baseData.categoryName}”`,
+    )
   }
 
   const { selected: selectedCreditCard, options: selectableCards } = cardsForForm(
@@ -628,26 +625,27 @@ export default function TransactionForm({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      {...saving.modal}
       title={isEditing ? 'Editar transação' : 'Nova transação'}
       size="sm"
       closeOnBackdrop={false}
-      closeOnEscape
       footer={
         <div className="grid grid-cols-2 gap-2">
+          <div className="col-span-2 empty:hidden">
+            <SavingNote saving={saving} />
+          </div>
           {cardDraft && (
             <p className="col-span-2 text-xs text-[--text-secondary]">
               Salve ou cancele o cartão antes de adicionar.
             </p>
           )}
-          <Button variant="secondary" fullWidth onClick={onClose}>
-            Cancelar
-          </Button>
+          <CancelButton saving={saving} fullWidth />
           <Button
             variant="primary"
             fullWidth
             loading={loading}
-            disabled={loading || cardDraft}
+            loadingLabel={step}
+            disabled={cardDraft}
             onClick={handleSubmit}
           >
             {btnLabel()}
