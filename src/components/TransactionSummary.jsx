@@ -1,8 +1,8 @@
 import React from 'react'
 import { flushSync } from 'react-dom'
-import { PieChart } from 'lucide-react'
 import { formatCurrency } from '../utils'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
+import { BudgetIcon } from './icons'
 import SummarySection from './SummarySection'
 
 export function TransactionSummary({ summary }) {
@@ -42,7 +42,7 @@ export function SpendingByCategory({ items, selectedCategoryId, onSelect, result
     <section aria-label="Composição dos gastos filtrados">
       <SummarySection
         id="transacoes-gastos"
-        icon={PieChart}
+        icon={BudgetIcon}
         title="Onde estão os gastos"
         summary={
           selectedCategoryId === 'all'

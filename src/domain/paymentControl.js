@@ -614,7 +614,33 @@ export function buildPaymentControlOverview({
     })
   }
 
+  // Cada conta do mês, uma por linha, para a folhinha do Início.
+  const bills = [
+    ...manualTransactions
+      .map((transaction) => ({
+        id: transaction.id,
+        name: transaction.description || 'Sem descrição',
+        amount: Number(transaction.amount) || 0,
+        date: transaction.dueDate || transaction.date,
+        status: getTransactionPaymentStatus(transaction, now),
+        transaction,
+      }))
+      .filter(({ status }) => status !== PAYMENT_STATUS.CANCELLED),
+    ...cardStates.map(({ invoice, state }) => ({
+      id: `fatura-${invoice.card.id}`,
+      name: `Fatura ${invoice.card.name}`,
+      amount:
+        state.status === PAYMENT_STATUS.PAID
+          ? invoice.lifecycle.invoiceTotal
+          : invoice.lifecycle.remainingAmount,
+      date: invoice.dates?.dueDate || '',
+      status: state.status,
+      cardId: invoice.card.id,
+    })),
+  ]
+
   return {
+    bills,
     overdueMonth:
       listMonth(
         manualTransactions.find(

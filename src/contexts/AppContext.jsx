@@ -38,7 +38,6 @@ import {
   deleteBudget,
 } from '../repositories/appRepository'
 import {
-  calculateCurrentBalance,
   summarizeTransactions,
   transactionsForMonth,
   getFinancialActivityDate,
@@ -1058,22 +1057,6 @@ export const TransactionsProvider = ({ children }) => {
     [getMonthTransactions],
   )
 
-  const getSpendingForecast = useCallback(() => {
-    const now = new Date()
-    const months = []
-    for (let i = 1; i <= 3; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
-      const { expenses } = getSummary(d.getFullYear(), d.getMonth())
-      if (expenses > 0) months.push(expenses)
-    }
-    return months.length ? months.reduce((sum, value) => sum + value, 0) / months.length : 0
-  }, [getSummary])
-
-  const getTotalBalance = useCallback(
-    () => calculateCurrentBalance(stateRef.current.transactions),
-    [],
-  )
-
   const filterTransactions = useCallback(
     ({ year, month, categoryId, paymentMethod, type } = {}) =>
       stateRef.current.transactions.filter((transaction) => {
@@ -1110,8 +1093,6 @@ export const TransactionsProvider = ({ children }) => {
         getMonthTransactions,
         getSummary,
         getCategoryTotals,
-        getSpendingForecast,
-        getTotalBalance,
         filterTransactions,
       }}
     >

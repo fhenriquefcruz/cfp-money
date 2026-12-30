@@ -65,7 +65,7 @@ export default function CategoryCompositionVisual({
             <>
               <span className="category-composition-copy">
                 <span className="category-composition-name">
-                  <CategoryIcon name={item.categoryName} icon={item.icon} size={16} />{' '}
+                  <CategoryIcon name={item.categoryName} icon={item.icon} size={18} />{' '}
                   {item.categoryName}
                 </span>
                 <span className="category-composition-detail">

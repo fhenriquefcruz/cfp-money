@@ -51,6 +51,7 @@ function renderCard(overrides = {}) {
   render(
     <MemoryRouter>
       <PaymentControlCard
+        month="2026-12"
         summary={{
           ...summary,
           ...overrides,
@@ -64,7 +65,7 @@ describe('PaymentControlCard', () => {
   it('exibe as métricas centrais do controle de pagamentos', () => {
     renderCard()
 
-    expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.getByText(/1 de 5 contas pagas, total de R\$\s1\.500,00/)).toBeInTheDocument()
     expect(screen.getByText('Pago')).toBeInTheDocument()
     expect(screen.getByText('A pagar')).toBeInTheDocument()
     expect(screen.getByText('Em atraso')).toBeInTheDocument()
@@ -84,7 +85,7 @@ describe('PaymentControlCard', () => {
     renderCard()
 
     expect(screen.getByText('Falta confirmar')).toBeInTheDocument()
-    expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('900,00')
+    expect(screen.getByText('A pagar').nextSibling).toHaveTextContent('500,00')
   })
 
   it('não exibe alerta de revisão quando não existem itens desconhecidos', () => {
@@ -116,12 +117,10 @@ describe('PaymentControlCard', () => {
     )
   })
 
-  it('com conta a pagar, o que falta confirmar continua na linha fechada', () => {
-    localStorage.setItem('meu-real-resumo-contas', 'fechado')
+  it('com conta a pagar, o que falta confirmar continua no título', () => {
     renderCard({ overdueAmount: 0 })
-    localStorage.clear()
 
-    const row = screen.getByRole('button', { name: /^Contas do mês/ })
+    const row = screen.getByRole('heading', { name: /^Contas do mês/ })
     expect(row).toHaveTextContent(/900,00 a pagar/)
     expect(row).toHaveTextContent(/1 conta para confirmar/)
   })
@@ -130,10 +129,10 @@ describe('PaymentControlCard', () => {
     [{}, /400,00 em atraso/],
     [{ overdueAmount: 0 }, /900,00 a pagar/],
     [{ overdueAmount: 0, toPayAmount: 0 }, /1 conta para confirmar/],
-    [{ overdueAmount: 0, toPayAmount: 0, unknownCount: 0 }, /Tudo pago/],
+    [{ overdueAmount: 0, toPayAmount: 0, unknownCount: 0 }, /Dezembro fechado, tudo pago/],
   ])('a linha de resumo mostra o que mais precisa de atenção: %o', (overrides, expected) => {
     renderCard(overrides)
 
-    expect(screen.getByRole('button', { name: /^Contas do mês/ })).toHaveTextContent(expected)
+    expect(screen.getByRole('heading', { name: /^Contas do mês/ })).toHaveTextContent(expected)
   })
 })

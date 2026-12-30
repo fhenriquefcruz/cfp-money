@@ -1525,38 +1525,7 @@ button.category-composition-item[aria-pressed='true'] {
   height: 1.05rem;
 }
 
-.dashboard-v58 .dashboard-evolution-chart {
-  height: clamp(235px, 29vw, 325px);
-  min-width: 0;
-}
-.dashboard-v58 .dashboard-series-dot {
-  display: inline-block;
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 0.22rem;
-}
-.dashboard-v58 .dashboard-series-dot--income {
-  background: var(--success-icon);
-}
-.dashboard-v58 .dashboard-series-dot--expense {
-  background: var(--danger-icon);
-}
-.dashboard-v58 .dashboard-series-dot--result {
-  background: var(--brand-500);
-}
-
-@media (max-width: 767px) {
-  .dashboard-v58 .dashboard-evolution-chart {
-    height: 245px;
-  }
-}
-@media (max-width: 390px) {
-  .dashboard-v58 .dashboard-evolution-chart {
-    height: 225px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .dashboard-v58 .dashboard-finance-chart,
   .dashboard-v58 .category-composition-item {
     transition: none;
   }
@@ -1570,12 +1539,25 @@ button.category-composition-item[aria-pressed='true'] {
 
 @media (min-width: 1024px) {
   .dashboard-sections {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
     gap: 1rem;
   }
 
   .dashboard-sections > :last-child:nth-child(odd) {
     grid-column: 1 / -1;
+  }
+}
+
+/* As colunas da evolução crescem uma vez, da base para cima. */
+@media (prefers-reduced-motion: no-preference) {
+  .evolution-column {
+    transform-origin: bottom;
+    animation: evolution-grow 300ms var(--ease-out);
+  }
+}
+@keyframes evolution-grow {
+  from {
+    transform: scaleY(0);
   }
 }
 

@@ -20,45 +20,39 @@ const ROUTES = [
 async function expectDashboardOperationalLayout(page, projectName) {
   const geometry = await page.evaluate(() => {
     const payments = document.querySelector('.payment-control-card')?.getBoundingClientRect()
-    const savings = document.querySelector('.dashboard-savings-card')?.getBoundingClientRect()
+    const evolution = document.querySelector('.month-evolution')?.getBoundingClientRect()
 
     return {
       payments: payments
         ? { top: payments.top, bottom: payments.bottom, left: payments.left, right: payments.right }
         : null,
-      savings: savings
-        ? { top: savings.top, bottom: savings.bottom, left: savings.left, right: savings.right }
+      evolution: evolution
+        ? {
+            top: evolution.top,
+            bottom: evolution.bottom,
+            left: evolution.left,
+            right: evolution.right,
+          }
         : null,
     }
   })
 
   expect(geometry.payments).not.toBeNull()
-  expect(geometry.savings).not.toBeNull()
+  expect(geometry.evolution).not.toBeNull()
 
   if (projectName === 'visual-desktop-chromium') {
-    expect(Math.abs(geometry.payments.top - geometry.savings.top)).toBeLessThanOrEqual(2)
-    expect(geometry.payments.right).toBeLessThanOrEqual(geometry.savings.left)
+    expect(Math.abs(geometry.payments.top - geometry.evolution.top)).toBeLessThanOrEqual(2)
+    expect(geometry.payments.right).toBeLessThanOrEqual(geometry.evolution.left)
     return
   }
 
-  expect(geometry.savings.top).toBeGreaterThan(geometry.payments.bottom)
+  expect(geometry.evolution.top).toBeGreaterThan(geometry.payments.bottom)
 }
 
 async function expectDashboardPremiumVisualization(page) {
-  const resultButton = page.getByRole('button', { name: 'Resultado', exact: true })
-  const flowButton = page.getByRole('button', { name: 'Fluxo', exact: true })
-  const chartAreas = page.locator('.dashboard-finance-chart .recharts-area-area')
-
-  await expect(resultButton).toBeVisible()
-  await resultButton.click()
-  await expect(resultButton).toHaveAttribute('aria-pressed', 'true')
-  await expect(chartAreas).toHaveCount(1)
-
-  await flowButton.click()
-  await expect(flowButton).toHaveAttribute('aria-pressed', 'true')
-  await expect(chartAreas).toHaveCount(2)
-
-  await expect(page.getByText(/A média considera os últimos 3 meses/)).toBeVisible()
+  const months = page.getByRole('button', { name: /recebeu .* gastou/ })
+  await expect(months).toHaveCount(6)
+  await expect(months.last()).toHaveAttribute('aria-pressed', 'true')
 }
 
 async function prepareVisualPage(page, route, selector) {
@@ -111,12 +105,11 @@ for (const [name, route, selector] of ROUTES) {
     })
 
     if (name === 'dashboard') {
-      // No celular as seções começam fechadas; abre as duas para conferir os gráficos.
+      // No celular os gastos começam fechados; abre para conferir a barra de categorias.
       await openSection(page, /^Para onde foi o dinheiro/)
-      await openSection(page, /^Evolução dos meses/)
       await expectDashboardPremiumVisualization(page)
 
-      const chartGrid = page.locator('.aurora-card:has(> div .dashboard-finance-chart)')
+      const chartGrid = page.locator('.month-evolution')
       if (testInfo.project.name.includes('mobile')) {
         // Mais alto que o celular: sem isso, a metade de baixo sai vazia e a barra o cobre.
         const { height } = await chartGrid.boundingBox()

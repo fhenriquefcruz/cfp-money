@@ -171,7 +171,7 @@ export default function TransactionRow({
     >
       <div className="transaction-kind-icon" data-kind={kind} aria-hidden="true">
         {categoryVisual && resolvedCategory ? (
-          <CategoryIcon category={resolvedCategory} size={18} />
+          <CategoryIcon category={resolvedCategory} size={22} />
         ) : (
           <KindIcon size={17} />
         )}

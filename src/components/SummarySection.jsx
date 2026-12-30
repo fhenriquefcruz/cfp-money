@@ -28,12 +28,14 @@ export default function SummarySection({
   notice,
   startClosed = false,
   startOpen = false,
+  collapsible = true,
+  aside,
   action,
   className,
   children,
 }) {
   const contentId = useId()
-  const [open, setOpen] = useState(() => startsOpen(id, startClosed, startOpen))
+  const [open, setOpen] = useState(() => !collapsible || startsOpen(id, startClosed, startOpen))
 
   const toggle = () => {
     try {
@@ -43,6 +45,46 @@ export default function SummarySection({
     }
     setOpen(!open)
   }
+
+  const heading = (
+    <>
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[--brand-50] text-[--brand-600]"
+      >
+        <Icon size={22} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold text-[--text-tertiary] [overflow-wrap:anywhere]">
+          {title}
+        </span>{' '}
+        <span
+          className={clsx(
+            'block text-sm font-black tabular-nums [overflow-wrap:anywhere]',
+            tone === 'danger' && 'text-[--danger-text]',
+            tone === 'warning' && 'text-[--warning-text]',
+            !tone && 'text-[--text-primary]',
+          )}
+        >
+          {summary}
+        </span>
+        {(!open || !collapsible) && notice && (
+          <span className="mt-0.5 block text-xs font-semibold text-[--warning-text]">{notice}</span>
+        )}
+      </span>
+    </>
+  )
+
+  if (!collapsible)
+    return (
+      <Card className={clsx('flex h-full min-w-0 flex-col', className)}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex min-h-11 min-w-0 flex-1 basis-44 items-center gap-3">{heading}</h2>
+          {aside}
+        </div>
+        <div className="mt-4 flex flex-1 flex-col">{children}</div>
+      </Card>
+    )
 
   return (
     <Card className={clsx('h-full min-w-0', className)}>
@@ -54,32 +96,7 @@ export default function SummarySection({
           aria-controls={contentId}
           className="flex min-h-11 w-full items-center gap-3 rounded-xl text-left"
         >
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[--brand-50] text-[--brand-600]"
-          >
-            <Icon size={18} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-xs font-semibold text-[--text-tertiary] [overflow-wrap:anywhere]">
-              {title}
-            </span>{' '}
-            <span
-              className={clsx(
-                'block text-sm font-black tabular-nums [overflow-wrap:anywhere]',
-                tone === 'danger' && 'text-[--danger-text]',
-                tone === 'warning' && 'text-[--warning-text]',
-                !tone && 'text-[--text-primary]',
-              )}
-            >
-              {summary}
-            </span>
-            {!open && notice && (
-              <span className="mt-0.5 block text-xs font-semibold text-[--warning-text]">
-                {notice}
-              </span>
-            )}
-          </span>
+          {heading}
           <ChevronDown
             size={18}
             aria-hidden="true"

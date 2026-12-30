@@ -1,16 +1,8 @@
-import React, { Suspense, lazy, useMemo, useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Link } from 'react-router-dom'
-import {
-  Wallet,
-  Plus,
-  ArrowRight,
-  Target,
-  CheckCircle2,
-  PiggyBank,
-  PieChart,
-  LineChart,
-} from 'lucide-react'
+import { Wallet, Plus, ArrowRight } from 'lucide-react'
+import { BudgetIcon, GoalIcon, HealthIcon, SavingsIcon } from './icons'
 import { useAuth } from '../contexts/AuthContext'
 import {
   useBudgets,
@@ -29,6 +21,7 @@ import RecentTransaction from './RecentTransaction'
 import DashboardHero from './DashboardHero'
 import { decorateCategoryBreakdown } from '../domain/categoryComposition'
 import PaymentControlCard from './PaymentControlCard'
+import MonthEvolution from './MonthEvolution'
 import SummarySection from './SummarySection'
 import FinancialHealthScore from './FinancialHealthScore'
 import { formatCurrency } from '../utils'
@@ -47,8 +40,6 @@ import { budgetMonthKey, buildMonthlyBudgetOverview } from '../domain/budgetPeri
 import { buildSavingsOverview, getGoalEffectiveCurrent } from '../domain/savings'
 import { subMonths } from 'date-fns'
 
-const DashboardEvolution = lazy(() => import('./DashboardEvolution'))
-
 export default function Dashboard() {
   const { user } = useAuth()
   const {
@@ -56,7 +47,7 @@ export default function Dashboard() {
     loading: transactionsLoading,
     getSummary,
     getCategoryTotals,
-    getSpendingForecast,
+    setTransactionPaymentStatus,
   } = useTransactions()
   const { budgets, loading: budgetsLoading } = useBudgets()
   const { categories, loading: categoriesLoading } = useCategories()
@@ -97,7 +88,6 @@ export default function Dashboard() {
       ).size,
     [transactions],
   )
-  const forecast = useMemo(() => getSpendingForecast(), [transactions])
 
   const monthBounds = useMemo(() => getCalendarMonthBounds(viewDate), [year, month])
   const paymentSummary = useMemo(
@@ -134,7 +124,7 @@ export default function Dashboard() {
   )
 
   const monthTx = useMemo(
-    () => getRecentDashboardTransactions(transactions, monthBounds, 3),
+    () => getRecentDashboardTransactions(transactions, monthBounds, 7),
     [transactions, monthBounds],
   )
 
@@ -258,17 +248,85 @@ export default function Dashboard() {
         <PaymentControlCard
           month={budgetOverview.monthKey}
           summary={paymentSummary}
+          onPay={(transaction) => setTransactionPaymentStatus(transaction.id, true)}
           loading={isLoading}
         />
 
+        <MonthEvolution
+          getMonths={(count) => getMonthlyFinancialData(transactions, count, viewDate)}
+          monthCount={availableMonthCount}
+        />
+
+        <SummarySection
+          id="gastos"
+          icon={BudgetIcon}
+          title="Para onde foi o dinheiro"
+          summary={
+            topCategory
+              ? `${topCategory.categoryName}, ${Math.round(topCategory.sharePercent)}% dos gastos`
+              : 'Nenhuma despesa no mês'
+          }
+          notice={
+            categoryReviewCount > 0
+              ? `${categoryReviewCount} ${categoryReviewCount === 1 ? 'lançamento' : 'lançamentos'} com categoria para conferir`
+              : undefined
+          }
+          help="Parcelas contam no mês em que você paga."
+          className="dashboard-spending-composition lg:order-1"
+        >
+          <CategoryCompositionVisual
+            items={categoryBreakdown}
+            maxVisible={5}
+            getHref={(item) =>
+              `/transactions?category=${encodeURIComponent(item.categoryId)}&month=${budgetOverview.monthKey}`
+            }
+          />
+          {categoryReviewCount > 0 && <CategoryReviewNotice summary={categoryReviewSummary} />}
+        </SummarySection>
+
+        <Card className="h-full min-w-0">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="text-sm font-bold text-[--text-primary]">Últimos lançamentos</h2>
+            <Link
+              to="/transactions"
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[--text-brand] hover:underline"
+            >
+              Ver todos <ArrowRight size={12} aria-hidden="true" />
+            </Link>
+          </div>
+          {monthTx.length === 0 ? (
+            <EmptyState
+              icon={<Wallet />}
+              title="Nenhuma transação no mês"
+              description="Adicione transações para visualizar aqui."
+              action={
+                <Link to="/transactions">
+                  <Button variant="primary" icon={<Plus />} size="sm">
+                    Adicionar
+                  </Button>
+                </Link>
+              }
+            />
+          ) : (
+            monthTx.map((tx, index) => (
+              <RecentTransaction
+                key={tx.id}
+                tx={tx}
+                categories={categories}
+                className={index > 2 ? 'max-lg:hidden' : undefined}
+              />
+            ))
+          )}
+        </Card>
+
         <SummarySection
           id="guardado"
-          icon={PiggyBank}
+          icon={SavingsIcon}
           title="Dinheiro guardado"
           summary={isLoading ? '—' : formatCurrency(savingsOverview.totalBalance)}
-          className="dashboard-savings-card"
+          className="dashboard-savings-card lg:order-2"
         >
-          <dl className="mb-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+          <dl className="mb-3 grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
             {[
               ['Guardado no mês', savingsOverview.periodNet],
               ['Entrou', savingsOverview.periodDeposits],
@@ -318,54 +376,9 @@ export default function Dashboard() {
         </SummarySection>
 
         <SummarySection
-          id="gastos"
-          icon={PieChart}
-          title="Para onde foi o dinheiro"
-          summary={
-            topCategory
-              ? `${topCategory.categoryName}, ${Math.round(topCategory.sharePercent)}% dos gastos`
-              : 'Nenhuma despesa no mês'
-          }
-          notice={
-            categoryReviewCount > 0
-              ? `${categoryReviewCount} ${categoryReviewCount === 1 ? 'lançamento' : 'lançamentos'} com categoria para conferir`
-              : undefined
-          }
-          help="Parcelas contam no mês em que vencem."
-          className="dashboard-spending-composition"
-        >
-          <CategoryCompositionVisual
-            items={categoryBreakdown}
-            maxVisible={5}
-            getHref={(item) =>
-              `/transactions?category=${encodeURIComponent(item.categoryId)}&month=${budgetOverview.monthKey}`
-            }
-          />
-          {categoryReviewCount > 0 && <CategoryReviewNotice summary={categoryReviewSummary} />}
-        </SummarySection>
-
-        <SummarySection
-          id="evolucao"
-          icon={LineChart}
-          title="Evolução dos meses"
-          summary={
-            forecast > 0
-              ? `Gasto médio de ${formatCurrency(forecast)}`
-              : 'Receitas e despesas mês a mês'
-          }
-          help="A média considera os últimos 3 meses. Toque em um mês para ver os valores."
-        >
-          <Suspense fallback={<div className="dashboard-evolution-chart" aria-busy="true" />}>
-            <DashboardEvolution
-              getMonths={(count) => getMonthlyFinancialData(transactions, count, viewDate)}
-              monthCount={availableMonthCount}
-            />
-          </Suspense>
-        </SummarySection>
-
-        <SummarySection
           id="metas"
-          icon={Target}
+          className="lg:order-2"
+          icon={GoalIcon}
           title="Metas"
           summary={
             goals.length === 0
@@ -428,7 +441,8 @@ export default function Dashboard() {
         {healthReport.score !== null && Number.isFinite(Number(healthReport.score)) && (
           <SummarySection
             id="saude"
-            icon={CheckCircle2}
+            className="lg:order-2"
+            icon={HealthIcon}
             title="Saúde financeira"
             summary={`${healthReport.score} de 100`}
             help="Considera equilíbrio do mês, reservas, orçamentos e atrasos."
@@ -436,34 +450,6 @@ export default function Dashboard() {
             <FinancialHealthScore report={healthReport} />
           </SummarySection>
         )}
-
-        <Card className="h-full min-w-0">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-[--text-primary]">Últimos lançamentos</h2>
-            <Link
-              to="/transactions"
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-bold text-[--text-brand] hover:underline"
-            >
-              Ver todos <ArrowRight size={12} aria-hidden="true" />
-            </Link>
-          </div>
-          {monthTx.length === 0 ? (
-            <EmptyState
-              icon={<Wallet />}
-              title="Nenhuma transação no mês"
-              description="Adicione transações para visualizar aqui."
-              action={
-                <Link to="/transactions">
-                  <Button variant="primary" icon={<Plus />} size="sm">
-                    Adicionar
-                  </Button>
-                </Link>
-              }
-            />
-          ) : (
-            monthTx.map((tx) => <RecentTransaction key={tx.id} tx={tx} categories={categories} />)
-          )}
-        </Card>
       </motion.div>
     </div>
   )
