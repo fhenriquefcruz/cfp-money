@@ -1,5 +1,5 @@
 // src/components/Reports.jsx
-import React, { useState, useMemo } from 'react'
+import React, { useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   BarChart,
@@ -120,11 +120,9 @@ export default function Reports() {
   const period = resolveReportPeriod(Object.fromEntries(searchParams))
   const months = countMonths(period)
   const single = months === 1
-  const changePeriod = (next) => setSearchParams({ ...next, tab }, { replace: true })
   const requestedTab = searchParams.get('tab')
-  const [tab, setTab] = useState(
-    ['overview', 'categories', 'savings'].includes(requestedTab) ? requestedTab : 'overview',
-  ) // 'overview' | 'categories' | 'savings'
+  const tab = ['categories', 'savings'].includes(requestedTab) ? requestedTab : 'overview'
+  const show = (next) => setSearchParams({ ...period, tab, ...next }, { replace: true })
 
   const referenceDate = useMemo(() => new Date(`${period.to}-01T00:00:00`), [period.to])
   const periodStart = `${period.from}-01`
@@ -233,7 +231,7 @@ export default function Reports() {
           </p>
         </div>
         <div className="reports-premium__filters grid w-full min-w-0 gap-3 xl:w-[560px]">
-          <ReportPeriodPicker period={period} onChange={changePeriod} />
+          <ReportPeriodPicker period={period} onChange={show} />
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="secondary"
@@ -316,7 +314,8 @@ export default function Reports() {
             {TABS.map((t) => (
               <button
                 key={t.id}
-                onClick={() => setTab(t.id)}
+                onClick={() => show({ tab: t.id })}
+                aria-pressed={tab === t.id}
                 className={`min-w-[112px] flex-1 snap-start whitespace-nowrap rounded-xl px-3 py-2 text-sm font-semibold transition-all duration-150
                   ${
                     tab === t.id

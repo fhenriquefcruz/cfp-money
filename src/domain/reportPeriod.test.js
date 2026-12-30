@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { countMonths, reportShortcuts, resolveReportPeriod } from './reportPeriod'
+import { countMonths, moveReportEnd, reportShortcuts, resolveReportPeriod } from './reportPeriod'
 
 const now = new Date(2026, 11, 30)
 
@@ -23,6 +23,21 @@ it('aceita o período trocado, uma ponta só e o endereço antigo', () => {
 it('conta os meses incluindo as duas pontas, sem limite', () => {
   expect(countMonths({ from: '2026-12', to: '2026-12' })).toBe(1)
   expect(countMonths({ from: '2024-01', to: '2026-12' })).toBe(36)
+})
+
+it('a ponta escolhida vale e puxa a outra quando passa dela', () => {
+  const period = { from: '2025-01', to: '2025-12' }
+  const moved = moveReportEnd(period, 'from', '2026-06')
+  expect(moved).toEqual({ from: '2026-06', to: '2026-06' })
+  expect(moveReportEnd(moved, 'to', '2026-12')).toEqual({ from: '2026-06', to: '2026-12' })
+  expect(moveReportEnd(period, 'to', '1999-05')).toEqual({ from: '1999-05', to: '1999-05' })
+})
+
+it('este ano vai só até o mês atual, para a média não contar meses que não chegaram', () => {
+  expect(reportShortcuts(new Date(2026, 2, 10))[2]).toMatchObject({
+    from: '2026-01',
+    to: '2026-03',
+  })
 })
 
 it('os atalhos seguem o calendário', () => {

@@ -17,7 +17,7 @@ test('o relatório vai de um mês até outro, de qualquer ano', async ({ page })
   await picker.getByRole('button', { name: 'Janeiro' }).click()
   await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Janeiro de ${year - 1}`)
 
-  // Pontas trocadas se ajeitam sozinhas.
+  // Um fim antes do começo puxa o começo junto, sem incluir meses que ninguém pediu.
   await to.click()
   const last = page.getByRole('dialog', { name: 'Último mês do relatório' })
   for (let step = 0; step < 2; step += 1) {
@@ -25,11 +25,13 @@ test('o relatório vai de um mês até outro, de qualquer ano', async ({ page })
   }
   await last.getByRole('button', { name: 'Dezembro' }).click()
   await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Dezembro de ${year - 2}`)
-  await expect(to).toHaveAccessibleName(`Último mês do relatório: Janeiro de ${year - 1}`)
+  await expect(to).toHaveAccessibleName(`Último mês do relatório: Dezembro de ${year - 2}`)
 
-  await page.getByRole('button', { name: 'Este ano' }).click()
+  await page.getByRole('button', { name: 'Ano passado' }).click()
+  await page.getByRole('button', { name: 'Poupança', exact: true }).click()
   await page.reload()
-  await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Janeiro de ${year}`)
-  await expect(to).toHaveAccessibleName(`Último mês do relatório: Dezembro de ${year}`)
+  await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Janeiro de ${year - 1}`)
+  await expect(to).toHaveAccessibleName(`Último mês do relatório: Dezembro de ${year - 1}`)
   await expect(page.getByText('Taxa de poupança, 12 meses')).toBeVisible()
+  await expect(page).toHaveURL(/tab=savings/)
 })
