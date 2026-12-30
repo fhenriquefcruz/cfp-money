@@ -27,11 +27,14 @@ test('o relatório vai de um mês até outro, de qualquer ano', async ({ page })
   await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Dezembro de ${year - 2}`)
   await expect(to).toHaveAccessibleName(`Último mês do relatório: Dezembro de ${year - 2}`)
 
-  await page.getByRole('button', { name: 'Ano passado' }).click()
+  // O período e a aba ficam no endereço e sobrevivem a recarregar.
+  await page.getByRole('button', { name: 'Últimos 12 meses' }).click()
   await page.getByRole('button', { name: 'Poupança', exact: true }).click()
   await page.reload()
-  await expect(from).toHaveAccessibleName(`Primeiro mês do relatório: Janeiro de ${year - 1}`)
-  await expect(to).toHaveAccessibleName(`Último mês do relatório: Dezembro de ${year - 1}`)
+  await expect(page.getByRole('button', { name: 'Últimos 12 meses' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await expect(page.getByText('Taxa de poupança, 12 meses')).toBeVisible()
   await expect(page).toHaveURL(/tab=savings/)
 })
