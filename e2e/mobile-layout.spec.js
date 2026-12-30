@@ -73,30 +73,15 @@ test('rotação retrato-paisagem não cria overflow', async ({ page }, testInfo)
 test('controles de período dos Relatórios permanecem alinhados no mobile', async ({ page }) => {
   await prepareE2EPage(page, '/reports')
 
-  const monthInput = page.getByLabel('Mês final do relatório')
-  const periodSelect = page.getByLabel('Período do relatório')
-
-  await expectElementInsideViewport(monthInput)
-  await expectElementInsideViewport(periodSelect)
+  const ends = [/^Primeiro mês do relatório/, /^Último mês do relatório/].map((name) =>
+    page.getByRole('button', { name }),
+  )
+  for (const end of ends) await expectElementInsideViewport(end)
   await expectNoHorizontalOverflow(page)
 
-  const geometry = await page.evaluate(() => {
-    const month = document
-      .querySelector('input[aria-label="Mês final do relatório"]')
-      ?.getBoundingClientRect()
-    const period = document
-      .querySelector('select[aria-label="Período do relatório"]')
-      ?.getBoundingClientRect()
-    return {
-      monthWidth: month?.width || 0,
-      periodWidth: period?.width || 0,
-      monthLeft: month?.left || 0,
-      periodLeft: period?.left || 0,
-    }
-  })
-
-  expect(Math.abs(geometry.monthWidth - geometry.periodWidth)).toBeLessThanOrEqual(2)
-  expect(Math.abs(geometry.monthLeft - geometry.periodLeft)).toBeLessThanOrEqual(2)
+  const [from, to] = await Promise.all(ends.map((end) => end.boundingBox()))
+  expect(Math.abs(from.width - to.width)).toBeLessThanOrEqual(1)
+  expect(Math.abs(from.y - to.y)).toBeLessThanOrEqual(1)
 })
 
 test('trocar de aba abre a nova tela no topo e marca onde a pessoa está', async ({ page }) => {

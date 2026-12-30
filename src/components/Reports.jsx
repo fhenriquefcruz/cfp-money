@@ -12,6 +12,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   Legend,
+  Cell,
 } from 'recharts'
 import {
   Download,
@@ -25,15 +26,16 @@ import { useCategories, useTransactions } from '../contexts/AppContext'
 import { Card, Button } from './ui'
 import CategoryCompositionVisual from './CategoryCompositionVisual'
 import MoneyValue from './MoneyValue'
-import MonthPicker from './MonthPicker'
+import ReportPeriodPicker from './ReportPeriodPicker'
 import { categoryCompositionFromTransactions } from '../domain/categoryComposition'
 import { formatCurrency, exportToCSV } from '../utils'
 import StatementPdfButton from './StatementPdfButton'
 import { barSeries, lineSeries } from '../config/chartSeries'
 import { getMonthlyFinancialData } from '../domain/monthlyFinance'
 import InfoTooltip from './InfoTooltip'
-import { endOfMonth, format, startOfMonth, subMonths } from 'date-fns'
+import { endOfMonth, format, subMonths } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { countMonths, resolveReportPeriod } from '../domain/reportPeriod'
 import { getTransactionLedgerDate } from '../domain/transactionDates'
 import { buildSavingsOverview, getSavingsSignedAmount } from '../domain/savings'
 
@@ -85,14 +87,16 @@ function KPI({ label, value, sub, color, icon, tooltip }) {
   )
 }
 
-function SavingRateBadge({ rate, period }) {
+function SavingRateBadge({ rate, months }) {
   const color = `var(--${rate >= 20 ? 'success' : rate >= 10 ? 'warning' : 'danger'}-text)`
   const label = rate >= 20 ? 'Ótimo' : rate >= 10 ? 'Razoável' : 'Atenção'
   const RateIcon = rate >= 20 ? TrendingUp : AlertTriangle
   return (
     <div className="aurora-card reports-saving-rate flex min-w-0 items-center gap-2 rounded-3xl p-3 sm:p-4">
       <div className="flex-1">
-        <p className="text-xs font-bold text-[--text-primary]">Taxa de poupança · {period} meses</p>
+        <p className="text-xs font-bold text-[--text-primary]">
+          Taxa de poupança, {months === 1 ? '1 mês' : `${months} meses`}
+        </p>
         <p className="text-xs font-bold" style={{ color }}>
           <RateIcon size={14} className="mr-1 inline-block align-text-bottom" aria-hidden="true" />
           {label}
@@ -111,20 +115,19 @@ function SavingRateBadge({ rate, period }) {
 export default function Reports() {
   const { transactions, getSummary } = useTransactions()
   const { categories } = useCategories()
-  const [searchParams] = useSearchParams()
-  const requestedMonth = searchParams.get('month')
-  const initialMonth = /^\d{4}-\d{2}$/.test(requestedMonth || '')
-    ? requestedMonth
-    : format(new Date(), 'yyyy-MM')
-  const [period, setPeriod] = useState(6)
-  const [referenceMonth, setReferenceMonth] = useState(initialMonth)
+  const [searchParams, setSearchParams] = useSearchParams()
+  // O período fica no endereço: recarregar ou voltar mantém a escolha.
+  const period = resolveReportPeriod(Object.fromEntries(searchParams))
+  const months = countMonths(period)
+  const single = months === 1
+  const changePeriod = (next) => setSearchParams({ ...next, tab }, { replace: true })
   const requestedTab = searchParams.get('tab')
   const [tab, setTab] = useState(
     ['overview', 'categories', 'savings'].includes(requestedTab) ? requestedTab : 'overview',
   ) // 'overview' | 'categories' | 'savings'
 
-  const referenceDate = useMemo(() => new Date(referenceMonth + '-01T00:00:00'), [referenceMonth])
-  const periodStart = format(startOfMonth(subMonths(referenceDate, period - 1)), 'yyyy-MM-dd')
+  const referenceDate = useMemo(() => new Date(`${period.to}-01T00:00:00`), [period.to])
+  const periodStart = `${period.from}-01`
   const periodEnd = format(endOfMonth(referenceDate), 'yyyy-MM-dd')
   const reportTransactions = useMemo(
     () =>
@@ -149,7 +152,7 @@ export default function Reports() {
     let income = 0
     let expenses = 0
 
-    for (let index = 0; index < period; index += 1) {
+    for (let index = 0; index < months; index += 1) {
       const date = subMonths(referenceDate, index)
       const summary = getSummary(date.getFullYear(), date.getMonth())
       income += summary.income
@@ -158,7 +161,7 @@ export default function Reports() {
 
     const savings = savingsOverview.periodNet
     const balance = income - expenses
-    const avg = expenses / (period || 1)
+    const avg = expenses / months
     const savingRate = income > 0 ? (savings / income) * 100 : 0
 
     return {
@@ -171,18 +174,25 @@ export default function Reports() {
       savingsDeposits: savingsOverview.periodDeposits,
       savingsWithdrawals: savingsOverview.periodWithdrawals,
     }
-  }, [period, getSummary, referenceDate, savingsOverview])
+  }, [months, getSummary, referenceDate, savingsOverview])
 
-  const monthlyData = useMemo(
-    () => getMonthlyFinancialData(transactions, period, referenceDate),
-    [transactions, period, referenceDate],
-  )
+  // Um mês sozinho não mostra tendência: o gráfico traz também os cinco anteriores.
+  const monthlyData = useMemo(() => {
+    const data = getMonthlyFinancialData(transactions, single ? 6 : months, referenceDate)
+    const sameYear = data[0].monthKey.slice(0, 4) === data.at(-1).monthKey.slice(0, 4)
+    return sameYear
+      ? data
+      : data.map((item) => ({ ...item, month: `${item.month}/${item.monthKey.slice(2, 4)}` }))
+  }, [transactions, single, months, referenceDate])
+  const barFade = monthlyData.map((item, index) => (
+    <Cell key={item.monthKey} fillOpacity={single && index < monthlyData.length - 1 ? 0.35 : 1} />
+  ))
 
   // Dados de poupança mês a mês
   const savingsMonthly = useMemo(() => {
-    return Array.from({ length: period }, (_, i) => {
-      const d = subMonths(referenceDate, period - 1 - i)
-      const label = format(d, 'MMM', { locale: ptBR })
+    return Array.from({ length: months }, (_, i) => {
+      const d = subMonths(referenceDate, months - 1 - i)
+      const label = format(d, months > 12 ? 'MMM/yy' : 'MMM', { locale: ptBR })
       const from = format(d, 'yyyy-MM-01')
       const to = format(new Date(d.getFullYear(), d.getMonth() + 1, 0), 'yyyy-MM-dd')
       const value = transactions
@@ -194,7 +204,7 @@ export default function Reports() {
         .reduce((s, t) => s + getSavingsSignedAmount(t), 0)
       return { month: label, value }
     })
-  }, [transactions, period, referenceDate])
+  }, [transactions, months, referenceDate])
 
   const categoryData = useMemo(
     () => categoryCompositionFromTransactions(reportTransactions, categories),
@@ -218,38 +228,13 @@ export default function Reports() {
       <div className="reports-premium__header flex grid-cols-1 flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-black text-[--text-primary]">Relatórios</h1>
-          <p className="text-xs text-[--text-tertiary] mt-0.5">Análise do seu período financeiro</p>
+          <p className="text-xs text-[--text-tertiary] mt-0.5">
+            Escolha de que mês até que mês quer ver.
+          </p>
         </div>
-        <div className="reports-premium__filters grid w-full min-w-0 grid-cols-1 gap-2 rounded-2xl border border-[--border-subtle] bg-[--bg-subtle] p-3 min-[420px]:grid-cols-2 xl:w-[560px] xl:min-w-[560px] xl:grid-cols-[180px_160px_minmax(0,1fr)]">
-          <div className="grid min-w-0 gap-1 text-xs text-[--text-tertiary]">
-            <span>Mês final</span>
-            <MonthPicker
-              value={referenceMonth}
-              onChange={setReferenceMonth}
-              label="Mês final do relatório"
-            />
-          </div>
-          <div className="grid min-w-0 gap-1 text-xs text-[--text-tertiary]">
-            <span>Período analisado</span>
-            <div
-              className="grid min-h-11 grid-cols-3 gap-1 rounded-xl border border-[--border-default] bg-[--bg-elevated] p-1"
-              role="group"
-              aria-label="Período do relatório"
-            >
-              {[3, 6, 12].map((months) => (
-                <button
-                  key={months}
-                  type="button"
-                  onClick={() => setPeriod(months)}
-                  aria-pressed={period === months}
-                  className={`rounded-lg px-1 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[--brand-500] ${period === months ? 'bg-[--brand-600] text-[--on-primary]' : 'text-[--text-secondary] hover:bg-[--bg-hover]'}`}
-                >
-                  {months}m
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="col-span-full grid grid-cols-2 gap-2 xl:col-span-1 xl:self-end">
+        <div className="reports-premium__filters grid w-full min-w-0 gap-3 xl:w-[560px]">
+          <ReportPeriodPicker period={period} onChange={changePeriod} />
+          <div className="grid grid-cols-2 gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -283,7 +268,7 @@ export default function Reports() {
               Nenhuma transação no período
             </p>
             <p className="text-sm text-[--text-tertiary]">
-              Selecione outro mês final ou registre transações para esse período.
+              Escolha outros meses ou registre transações nesse período.
             </p>
           </div>
         </Card>
@@ -323,7 +308,7 @@ export default function Reports() {
 
           {/* Taxa de poupança */}
           {periodTotals.income > 0 && (
-            <SavingRateBadge rate={periodTotals.savingRate} period={period} />
+            <SavingRateBadge rate={periodTotals.savingRate} months={months} />
           )}
 
           {/* Tabs */}
@@ -349,7 +334,11 @@ export default function Reports() {
             <div className="space-y-4">
               <Card>
                 <div className="flex items-center gap-2 mb-4">
-                  <h3 className="text-sm font-bold text-[--text-primary]">Receitas vs Despesas</h3>
+                  <h3 className="text-sm font-bold text-[--text-primary] first-letter:uppercase">
+                    {single
+                      ? `${monthlyData.at(-1).fullMonth} e os cinco meses anteriores`
+                      : 'Receitas e despesas'}
+                  </h3>
                   <InfoTooltip text="Comparativo mensal. Barras verdes = entradas, vermelhas = saídas." />
                 </div>
                 <ResponsiveContainer width="100%" height={220}>
@@ -366,7 +355,7 @@ export default function Reports() {
                       tickLine={false}
                     />
                     <YAxis
-                      width={72}
+                      width={80}
                       tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                       axisLine={false}
                       tickLine={false}
@@ -384,13 +373,17 @@ export default function Reports() {
                       name="Receitas"
                       fill="var(--success-icon)"
                       {...barSeries()}
-                    />
+                    >
+                      {barFade}
+                    </Bar>
                     <Bar
                       dataKey="expenses"
                       name="Despesas"
                       fill="var(--danger-icon)"
                       {...barSeries()}
-                    />
+                    >
+                      {barFade}
+                    </Bar>
                   </BarChart>
                 </ResponsiveContainer>
               </Card>
@@ -420,7 +413,7 @@ export default function Reports() {
                       tickLine={false}
                     />
                     <YAxis
-                      width={72}
+                      width={80}
                       tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                       axisLine={false}
                       tickLine={false}
@@ -442,31 +435,33 @@ export default function Reports() {
               </Card>
 
               {/* Média por mês */}
-              <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2">
-                <Card>
-                  <p className="text-xs text-[--text-tertiary] mb-1 flex items-center gap-1">
-                    Gasto médio mensal{' '}
-                    <InfoTooltip text="Média de despesas por mês no período." size={11} />
-                  </p>
-                  <p className="text-xl font-black text-[--danger-text]">
-                    {formatCurrency(periodTotals.avg)}
-                  </p>
-                  <p className="text-xs text-[--text-tertiary] mt-0.5">por mês</p>
-                </Card>
-                <Card>
-                  <p className="text-xs text-[--text-tertiary] mb-1 flex items-center gap-1">
-                    Poupado por mês{' '}
-                    <InfoTooltip
-                      text="Média da poupança líquida (aportes menos retiradas) por mês."
-                      size={11}
-                    />
-                  </p>
-                  <p className="text-xl font-black text-[--text-brand]">
-                    {formatCurrency(periodTotals.savings / period)}
-                  </p>
-                  <p className="text-xs text-[--text-tertiary] mt-0.5">em média</p>
-                </Card>
-              </div>
+              {!single && (
+                <div className="grid min-w-0 grid-cols-1 gap-3 min-[390px]:grid-cols-2">
+                  <Card>
+                    <p className="text-xs text-[--text-tertiary] mb-1 flex items-center gap-1">
+                      Gasto médio mensal{' '}
+                      <InfoTooltip text="Média de despesas por mês no período." size={11} />
+                    </p>
+                    <p className="text-xl font-black text-[--danger-text]">
+                      {formatCurrency(periodTotals.avg)}
+                    </p>
+                    <p className="text-xs text-[--text-tertiary] mt-0.5">por mês</p>
+                  </Card>
+                  <Card>
+                    <p className="text-xs text-[--text-tertiary] mb-1 flex items-center gap-1">
+                      Poupado por mês{' '}
+                      <InfoTooltip
+                        text="Média da poupança líquida (aportes menos retiradas) por mês."
+                        size={11}
+                      />
+                    </p>
+                    <p className="text-xl font-black text-[--text-brand]">
+                      {formatCurrency(periodTotals.savings / months)}
+                    </p>
+                    <p className="text-xs text-[--text-tertiary] mt-0.5">em média</p>
+                  </Card>
+                </div>
+              )}
             </div>
           )}
 
@@ -618,7 +613,7 @@ export default function Reports() {
                           tickLine={false}
                         />
                         <YAxis
-                          width={72}
+                          width={80}
                           tick={{ fontSize: 11, fill: 'var(--text-tertiary)' }}
                           axisLine={false}
                           tickLine={false}
@@ -644,7 +639,7 @@ export default function Reports() {
                       <div className="text-center p-3 bg-[--brand-50] rounded-xl border border-[--brand-200]">
                         <p className="text-xs text-[--brand-600] mb-0.5">Média mensal</p>
                         <p className="text-xl font-black text-[--brand-700]">
-                          {formatCurrency(periodTotals.savings / period)}
+                          {formatCurrency(periodTotals.savings / months)}
                         </p>
                       </div>
                     </div>
