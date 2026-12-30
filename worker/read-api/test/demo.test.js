@@ -22,7 +22,8 @@ test('o ambiente de teste exige chave e responde só com dados inventados', asyn
   expect(summary).toMatchObject({ incomeCents: 500_000, expensesCents: 179_990 })
 
   const payments = await (await get('/v1/payments?month=2026-12')).json()
-  expect(payments.toPayCents + payments.overdueCents).toBe(129_990)
+  // "A pagar" já inclui o que passou da data; somar os dois contaria em dobro depois do dia 28.
+  expect(payments.toPayCents).toBe(129_990)
 
   const { transactions } = await (await get('/v1/transactions?month=2026-12')).json()
   expect(transactions).toHaveLength(5)
